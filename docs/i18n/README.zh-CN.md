@@ -119,6 +119,8 @@ ZPan 并不打算成为：
 
 部署令牌仅供 GitHub Actions 和 Wrangler 使用。图片自定义域名和专用 WebDAV 主机名需要额外权限，详见 [Cloudflare Workers 指南](https://zpan.space/docs/deployment/cloudflare/)。
 
+工作流 **不会** 创建用户文件桶。注册完第一个管理员后，到 **Admin → Storages** 添加 Cloudflare R2（或其 S3 兼容存储）。Storages 需要单独的 R2 **S3 API Token**。Fork 说明见 [Cloudflare Workers 与 R2](deploy-cloudflare.zh-CN.md)。
+
 ### AWS Lambda
 
 通过 GitHub Actions 使用 SAM 部署。Lambda Function URL 直接提供 HTTPS，无需 API Gateway。
@@ -164,6 +166,8 @@ Vercel、Netlify、Azure Functions 和 Google Cloud Run 同样受支持。每种
 ## 文档
 
 用户、管理员和部署指南见 [zpan.space/docs](https://zpan.space/docs/)。
+
+Fork 的 Cloudflare R2 说明见 [Cloudflare Workers 与 R2](deploy-cloudflare.zh-CN.md)。
 
 接下来计划做什么，见[路线图](../../ROADMAP.md)。
 

@@ -119,6 +119,8 @@ After initial setup, the workflow runs automatically every time you sync your fo
 
 The deployment token is used only by GitHub Actions and Wrangler. Image custom domains and a dedicated WebDAV hostname need extra permissions, described in the [Cloudflare Workers guide](https://zpan.space/docs/deployment/cloudflare/).
 
+The workflow does not create a user-file bucket. After you register the first admin, add Cloudflare R2 (or any S3-compatible bucket) under **Admin → Storages**. Storages needs a separate R2 **S3 API token** (Access Key + Secret). Fork-specific notes: [Cloudflare Workers and R2](docs/cloudflare.md).
+
 ### AWS Lambda
 
 Deploy via GitHub Actions using SAM. Lambda Function URL provides HTTPS with no API Gateway needed.
@@ -164,6 +166,8 @@ Vercel, Netlify, Azure Functions and Google Cloud Run are supported too. Every r
 ## Documentation
 
 User, administrator and deployment guides are at [zpan.space/docs](https://zpan.space/docs/).
+
+Fork notes for Cloudflare R2 after deploy: [Cloudflare Workers and R2](docs/cloudflare.md).
 
 What we plan to build next is in the [roadmap](ROADMAP.md).
 
