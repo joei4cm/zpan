@@ -36,6 +36,7 @@ import { Route as AuthenticatedAdminDashboardRouteImport } from './routes/_authe
 import { Route as AuthenticatedAdminDownloadersRouteImport } from './routes/_authenticated/admin/downloaders'
 import { Route as AuthenticatedAdminLicensingRouteImport } from './routes/_authenticated/admin/licensing'
 import { Route as AuthenticatedAdminTorrentsRouteImport } from './routes/_authenticated/admin/torrents'
+import { Route as AuthenticatedAdminStoreRouteImport } from './routes/_authenticated/admin/store'
 import { Route as AuthenticatedDownloadsIndexRouteImport } from './routes/_authenticated/downloads/index'
 import { Route as AuthenticatedFilesIndexRouteImport } from './routes/_authenticated/files/index'
 import { Route as AuthenticatedImageHostIndexRouteImport } from './routes/_authenticated/image-host/index'
@@ -212,6 +213,9 @@ const AuthenticatedAdminTorrentsRoute =
     path: '/torrents',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminStoreRoute = AuthenticatedAdminStoreRouteImport.update({
+  id: '/store',
+  path: '/store',
 const AuthenticatedDownloadsIndexRoute =
   AuthenticatedDownloadsIndexRouteImport.update({
     id: '/downloads/',
@@ -444,6 +448,7 @@ export interface FileRoutesByFullPath {
   '/admin/downloaders': typeof AuthenticatedAdminDownloadersRoute
   '/admin/licensing': typeof AuthenticatedAdminLicensingRoute
   '/admin/torrents': typeof AuthenticatedAdminTorrentsRoute
+  '/admin/store': typeof AuthenticatedAdminStoreRoute
   '/settings/api-keys': typeof AuthenticatedSettingsApiKeysRoute
   '/settings/oauth-apps': typeof AuthenticatedSettingsOauthAppsRoute
   '/settings/password': typeof AuthenticatedSettingsPasswordRoute
@@ -503,6 +508,7 @@ export interface FileRoutesByTo {
   '/admin/downloaders': typeof AuthenticatedAdminDownloadersRoute
   '/admin/licensing': typeof AuthenticatedAdminLicensingRoute
   '/admin/torrents': typeof AuthenticatedAdminTorrentsRoute
+  '/admin/store': typeof AuthenticatedAdminStoreRoute
   '/settings/api-keys': typeof AuthenticatedSettingsApiKeysRoute
   '/settings/oauth-apps': typeof AuthenticatedSettingsOauthAppsRoute
   '/settings/password': typeof AuthenticatedSettingsPasswordRoute
@@ -568,6 +574,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/downloaders': typeof AuthenticatedAdminDownloadersRoute
   '/_authenticated/admin/licensing': typeof AuthenticatedAdminLicensingRoute
   '/_authenticated/admin/torrents': typeof AuthenticatedAdminTorrentsRoute
+  '/_authenticated/admin/store': typeof AuthenticatedAdminStoreRoute
   '/_authenticated/settings/api-keys': typeof AuthenticatedSettingsApiKeysRoute
   '/_authenticated/settings/oauth-apps': typeof AuthenticatedSettingsOauthAppsRoute
   '/_authenticated/settings/password': typeof AuthenticatedSettingsPasswordRoute
@@ -632,6 +639,7 @@ export interface FileRouteTypes {
     | '/admin/downloaders'
     | '/admin/licensing'
     | '/admin/torrents'
+    | '/admin/store'
     | '/settings/api-keys'
     | '/settings/oauth-apps'
     | '/settings/password'
@@ -691,6 +699,7 @@ export interface FileRouteTypes {
     | '/admin/downloaders'
     | '/admin/licensing'
     | '/admin/torrents'
+    | '/admin/store'
     | '/settings/api-keys'
     | '/settings/oauth-apps'
     | '/settings/password'
@@ -755,6 +764,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/downloaders'
     | '/_authenticated/admin/licensing'
     | '/_authenticated/admin/torrents'
+    | '/_authenticated/admin/store'
     | '/_authenticated/settings/api-keys'
     | '/_authenticated/settings/oauth-apps'
     | '/_authenticated/settings/password'
@@ -991,6 +1001,11 @@ declare module '@tanstack/react-router' {
       path: '/torrents'
       fullPath: '/admin/torrents'
       preLoaderRoute: typeof AuthenticatedAdminTorrentsRouteImport
+    '/_authenticated/admin/store': {
+      id: '/_authenticated/admin/store'
+      path: '/store'
+      fullPath: '/admin/store'
+      preLoaderRoute: typeof AuthenticatedAdminStoreRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/downloads/': {
@@ -1268,6 +1283,7 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminDownloadersRoute: typeof AuthenticatedAdminDownloadersRoute
   AuthenticatedAdminLicensingRoute: typeof AuthenticatedAdminLicensingRoute
   AuthenticatedAdminTorrentsRoute: typeof AuthenticatedAdminTorrentsRoute
+  AuthenticatedAdminStoreRoute: typeof AuthenticatedAdminStoreRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedAdminSettingsEmailRoute: typeof AuthenticatedAdminSettingsEmailRoute
   AuthenticatedAdminSettingsOauthRoute: typeof AuthenticatedAdminSettingsOauthRoute
@@ -1289,6 +1305,7 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminDownloadersRoute: AuthenticatedAdminDownloadersRoute,
     AuthenticatedAdminLicensingRoute: AuthenticatedAdminLicensingRoute,
     AuthenticatedAdminTorrentsRoute: AuthenticatedAdminTorrentsRoute,
+    AuthenticatedAdminStoreRoute: AuthenticatedAdminStoreRoute,
     AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
     AuthenticatedAdminSettingsEmailRoute: AuthenticatedAdminSettingsEmailRoute,
     AuthenticatedAdminSettingsOauthRoute: AuthenticatedAdminSettingsOauthRoute,
