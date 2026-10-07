@@ -359,6 +359,21 @@ export {
   torrentStreamStateSchema,
   torrentVerifyJobRequestSchema,
 } from './torrents'
+export type {
+  CreateUploadPolicyInput,
+  PatchUploadPolicyInput,
+  UpdateUploadPolicyInput,
+  UploadSelectionModeInput,
+  UploadSelectorInput,
+} from './upload-policy'
+  createUploadPolicySchema,
+  patchUploadPolicySchema,
+  UPLOAD_SELECTOR_KEYS,
+  UPLOAD_SELECTOR_OPERATORS,
+  updateUploadPolicySchema,
+  uploadSelectionModeSchema,
+  uploadSelectorExpressionSchema,
+  uploadSelectorSchema,
 
 export const signInSchema = z.object({
   email: z.string().email(),
