@@ -35,6 +35,7 @@ import {
   releaseMatterObject,
   releaseMatterObjects,
 } from './matter-objects'
+import { emitOutboundEvent } from './outbound-webhooks'
 import { findMissingParentFolder } from './parent-folder'
 import {
   type ActorIdentity,
@@ -644,7 +645,8 @@ export async function completeUpload(
   deps: Pick<
     Deps,
     'matter' | 'storages' | 's3' | 'objectUploadSessions' | 'quota' | 'storageUsage' | 'audit' | 'share' | 'torrents'
-  >,
+  > &
+    Partial<Pick<Deps, 'outboundWebhooks'>>,
   params: {
     orgId: string
     objectId: string
@@ -719,6 +721,24 @@ export async function completeUpload(
   }
   // A fill task's upload landed under bt/: its torrent entry is uploaded.
   await markFillObjectUploaded(deps, { storageId: storage.id, objectKey: record.storageKey, size: head.size })
+  if (deps.outboundWebhooks) {
+    emitOutboundEvent(
+      { outboundWebhooks: deps.outboundWebhooks },
+      {
+        eventType: 'object.upload.confirmed',
+        idempotencyKey: `object.upload.confirmed:${matter.id}`,
+        data: {
+          objectId: matter.id,
+          orgId: params.orgId,
+          name: matter.name,
+          bytes: matter.size ?? 0,
+          storageId: matter.storageId,
+          parent: matter.parent,
+          actorId: params.actorId,
+        },
+      },
+    ).catch((err) => console.error('[webhooks] object.upload.confirmed emit failed:', err))
+  }
   return { ok: true, matter }
 }
 

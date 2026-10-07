@@ -40,6 +40,7 @@ import type {
   ObjectChangeRepo,
   ObjectUploadSessionRepo,
   OrgRepo,
+  OutboundWebhookRepo,
   PieceHasherGateway,
   ProfileRepo,
   QuotaRepo,
@@ -108,6 +109,7 @@ export interface Deps {
   objectUploadSessions: ObjectUploadSessionRepo
   pieceHasher: PieceHasherGateway
   org: OrgRepo
+  outboundWebhooks: OutboundWebhookRepo
   profiles: ProfileRepo
   quota: QuotaRepo
   remoteDownloadUsage: RemoteDownloadUsageRepo

@@ -52,6 +52,10 @@ export const OAUTH_GRANT_SCOPE_METADATA = {
   [Scope.ANNOUNCEMENTS_CREATE]: scope('Create announcements', '创建公告'),
   [Scope.ANNOUNCEMENTS_UPDATE]: scope('Update announcements', '更新公告'),
   [Scope.ANNOUNCEMENTS_DELETE]: scope('Delete announcements', '删除公告'),
+  [Scope.OUTBOUND_WEBHOOKS_READ]: scope('List and inspect outbound webhook endpoints', '列出和查看出站 Webhook 端点'),
+  [Scope.OUTBOUND_WEBHOOKS_CREATE]: scope('Create outbound webhook endpoints', '创建出站 Webhook 端点'),
+  [Scope.OUTBOUND_WEBHOOKS_UPDATE]: scope('Update outbound webhook endpoints', '更新出站 Webhook 端点'),
+  [Scope.OUTBOUND_WEBHOOKS_DELETE]: scope('Delete outbound webhook endpoints', '删除出站 Webhook 端点'),
   [Scope.AUDIT_EVENTS_READ]: scope('Read audit events', '查看审计事件'),
   [Scope.WORKSPACE_TORRENTS_READ]: scope(
     "List the workspace's torrents and play their files",

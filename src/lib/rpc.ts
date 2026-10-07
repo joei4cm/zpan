@@ -32,6 +32,7 @@ import type {
   NotificationsRoute,
   OAuthGrantsRoute,
   ObjectsRoute,
+  OutboundWebhooksRoute,
   PublicSharesRoute,
   PublicSiteInvitationsRoute,
   PublicTeamsRoute,
@@ -86,6 +87,7 @@ export const publicTeamsApi = hc<PublicTeamsRoute>('/api/teams', { headers: requ
 export const notificationsApi = hc<NotificationsRoute>('/api/notifications', opts)
 // One announcements resource (user feed + admin management, gated per-route).
 export const announcementsApi = hc<AnnouncementsRoute>('/api/site/announcements', opts)
+export const outboundWebhooksApi = hc<OutboundWebhooksRoute>('/api/site/outbound-webhooks', opts)
 export const backgroundJobsApi = hc<BackgroundJobsRoute>('/api/background-jobs', opts)
 export const mediaLibrariesApi = hc<MediaLibrariesRoute>('/api/media-libraries', opts)
 export const mediaApi = hc<MediaRoute>('/api/media', opts)
