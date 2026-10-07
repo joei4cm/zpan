@@ -55,6 +55,7 @@ import type {
   StorageUsageRepo,
   StripeGateway,
   StremThruLinkRepo,
+  SyncRepo,
   SystemOptionsRepo,
   TeamInviteRepo,
   TeamRepo,
@@ -120,6 +121,7 @@ export interface Deps {
   share: ShareRepo
   siteInvitations: SiteInvitationRepo
   stripe: StripeGateway
+  sync: SyncRepo
   storages: StorageRepo
   storageUsage: StorageUsageRepo
   storageUsageBreakdowns: StorageUsageBreakdownRepo
