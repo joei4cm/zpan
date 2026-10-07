@@ -450,6 +450,31 @@ export class S3Service implements S3Gateway {
     return keys.filter((key) => key.startsWith(prefix))
   }
 
+  async listObjects(
+    storage: S3StorageCredentials,
+    params: { prefix?: string; continuationToken?: string; maxKeys?: number },
+  ) {
+    const client = this.createClient(storage)
+    const result = await client.send(
+      new ListObjectsV2Command({
+        Bucket: storage.bucket,
+        Prefix: params.prefix || undefined,
+        ContinuationToken: params.continuationToken || undefined,
+        MaxKeys: params.maxKeys ?? 1000,
+      }),
+    )
+    return {
+      objects: (result.Contents ?? [])
+        .filter((item): item is { Key: string; Size?: number } => Boolean(item.Key) && !item.Key!.endsWith('/'))
+        .map((item) => ({
+          key: item.Key!,
+          size: item.Size ?? 0,
+        })),
+      nextContinuationToken: result.NextContinuationToken,
+      isTruncated: Boolean(result.IsTruncated),
+    }
+  }
+
   private async sendDelete(storage: S3StorageCredentials, key: string): Promise<void> {
     const client = this.createClient(storage)
     await client.send(new DeleteObjectCommand({ Bucket: storage.bucket, Key: key }))
