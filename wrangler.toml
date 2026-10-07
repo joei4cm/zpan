@@ -17,6 +17,8 @@ run_worker_first = [
   "/dav/*",
   "/stremthru",
   "/stremthru/*",
+  "/rest",
+  "/rest/*",
   "/ih/*",
   "/r/*",
   "/s/*",
