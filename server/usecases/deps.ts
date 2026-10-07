@@ -59,6 +59,7 @@ import type {
   TeamRepo,
   TorrentRepo,
   TorrentStreamRepo,
+  UploadPolicyRepo,
   UserAdminRepo,
   WebDavPathRepo,
   WebDavStateRepo,
@@ -121,6 +122,7 @@ export interface Deps {
   storageUsage: StorageUsageRepo
   storageUsageBreakdowns: StorageUsageBreakdownRepo
   systemOptions: SystemOptionsRepo
+  uploadPolicies: UploadPolicyRepo
   teams: TeamRepo
   teamInvites: TeamInviteRepo
   torrents: TorrentRepo

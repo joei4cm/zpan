@@ -61,6 +61,7 @@ import { createTeamRepo } from './adapters/repos/team'
 import { createTeamInviteRepo } from './adapters/repos/team-invite'
 import { createTorrentStreamRepo } from './adapters/repos/torrent-stream'
 import { createStremThruLinkRepo, createTorrentRepo } from './adapters/repos/torrents'
+import { createUploadPolicyRepo } from './adapters/repos/upload-policy'
 import { createUserAdminRepo } from './adapters/repos/user-admin'
 import { createWebDavPathRepo } from './adapters/repos/webdav-path'
 import { createWebDavStateRepo } from './adapters/repos/webdav-state'
@@ -145,6 +146,7 @@ export function createDeps(platform: Platform, options: CreateDepsOptions = {}):
     storageUsage: createStorageUsageRepo(db),
     storageUsageBreakdowns: createStorageUsageBreakdownRepo(db),
     systemOptions,
+    uploadPolicies: createUploadPolicyRepo(db),
     teams: createTeamRepo(db),
     teamInvites: createTeamInviteRepo(db),
     torrents: createTorrentRepo(db),
