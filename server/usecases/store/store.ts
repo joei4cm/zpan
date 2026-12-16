@@ -700,8 +700,11 @@ export async function listStoreOrders(
 ): Promise<StorefrontReadOutcome<unknown>> {
   if (usesLocalCommerce()) return listLocalOrders(deps, orgId)
   const ready = await getStoreReadiness(deps)
-  if (!ready.ready) return { ok: false, error: forbidden(ready.error) }
-  return { ok: false, error: badGateway('use_cloud_orders') }
+  if (!ready.ready) return { ok: false, error: storeNotBound(ready.error) }
+  return {
+    ok: false,
+    error: externalError(badGateway, 'use_cloud_orders', 'This site is not connected to a ZPan Cloud store'),
+  }
 }
 
 // Credit balance / ledger / redemptions / discount quotes / billing portal are

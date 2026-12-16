@@ -14,6 +14,7 @@ import {
   conflict,
   featureBlocked,
   type LicenseBindingRepo,
+  msg,
   notFound,
   type StorageRepo,
   type UploadPolicyRepo,
@@ -56,7 +57,7 @@ async function assertStorageIds(
   const { items } = await deps.storages.list()
   const byId = new Map(items.map((item) => [item.id, item]))
   for (const id of storageIds) {
-    if (!byId.has(id)) return badRequest(`Unknown storage id: ${id}`, 'unknown_storage_id')
+    if (!byId.has(id)) return badRequest(msg('Unknown storage id: {id}', { id }), 'unknown_storage_id')
   }
   if (selectionMode === 'balanced') {
     for (const id of storageIds) {

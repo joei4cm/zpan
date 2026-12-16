@@ -319,11 +319,27 @@ export const ZH_ERROR_MESSAGES = {
   'Cloud capacity purchase response is missing its resource identity': '云端容量购买响应缺少资源标识',
   'Invalid capacity offer': '容量方案无效',
   'Order not found': '未找到订单',
+  'Package not found': '未找到套餐',
   'Package price missing': '缺少套餐价格',
+  'Package has no deliverable': '套餐没有可交付内容',
+  'Product not found': '未找到商品',
+  'Gift card not found': '未找到礼品卡',
   'Payment was not completed': '支付未完成',
   'Purchase initialization is in progress': '购买正在初始化',
   'Purchase request conflict': '购买请求冲突',
   'Too many pending capacity purchases': '待处理的容量购买过多',
+  'Promotion codes are not supported': '不支持优惠码',
+  'Order is not payable': '订单不可支付',
+  'Order cannot be canceled': '订单无法取消',
+  'At least one deliverable must be greater than zero': '至少需要一项大于零的交付内容',
+  'Stripe is not configured': '尚未配置 Stripe',
+  'Stripe checkout URL missing': '缺少 Stripe 结账链接',
+  'Stripe webhook secret is not configured': '尚未配置 Stripe webhook 密钥',
+  'Invalid Stripe signature': 'Stripe 签名无效',
+  'No Stripe customer for this workspace': '此空间尚无 Stripe 客户',
+  'Local commerce is required for this action': '此操作需要启用本地商店',
+  'Cloud licensing is disabled': '云端授权已禁用',
+  'x402 capacity purchase is not available': 'x402 容量购买不可用',
   'License unbound locally, but cloud unbind failed': '已在本地解绑授权，但云端解绑失败',
   'This site is not connected to a ZPan Cloud store': '此站点尚未绑定 ZPan Cloud 商店',
   'The license is not active': '授权未激活',
@@ -332,6 +348,36 @@ export const ZH_ERROR_MESSAGES = {
   'ZPan Cloud could not complete the request. Try again later.': 'ZPan Cloud 未能完成请求，请稍后再试。',
   'ZPan Cloud rejected the request': 'ZPan Cloud 拒绝了此请求',
   'The payment could not be verified': '无法验证此次支付',
+
+  // Upload policies
+  'Upload policy not found': '未找到上传策略',
+  'storageIds must be unique': '存储后端 ID 不能重复',
+  'Unknown storage id: {id}': '未知的存储后端 ID：{id}',
+  'Balanced policies require a non-zero capacity on every storage': '均衡策略要求每个存储后端的容量都大于零',
+  'The default upload policy cannot be disabled': '不能禁用默认上传策略',
+  'The default upload policy priority must remain 0': '默认上传策略的优先级必须保持为 0',
+  'The default upload policy name cannot be changed': '不能修改默认上传策略的名称',
+  'The default upload policy selector cannot be changed': '不能修改默认上传策略的选择器',
+  'The default upload policy cannot be deleted': '不能删除默认上传策略',
+  'Storage is referenced by upload policies: {names}': '存储后端仍被上传策略引用：{names}',
+  'Storage is disabled': '存储后端已禁用',
+
+  // Outbound webhooks
+  'Webhook endpoint not found': '未找到 Webhook 端点',
+  'At least one event type is required': '至少需要选择一种事件类型',
+
+  // Sync devices
+  'Not allowed to sync this space': '无权同步此空间',
+  'Sync device not found': '未找到同步设备',
+  'Sync device is revoked': '同步设备已吊销',
+  'Device is not authorized for this space': '设备无权访问此空间',
+  'Invalid cursor': '游标无效',
+  'Personal space not found': '未找到个人空间',
+
+  // Music / Subsonic
+  'Not allowed for this space': '无权操作此空间',
+  'Music username already exists': '音乐用户名已存在',
+  'Music credential not found': '未找到音乐凭据',
 
   // Failures of a service outside ZPan, whose own text stays in the server log
   'Image upload failed': '图片上传失败',
@@ -376,6 +422,8 @@ const ERROR_CODE_MESSAGES: Record<string, ErrorText> = {
   x402_payment_proof_invalid: 'The payment could not be verified',
   unsupported_media_type: 'Unsupported media type',
   payload_too_large: 'Payload too large',
+  local_commerce_required: 'Local commerce is required for this action',
+  use_cloud_orders: 'This site is not connected to a ZPan Cloud store',
 }
 
 const ERROR_CODE = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/

@@ -1,9 +1,9 @@
-import { OpenAPIHono, z } from '@hono/zod-openapi'
+import { z } from '@hono/zod-openapi'
 import { AuthorizationScope } from '@shared/authorization'
 import { opaqueIdSchema } from '@shared/schemas'
-import type { Env } from '../middleware/platform'
 import { createMusicAppCredential, listMusicAppCredentials, revokeMusicAppCredential } from '../usecases/music'
 import { authRoute, errorResponse, jsonBody, jsonContent } from './openapi'
+import { createRouter } from './router'
 
 const credentialSchema = z
   .object({
@@ -80,7 +80,7 @@ const revokeRoute = authRoute(
   },
 )
 
-const app = new OpenAPIHono<Env>()
+const app = createRouter()
 
 export const musicCredentialsApi = app
   .openapi(listRoute, async (c) => c.json(await listMusicAppCredentials(c.get('deps'), c.get('userId')!), 200))

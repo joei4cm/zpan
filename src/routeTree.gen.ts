@@ -35,8 +35,8 @@ import { Route as AuthenticatedAdminAuditRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAdminDashboardRouteImport } from './routes/_authenticated/admin/dashboard'
 import { Route as AuthenticatedAdminDownloadersRouteImport } from './routes/_authenticated/admin/downloaders'
 import { Route as AuthenticatedAdminLicensingRouteImport } from './routes/_authenticated/admin/licensing'
-import { Route as AuthenticatedAdminTorrentsRouteImport } from './routes/_authenticated/admin/torrents'
 import { Route as AuthenticatedAdminStoreRouteImport } from './routes/_authenticated/admin/store'
+import { Route as AuthenticatedAdminTorrentsRouteImport } from './routes/_authenticated/admin/torrents'
 import { Route as AuthenticatedAdminWebhooksRouteImport } from './routes/_authenticated/admin/webhooks'
 import { Route as AuthenticatedDownloadsIndexRouteImport } from './routes/_authenticated/downloads/index'
 import { Route as AuthenticatedFilesIndexRouteImport } from './routes/_authenticated/files/index'
@@ -208,20 +208,23 @@ const AuthenticatedAdminLicensingRoute =
     path: '/licensing',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminStoreRoute = AuthenticatedAdminStoreRouteImport.update({
+  id: '/store',
+  path: '/store',
+  getParentRoute: () => AuthenticatedAdminRouteRoute,
+} as any)
 const AuthenticatedAdminTorrentsRoute =
   AuthenticatedAdminTorrentsRouteImport.update({
     id: '/torrents',
     path: '/torrents',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
-const AuthenticatedAdminStoreRoute = AuthenticatedAdminStoreRouteImport.update({
-  id: '/store',
-  path: '/store',
-  getParentRoute: () => AuthenticatedAdminRouteRoute,
-} as any)
-const AuthenticatedAdminWebhooksRoute = AuthenticatedAdminWebhooksRouteImport.update({
-  id: '/webhooks',
-  path: '/webhooks',
+const AuthenticatedAdminWebhooksRoute =
+  AuthenticatedAdminWebhooksRouteImport.update({
+    id: '/webhooks',
+    path: '/webhooks',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedDownloadsIndexRoute =
   AuthenticatedDownloadsIndexRouteImport.update({
     id: '/downloads/',
@@ -453,9 +456,8 @@ export interface FileRoutesByFullPath {
   '/admin/dashboard': typeof AuthenticatedAdminDashboardRoute
   '/admin/downloaders': typeof AuthenticatedAdminDownloadersRoute
   '/admin/licensing': typeof AuthenticatedAdminLicensingRoute
-  '/admin/torrents': typeof AuthenticatedAdminTorrentsRoute
-  '/admin/webhooks': typeof AuthenticatedAdminWebhooksRoute
   '/admin/store': typeof AuthenticatedAdminStoreRoute
+  '/admin/torrents': typeof AuthenticatedAdminTorrentsRoute
   '/admin/webhooks': typeof AuthenticatedAdminWebhooksRoute
   '/settings/api-keys': typeof AuthenticatedSettingsApiKeysRoute
   '/settings/oauth-apps': typeof AuthenticatedSettingsOauthAppsRoute
@@ -515,9 +517,8 @@ export interface FileRoutesByTo {
   '/admin/dashboard': typeof AuthenticatedAdminDashboardRoute
   '/admin/downloaders': typeof AuthenticatedAdminDownloadersRoute
   '/admin/licensing': typeof AuthenticatedAdminLicensingRoute
-  '/admin/torrents': typeof AuthenticatedAdminTorrentsRoute
-  '/admin/webhooks': typeof AuthenticatedAdminWebhooksRoute
   '/admin/store': typeof AuthenticatedAdminStoreRoute
+  '/admin/torrents': typeof AuthenticatedAdminTorrentsRoute
   '/admin/webhooks': typeof AuthenticatedAdminWebhooksRoute
   '/settings/api-keys': typeof AuthenticatedSettingsApiKeysRoute
   '/settings/oauth-apps': typeof AuthenticatedSettingsOauthAppsRoute
@@ -583,9 +584,8 @@ export interface FileRoutesById {
   '/_authenticated/admin/dashboard': typeof AuthenticatedAdminDashboardRoute
   '/_authenticated/admin/downloaders': typeof AuthenticatedAdminDownloadersRoute
   '/_authenticated/admin/licensing': typeof AuthenticatedAdminLicensingRoute
-  '/_authenticated/admin/torrents': typeof AuthenticatedAdminTorrentsRoute
-  '/_authenticated/admin/webhooks': typeof AuthenticatedAdminWebhooksRoute
   '/_authenticated/admin/store': typeof AuthenticatedAdminStoreRoute
+  '/_authenticated/admin/torrents': typeof AuthenticatedAdminTorrentsRoute
   '/_authenticated/admin/webhooks': typeof AuthenticatedAdminWebhooksRoute
   '/_authenticated/settings/api-keys': typeof AuthenticatedSettingsApiKeysRoute
   '/_authenticated/settings/oauth-apps': typeof AuthenticatedSettingsOauthAppsRoute
@@ -650,9 +650,8 @@ export interface FileRouteTypes {
     | '/admin/dashboard'
     | '/admin/downloaders'
     | '/admin/licensing'
-    | '/admin/torrents'
-    | '/admin/webhooks'
     | '/admin/store'
+    | '/admin/torrents'
     | '/admin/webhooks'
     | '/settings/api-keys'
     | '/settings/oauth-apps'
@@ -712,9 +711,8 @@ export interface FileRouteTypes {
     | '/admin/dashboard'
     | '/admin/downloaders'
     | '/admin/licensing'
-    | '/admin/torrents'
-    | '/admin/webhooks'
     | '/admin/store'
+    | '/admin/torrents'
     | '/admin/webhooks'
     | '/settings/api-keys'
     | '/settings/oauth-apps'
@@ -779,9 +777,8 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/dashboard'
     | '/_authenticated/admin/downloaders'
     | '/_authenticated/admin/licensing'
-    | '/_authenticated/admin/torrents'
-    | '/_authenticated/admin/webhooks'
     | '/_authenticated/admin/store'
+    | '/_authenticated/admin/torrents'
     | '/_authenticated/admin/webhooks'
     | '/_authenticated/settings/api-keys'
     | '/_authenticated/settings/oauth-apps'
@@ -1014,16 +1011,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminLicensingRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
-    '/_authenticated/admin/torrents': {
-      id: '/_authenticated/admin/torrents'
-      path: '/torrents'
-      fullPath: '/admin/torrents'
-      preLoaderRoute: typeof AuthenticatedAdminTorrentsRouteImport
     '/_authenticated/admin/store': {
       id: '/_authenticated/admin/store'
       path: '/store'
       fullPath: '/admin/store'
       preLoaderRoute: typeof AuthenticatedAdminStoreRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/torrents': {
+      id: '/_authenticated/admin/torrents'
+      path: '/torrents'
+      fullPath: '/admin/torrents'
+      preLoaderRoute: typeof AuthenticatedAdminTorrentsRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/webhooks': {
@@ -1307,8 +1306,8 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminDashboardRoute: typeof AuthenticatedAdminDashboardRoute
   AuthenticatedAdminDownloadersRoute: typeof AuthenticatedAdminDownloadersRoute
   AuthenticatedAdminLicensingRoute: typeof AuthenticatedAdminLicensingRoute
-  AuthenticatedAdminTorrentsRoute: typeof AuthenticatedAdminTorrentsRoute
   AuthenticatedAdminStoreRoute: typeof AuthenticatedAdminStoreRoute
+  AuthenticatedAdminTorrentsRoute: typeof AuthenticatedAdminTorrentsRoute
   AuthenticatedAdminWebhooksRoute: typeof AuthenticatedAdminWebhooksRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedAdminSettingsEmailRoute: typeof AuthenticatedAdminSettingsEmailRoute
@@ -1330,8 +1329,8 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminDashboardRoute: AuthenticatedAdminDashboardRoute,
     AuthenticatedAdminDownloadersRoute: AuthenticatedAdminDownloadersRoute,
     AuthenticatedAdminLicensingRoute: AuthenticatedAdminLicensingRoute,
-    AuthenticatedAdminTorrentsRoute: AuthenticatedAdminTorrentsRoute,
     AuthenticatedAdminStoreRoute: AuthenticatedAdminStoreRoute,
+    AuthenticatedAdminTorrentsRoute: AuthenticatedAdminTorrentsRoute,
     AuthenticatedAdminWebhooksRoute: AuthenticatedAdminWebhooksRoute,
     AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
     AuthenticatedAdminSettingsEmailRoute: AuthenticatedAdminSettingsEmailRoute,

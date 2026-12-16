@@ -1,4 +1,4 @@
-import { OpenAPIHono, z } from '@hono/zod-openapi'
+import { z } from '@hono/zod-openapi'
 import { AuthorizationScope } from '@shared/authorization'
 import {
   createSyncDeviceSchema,
@@ -6,7 +6,6 @@ import {
   opaqueIdSchema,
   syncDeviceHeartbeatSchema,
 } from '@shared/schemas'
-import type { Env } from '../middleware/platform'
 import {
   heartbeatSyncDevice,
   listSyncChanges,
@@ -16,6 +15,7 @@ import {
   revokeSyncDevice,
 } from '../usecases/sync'
 import { authRoute, errorResponse, jsonBody, jsonContent } from './openapi'
+import { createRouter } from './router'
 
 const syncDeviceSchema = z
   .object({
@@ -136,7 +136,7 @@ const listChangesRoute = authRoute(
   },
 )
 
-const app = new OpenAPIHono<Env>()
+const app = createRouter()
 
 export const syncApi = app
   .openapi(listDevicesRoute, async (c) => c.json(await listSyncDevices(c.get('deps'), c.get('userId')!), 200))
