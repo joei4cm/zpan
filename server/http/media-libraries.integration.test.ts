@@ -7,7 +7,7 @@ import { createBackgroundJobRepo } from '../adapters/repos/background-job'
 import { createMatterRepo } from '../adapters/repos/matter'
 import { createMediaLibraryRepo } from '../adapters/repos/media-library'
 import { joinMatterPath, serializeMediaLibraryFeed } from '../domain/media-library'
-import { authedHeaders, createTestApp, seedProLicense } from '../test/setup'
+import { adminHeaders, authedHeaders, createTestApp, seedProLicense } from '../test/setup'
 import { createMediaLibraryIndex } from '../usecases/media-library-index'
 import { sweepMediaLibraries } from '../usecases/media-library-scan'
 
@@ -113,6 +113,14 @@ async function seedLibrary(ctx: Awaited<ReturnType<typeof setup>>, folderId: str
 
 async function scanJobs(db: TestApp['db'], orgId: string) {
   return (await createBackgroundJobRepo(db).list(orgId, { type: 'media_library_scan', pageSize: 100 })).items
+}
+
+async function activeScans(db: TestApp['db'], libraryId: string) {
+  return db.all<{ id: string }>(sql`
+    SELECT id FROM background_jobs
+    WHERE type = 'media_library_scan' AND status IN ('queued', 'running')
+      AND json_extract(metadata, '$.libraryId') = ${libraryId}
+  `)
 }
 
 async function waitForJob(db: TestApp['db'], orgId: string, jobId: string) {
@@ -236,11 +244,262 @@ describe('media libraries API', () => {
     expect(await scanJobs(ctx.db, ctx.orgId)).toHaveLength(2)
   })
 
+  it('keeps the index and its ETag when a scan finds the same videos [spec: media-library/unchanged-index-kept]', async () => {
+    const ctx = await setup()
+    const movies = await ctx.add('', 'Movies', 'folder')
+    await ctx.add('Movies', 'Dune (2021).mkv')
+    expect((await ctx.createLibrary(movies.id)).status).toBe(201)
+    await waitForScans(ctx.db, ctx.orgId)
+    const before = await readIndex(ctx, 'Movies')
+    const dav = await webDavKey(ctx, ['read', 'create', 'update'])
+    const url = `/dav/${ctx.slug}/Movies/library.json`
+    const etag = (await ctx.app.request(url, { headers: dav })).headers.get('ETag') ?? ''
+
+    await ctx.add('Movies', 'notes.txt')
+    await sweepMediaLibraries(ctx.deps, { cloudBaseUrl: ZPAN_CLOUD_URL_DEFAULT })
+    const jobs = await waitForScans(ctx.db, ctx.orgId)
+    expect(jobs.map((job) => job.status)).toEqual(['completed', 'completed'])
+    expect(jobs[0]).toMatchObject({ resultMetadata: { matterId: before.matter.id, itemCount: 1 } })
+
+    const after = await readIndex(ctx, 'Movies')
+    expect(after.matter).toEqual(before.matter)
+    expect(objects.has(before.matter.object)).toBe(true)
+    const revalidated = await ctx.app.request(url, { headers: { ...dav, 'If-None-Match': etag } })
+    expect(revalidated.status).toBe(304)
+
+    // A hand edit leaves the videos as they were, so only the index's own
+    // change can tell the scan that its bytes are no longer what it wrote.
+    const edited = await ctx.app.request(url, {
+      method: 'PUT',
+      headers: { ...dav, 'Content-Type': 'application/feed+json' },
+      body: JSON.stringify({ ...before.feed, items: [] }),
+    })
+    expect(edited.status).toBe(204)
+    expect((await readIndex(ctx, 'Movies')).feed.items).toEqual([])
+    await ctx.add('Movies', 'more-notes.txt')
+    await sweepMediaLibraries(ctx.deps, { cloudBaseUrl: ZPAN_CLOUD_URL_DEFAULT })
+    expect((await waitForScans(ctx.db, ctx.orgId)).map((job) => job.status)).toEqual([
+      'completed',
+      'completed',
+      'completed',
+    ])
+    const restored = await readIndex(ctx, 'Movies')
+    expect(restored.feed.items.map((item) => item.title)).toEqual(['Dune'])
+  })
+
+  it('rewrites the index as subtitles beside a video are added, renamed, and removed [spec: media-library/subtitle-changes-rescan]', async () => {
+    const ctx = await setup()
+    const movies = await ctx.add('', 'Movies', 'folder')
+    await ctx.add('Movies', 'Dune (2021).mkv')
+    await ctx.add('Movies', 'Other.srt')
+    expect((await ctx.createLibrary(movies.id)).status).toBe(201)
+    await waitForScans(ctx.db, ctx.orgId)
+    const attachments = async () =>
+      (await readIndex(ctx, 'Movies')).feed.items.map((item) =>
+        item.attachments.map(({ url, mime_type, _language }) => [url, mime_type, _language]),
+      )
+    expect(await attachments()).toEqual([[['Dune%20(2021).mkv', 'video/x-matroska', undefined]]])
+    const sweep = async () => {
+      await sweepMediaLibraries(ctx.deps, { cloudBaseUrl: ZPAN_CLOUD_URL_DEFAULT })
+      const jobs = await waitForScans(ctx.db, ctx.orgId)
+      expect(jobs.every((job) => job.status === 'completed')).toBe(true)
+      return jobs.length
+    }
+    // Age the rows so each change lands in a later second than the fingerprint before it saw.
+    const age = () => ctx.db.run(sql`UPDATE matters SET updated_at = updated_at - 60 WHERE org_id = ${ctx.orgId}`)
+
+    await age()
+    const subtitle = await ctx.add('Movies', 'Dune (2021).srt')
+    await ctx.add('Movies', 'Dune (2021).zh-CN.ass')
+    expect(await sweep()).toBe(2)
+    expect(await attachments()).toEqual([
+      [
+        ['Dune%20(2021).mkv', 'video/x-matroska', undefined],
+        ['Dune%20(2021).srt', 'application/x-subrip', undefined],
+        ['Dune%20(2021).zh-CN.ass', 'text/x-ass', 'zh-CN'],
+      ],
+    ])
+    const [item] = (await readIndex(ctx, 'Movies')).feed.items
+    expect(item.attachments[1].size_in_bytes).toBe(subtitle.size)
+
+    await age()
+    await ctx.matters.update(subtitle.id, ctx.orgId, { name: 'Dune (2021).en.srt' })
+    expect(await sweep()).toBe(3)
+    expect(await attachments()).toEqual([
+      [
+        ['Dune%20(2021).mkv', 'video/x-matroska', undefined],
+        ['Dune%20(2021).en.srt', 'application/x-subrip', 'en'],
+        ['Dune%20(2021).zh-CN.ass', 'text/x-ass', 'zh-CN'],
+      ],
+    ])
+
+    await age()
+    expect(await ctx.matters.trash(ctx.orgId, subtitle.id)).not.toBeNull()
+    expect(await sweep()).toBe(4)
+    expect(await attachments()).toEqual([
+      [
+        ['Dune%20(2021).mkv', 'video/x-matroska', undefined],
+        ['Dune%20(2021).zh-CN.ass', 'text/x-ass', 'zh-CN'],
+      ],
+    ])
+
+    // Nothing changed: no scan, and the index keeps its version.
+    const settled = await readIndex(ctx, 'Movies')
+    expect(await sweep()).toBe(4)
+    expect((await readIndex(ctx, 'Movies')).matter).toEqual(settled.matter)
+  })
+
+  it('rescans every library once after the feed format changes, writing only the feeds that came out different [spec: media-library/feed-format-rescan]', async () => {
+    const ctx = await setup()
+    const movies = await ctx.add('', 'Movies', 'folder')
+    await ctx.add('Movies', 'Dune (2021).mkv')
+    await ctx.add('Movies', 'Dune (2021).zh-CN.ass')
+    const shows = await ctx.add('', 'Shows', 'folder')
+    await ctx.add('Shows', 'Severance.S01E01.mkv')
+    expect((await ctx.createLibrary(movies.id)).status).toBe(201)
+    expect((await ctx.createLibrary(shows.id)).status).toBe(201)
+    expect(await waitForScans(ctx.db, ctx.orgId)).toHaveLength(2)
+
+    // Leave both libraries as a scan under the previous feed format left them:
+    // the stored fingerprint is the bare subtree fingerprint, and the Movies
+    // index holds that format's feed, without attachments, under its digest.
+    const repo = createMediaLibraryRepo(ctx.db)
+    for (const folder of [movies, shows]) {
+      const previous = await repo.fingerprint(ctx.orgId, folder.name)
+      await ctx.db.run(sql`UPDATE media_libraries SET fingerprint = ${previous} WHERE folder_id = ${folder.id}`)
+    }
+    const stale = await readIndex(ctx, 'Movies')
+    const previousFeed = { ...stale.feed, items: stale.feed.items.map((item) => ({ ...item, attachments: [] })) }
+    objects.set(stale.matter.object, new TextEncoder().encode(JSON.stringify(previousFeed)))
+    await ctx.db.run(sql`UPDATE media_libraries SET index_digest = 'previous-format' WHERE folder_id = ${movies.id}`)
+    const shown = await readIndex(ctx, 'Shows')
+
+    await sweepMediaLibraries(ctx.deps, { cloudBaseUrl: ZPAN_CLOUD_URL_DEFAULT })
+    const jobs = await waitForScans(ctx.db, ctx.orgId)
+    expect(jobs.map((job) => job.status)).toEqual(['completed', 'completed', 'completed', 'completed'])
+    expect((await readIndex(ctx, 'Movies')).feed.items.map((item) => item.attachments.map(({ url }) => url))).toEqual([
+      ['Dune%20(2021).mkv', 'Dune%20(2021).zh-CN.ass'],
+    ])
+    // The Shows feed came out the same, so its index keeps its version.
+    expect((await readIndex(ctx, 'Shows')).matter).toEqual(shown.matter)
+
+    // One rescan per library: the next sweep skips both again.
+    await sweepMediaLibraries(ctx.deps, { cloudBaseUrl: ZPAN_CLOUD_URL_DEFAULT })
+    expect(await scanJobs(ctx.db, ctx.orgId)).toHaveLength(4)
+  })
+
+  it('publishes the tmdb id of a video from its file metadata at the next sweep, and nothing else from it [spec: media-library/index-tmdb-from-metadata]', async () => {
+    const ctx = await setup()
+    const movies = await ctx.add('', 'Movies', 'folder')
+    const sintel = await ctx.add('Movies/Sintel (2010)', 'Sintel.2010.480p.mp4')
+    await ctx.add('Movies', 'Dune (2021).mkv')
+    expect((await ctx.createLibrary(movies.id)).status).toBe(201)
+    await waitForScans(ctx.db, ctx.orgId)
+    const before = await readIndex(ctx, 'Movies')
+    expect(before.feed.items.map((item) => item._media)).toEqual([
+      { type: 'movie', title: 'Dune', year: 2021 },
+      { type: 'movie', title: 'Sintel', year: 2010 },
+    ])
+
+    // Age the rows so the metadata write lands in a later second than the fingerprint saw.
+    await ctx.db.run(sql`UPDATE matters SET updated_at = updated_at - 60 WHERE org_id = ${ctx.orgId}`)
+    const written = await ctx.matters.setMediaMetadata(
+      ctx.orgId,
+      sintel.id,
+      {
+        kind: 'movie',
+        tmdb: { id: 45745, type: 'movie' },
+        title: '寻龙记',
+        originalTitle: 'Sintel',
+        year: 2010,
+        overview: 'A lonely young woman searches for her baby dragon.',
+        genres: ['Animation'],
+        runtime: 15,
+        poster: 'poster00000000000000000',
+      },
+      { onlyIfAbsent: false },
+    )
+    expect(written).toBe(true)
+    await sweepMediaLibraries(ctx.deps, { cloudBaseUrl: ZPAN_CLOUD_URL_DEFAULT })
+    const jobs = await waitForScans(ctx.db, ctx.orgId)
+    expect(jobs.map((job) => job.status)).toEqual(['completed', 'completed'])
+
+    const after = await readIndex(ctx, 'Movies')
+    expect(after.feed.items.map((item) => [item.content_text, item.title, item._media])).toEqual([
+      ['Dune (2021).mkv', 'Dune', { type: 'movie', title: 'Dune', year: 2021 }],
+      [
+        'Sintel (2010)/Sintel.2010.480p.mp4',
+        'Sintel',
+        { type: 'movie', title: 'Sintel', year: 2010, tmdb: { id: 45745, type: 'movie' } },
+      ],
+    ])
+    const text = new TextDecoder().decode(objects.get(after.matter.object))
+    expect(text).not.toContain('寻龙记')
+    expect(text).not.toContain('poster00000000000000000')
+  })
+
+  it('publishes the tmdb id an editor sets, and drops it once they clear it, at the next sweep [spec: file-metadata/editor-match] [spec: file-metadata/editor-clear]', async () => {
+    const ctx = await setup()
+    const movies = await ctx.add('', 'Movies', 'folder')
+    const upload = await ctx.add('Movies', 'my-upload.mp4')
+    expect((await ctx.createLibrary(movies.id)).status).toBe(201)
+    await waitForScans(ctx.db, ctx.orgId)
+    const tmdbIds = async () => (await readIndex(ctx, 'Movies')).feed.items.map((item) => item._media?.tmdb)
+    // A write in the same second as the last fingerprint leaves it as it was
+    // (ADR 0015), so the rows are aged after each write, each time further.
+    let age = 0
+    const sweep = async () => {
+      age += 60
+      await ctx.db.run(sql`UPDATE matters SET updated_at = updated_at - ${age} WHERE org_id = ${ctx.orgId}`)
+      await sweepMediaLibraries(ctx.deps, { cloudBaseUrl: ZPAN_CLOUD_URL_DEFAULT })
+      await waitForScans(ctx.db, ctx.orgId)
+    }
+    const url = `/api/objects/${upload.id}/metadata/media`
+
+    const match = { kind: 'movie', tmdb: { id: 45745, type: 'movie' }, title: 'Sintel', year: 2010 }
+    const put = await ctx.app.request(url, { method: 'PUT', headers: ctx.headers, body: JSON.stringify(match) })
+    expect(put.status).toBe(200)
+    await sweep()
+    expect(await tmdbIds()).toEqual([{ id: 45745, type: 'movie' }])
+
+    expect((await ctx.app.request(url, { method: 'DELETE', headers: ctx.headers })).status).toBe(204)
+    await sweep()
+    expect(await tmdbIds()).toEqual([undefined])
+  })
+
+  it('offers no server-side scraping endpoints or settings [spec: media-library/no-server-scraping]', async () => {
+    const site = await createTestApp()
+    const admin = await adminHeaders(site.app)
+    const ctx = await setup()
+    const movies = await ctx.add('', 'Movies', 'folder')
+    const created = await ctx.createLibrary(movies.id)
+    expect(created.status).toBe(201)
+    const library = (await created.json()) as Record<string, unknown>
+    expect(library).not.toHaveProperty('scraping')
+
+    const scrape = await ctx.app.request(`/api/media-libraries/${library.id}/scrapes`, {
+      method: 'POST',
+      headers: ctx.headers,
+    })
+    expect(scrape.status).toBe(404)
+    const settings = await site.app.request('/api/site/settings', { headers: admin })
+    expect(settings.status).toBe(200)
+    expect(await settings.json()).not.toHaveProperty('mediaScraping')
+    const update = await site.app.request('/api/site/settings/media-scraping', {
+      method: 'PUT',
+      headers: { ...admin, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ language: 'en-US', tmdbAccessToken: 'token' }),
+    })
+    expect(update.status).toBe(404)
+    const spec = (await (await ctx.app.request('/api/openapi.json')).json()) as { paths: Record<string, unknown> }
+    expect(Object.keys(spec.paths).filter((path) => /scrap/i.test(path))).toEqual([])
+  })
+
   it('keeps the library when its first scan cannot be queued and lets the sweep scan it [spec: media-library/first-scan-enqueue-failure]', async () => {
     const ctx = await setup()
     const movies = await ctx.add('', 'Movies', 'folder')
     await ctx.add('Movies', 'Dune (2021).mkv')
-    vi.spyOn(ctx.deps.backgroundJobs, 'create').mockRejectedValueOnce(new Error('D1 unavailable'))
+    vi.spyOn(ctx.deps.backgroundJobs, 'createMany').mockRejectedValueOnce(new Error('D1 unavailable'))
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     const created = await ctx.createLibrary(movies.id)
@@ -281,6 +540,130 @@ describe('media libraries API', () => {
     const job = (await accepted.json()) as { id: string; type: string }
     expect(job.type).toBe('media_library_scan')
     await expect(waitForJob(ctx.db, ctx.orgId, job.id)).resolves.toMatchObject({ status: 'completed' })
+  })
+
+  it('lets the sweep skip a library a rescan claimed after the sweep read it [spec: media-library/one-active-scan]', async () => {
+    const ctx = await setup()
+    const movies = await ctx.add('', 'Movies', 'folder')
+    const created = (await (await ctx.createLibrary(movies.id)).json()) as { id: string }
+    await waitForScans(ctx.db, ctx.orgId)
+    await ctx.add('Movies', 'Dune (2021).mkv')
+    const rescan = () =>
+      ctx.app.request(`/api/media-libraries/${created.id}/scans`, { method: 'POST', headers: ctx.headers })
+    const listForSweep = ctx.deps.mediaLibraries.listForSweep
+    const responses: Response[] = []
+    vi.spyOn(ctx.deps.mediaLibraries, 'listForSweep').mockImplementationOnce(async () => {
+      const states = await listForSweep()
+      responses.push(await rescan())
+      return states
+    })
+    const dispatch = vi.spyOn(ctx.deps.jobQueue, 'dispatch').mockResolvedValue()
+    const dispatchBatch = vi.spyOn(ctx.deps.jobQueue, 'dispatchBatch').mockResolvedValue()
+    const error = vi.spyOn(console, 'error')
+
+    await sweepMediaLibraries(ctx.deps, { cloudBaseUrl: ZPAN_CLOUD_URL_DEFAULT })
+
+    expect(responses.map((response) => response.status)).toEqual([201])
+    expect(await activeScans(ctx.db, created.id)).toHaveLength(1)
+    expect(dispatch).toHaveBeenCalledOnce()
+    expect(dispatchBatch).not.toHaveBeenCalled()
+    expect(error).not.toHaveBeenCalled()
+  })
+
+  it('reports a scan in progress to a rescan the sweep beat to the insert [spec: media-library/one-active-scan]', async () => {
+    const ctx = await setup()
+    const movies = await ctx.add('', 'Movies', 'folder')
+    const created = (await (await ctx.createLibrary(movies.id)).json()) as { id: string }
+    await waitForScans(ctx.db, ctx.orgId)
+    await ctx.add('Movies', 'Dune (2021).mkv')
+    const get = ctx.deps.mediaLibraries.get
+    vi.spyOn(ctx.deps.mediaLibraries, 'get').mockImplementationOnce(async (...args) => {
+      const state = await get(...args)
+      await sweepMediaLibraries(ctx.deps, { cloudBaseUrl: ZPAN_CLOUD_URL_DEFAULT })
+      return state
+    })
+    vi.spyOn(ctx.deps.jobQueue, 'dispatchBatch').mockResolvedValue()
+
+    const response = await ctx.app.request(`/api/media-libraries/${created.id}/scans`, {
+      method: 'POST',
+      headers: ctx.headers,
+    })
+
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({ error: { details: [{ reason: 'MEDIA_LIBRARY_SCAN_IN_PROGRESS' }] } })
+    expect(await activeScans(ctx.db, created.id)).toHaveLength(1)
+  })
+
+  it('fails a rescan whose queue send failed so the next rescan is queued at once [spec: media-library/unsent-scan-releases-lease]', async () => {
+    const ctx = await setup()
+    const movies = await ctx.add('', 'Movies', 'folder')
+    const created = (await (await ctx.createLibrary(movies.id)).json()) as { id: string }
+    await waitForScans(ctx.db, ctx.orgId)
+    vi.spyOn(ctx.deps.jobQueue, 'dispatch').mockRejectedValueOnce(new Error('queue unavailable'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const rescan = () =>
+      ctx.app.request(`/api/media-libraries/${created.id}/scans`, { method: 'POST', headers: ctx.headers })
+
+    expect((await rescan()).status).toBe(500)
+    expect(await activeScans(ctx.db, created.id)).toEqual([])
+    expect(
+      (await scanJobs(ctx.db, ctx.orgId)).filter((job) => job.errorMessage === 'The scan could not be queued'),
+    ).toHaveLength(1)
+
+    const accepted = await rescan()
+    expect(accepted.status).toBe(201)
+    const job = (await accepted.json()) as { id: string }
+    await expect(waitForJob(ctx.db, ctx.orgId, job.id)).resolves.toMatchObject({ status: 'completed' })
+  })
+
+  it('fails a sweep chunk whose queue send failed so the next sweep queues it at once [spec: media-library/unsent-scan-releases-lease]', async () => {
+    const ctx = await setup()
+    const movies = await ctx.add('', 'Movies', 'folder')
+    await ctx.add('Movies', 'Dune (2021).mkv')
+    const library = await seedLibrary(ctx, movies.id, new Date())
+    vi.spyOn(ctx.deps.jobQueue, 'dispatchBatch').mockRejectedValueOnce(new Error('queue unavailable'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    await sweepMediaLibraries(ctx.deps, { cloudBaseUrl: ZPAN_CLOUD_URL_DEFAULT })
+    expect(await activeScans(ctx.db, library.id)).toEqual([])
+    await expect(createMediaLibraryRepo(ctx.db).get(ctx.orgId, library.id)).resolves.toMatchObject({
+      scanning: false,
+    })
+
+    await sweepMediaLibraries(ctx.deps, { cloudBaseUrl: ZPAN_CLOUD_URL_DEFAULT })
+    const jobs = await waitForScans(ctx.db, ctx.orgId)
+    expect(jobs.map((job) => [job.status, job.errorMessage])).toEqual([
+      ['completed', null],
+      ['failed', 'The scan could not be queued'],
+    ])
+    expect((await readIndex(ctx, 'Movies')).feed.items.map((item) => item.title)).toEqual(['Dune'])
+  })
+
+  it('fails the scans a sweep chunk created when expiring a lapsed lease fails [spec: media-library/unsent-scan-releases-lease]', async () => {
+    const ctx = await setup()
+    const movies = await ctx.add('', 'Movies', 'folder')
+    const shows = await ctx.add('', 'Shows', 'folder')
+    const free = await seedLibrary(ctx, movies.id, new Date())
+    const busy = await seedLibrary(ctx, shows.id, new Date(Date.now() - 1000))
+    const stale = await createBackgroundJobRepo(ctx.db).create({
+      orgId: ctx.orgId,
+      userId: ctx.userId,
+      type: 'media_library_scan',
+      metadata: { type: 'media_library_scan', libraryId: busy.id },
+    })
+    await ctx.db.run(
+      sql`UPDATE background_jobs SET updated_at = ${Date.now() - 2 * 60 * 60 * 1000} WHERE id = ${stale.id}`,
+    )
+    vi.spyOn(ctx.deps.mediaLibraries, 'expireScanLeases').mockRejectedValueOnce(new Error('D1 unavailable'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    await sweepMediaLibraries(ctx.deps, { cloudBaseUrl: ZPAN_CLOUD_URL_DEFAULT })
+
+    expect(await activeScans(ctx.db, free.id)).toEqual([])
+    await sweepMediaLibraries(ctx.deps, { cloudBaseUrl: ZPAN_CLOUD_URL_DEFAULT })
+    expect(await activeScans(ctx.db, free.id)).toHaveLength(1)
+    expect(await activeScans(ctx.db, busy.id)).toHaveLength(1)
+    expect(await activeScans(ctx.db, busy.id)).not.toEqual([{ id: stale.id }])
   })
 
   it('rejects overlapping libraries and non-folders [spec: media-library/no-nesting]', async () => {

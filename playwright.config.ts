@@ -34,7 +34,7 @@ const nodeServers = [
   ...s3MockServer,
   ...cloudFakeServer,
   {
-    command: `PORT=${apiPort} ${nodeCommand} ${envFile} node_modules/tsx/dist/cli.mjs e2e/server/node-entry.ts`,
+    command: `${nodeCommand} scripts/e2e-node-server.mjs ${apiPort} ${envFile}`.trim(),
     port: apiPort,
     reuseExistingServer: false,
   },
@@ -66,6 +66,7 @@ export default defineConfig({
   retries: 0,
   reporter: process.env.CI
     ? [
+        ['list'],
         ['github'],
         ['html', { open: 'never', outputFolder: `playwright-report/${artifactSuffix}` }],
         ['junit', { outputFile: `test-results/${artifactSuffix}/e2e-junit.xml` }],

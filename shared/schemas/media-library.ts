@@ -42,6 +42,14 @@ export const mediaInfoSchema = z.discriminatedUnion('type', [
 
 export type MediaInfo = z.infer<typeof mediaInfoSchema>
 
+// The TMDB match of a video from its file metadata; for an episode, the series.
+export const tmdbRefSchema = z.object({ id: z.number().int(), type: z.enum(['movie', 'tv']) })
+
+export type TmdbRef = z.infer<typeof tmdbRefSchema>
+
+// What the filename says, plus the TMDB match from the video's file metadata.
+export const mediaLibraryFeedMediaSchema = mediaInfoSchema.and(z.object({ tmdb: tmdbRefSchema.optional() }))
+
 export const mediaLibraryFeedItemSchema = z.object({
   // The video's matter id: stable across renames and moves, so clients diff by it.
   id: z.string(),
@@ -49,6 +57,7 @@ export const mediaLibraryFeedItemSchema = z.object({
   // JSON Feed requires content_text or content_html; this is the library-relative path.
   content_text: z.string(),
   date_modified: z.string(),
+  // The video first, then the subtitles beside it.
   attachments: z
     .array(
       z.object({
@@ -56,10 +65,12 @@ export const mediaLibraryFeedItemSchema = z.object({
         url: z.string(),
         mime_type: z.string(),
         size_in_bytes: z.number().int(),
+        // A subtitle's language tag as its file name gives it, such as zh-CN in Movie.zh-CN.srt.
+        _language: z.string().optional(),
       }),
     )
-    .length(1),
-  _media: mediaInfoSchema,
+    .min(1),
+  _media: mediaLibraryFeedMediaSchema,
 })
 
 export const mediaLibraryFeedSchema = z.object({

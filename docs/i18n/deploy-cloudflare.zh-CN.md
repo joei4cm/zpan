@@ -2,7 +2,7 @@
 
 本文说明 Cloudflare Workers 部署成功之后怎么继续：几类 Token 的区别、如何把 R2 桶挂成网盘存储、容量/配额/计费分别管什么，以及如何用你已经放在 Cloudflare 下的域名访问 ZPan。
 
-部署工作流本身见 [README（简体中文）](README.zh-CN.md#cloudflare-workers推荐)。图床客户域名是另一项功能，见 [Image custom domains](../image-custom-domains.md)。WebDAV 独立域名见 [WebDAV custom domains](../webdav-custom-domain.md)。
+部署工作流本身见 [README（简体中文）](README.zh-CN.md#cloudflare-workers推荐)。图床客户域名是另一项功能，见 [Image custom domains](https://zpan.space/docs/)。WebDAV 独立域名见 [WebDAV custom domains](https://zpan.space/docs/)。
 
 英文原文：[Cloudflare Workers and R2](../deploy/cloudflare.md)。
 
@@ -171,6 +171,6 @@ ZPan 的文件树在 D1 的 `matters` 里（含 `object` key 和 `storage_id`）
 
 ## 相关文档
 
-- [Image custom domains](../image-custom-domains.md)
-- [WebDAV custom domains](../webdav-custom-domain.md)
+- [Image custom domains](https://zpan.space/docs/)
+- [WebDAV custom domains](https://zpan.space/docs/)
 - [Spaces, quota, and sharing](../design/spaces-quota-sharing.md)

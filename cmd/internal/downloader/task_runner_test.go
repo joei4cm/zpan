@@ -9,7 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -673,7 +673,7 @@ func TestCollectDirectoryEntriesSkipsDownloadSidecars(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	entries, err := collectDirectoryEntries(root)
+	entries, err := collectDirectoryEntries(root, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -752,36 +752,37 @@ func TestUploadFailurePersistsDownloadCheckpoint(t *testing.T) {
 	}
 }
 
-func TestDirectoryUploadFailureDeletesRemoteRootFolder(t *testing.T) {
-	api := &recordingAPI{
-		createFolderDrafts: []client.ObjectDraft{{ID: "root-folder", Name: "album"}},
-		createObjectDraft:  client.ObjectDraft{ID: "file-object"},
-	}
-	w := NewTaskRunnerWithAPI(config.Config{}, api)
+// [spec: download-tasks/failed-upload-cleanup]
+func TestDirectoryUploadFailureDeletesItsFilesAndKeepsFolders(t *testing.T) {
+	drive := newFakeDrive(t)
+	drive.add("", "Movies", true, "")
 	resultPath := t.TempDir()
-	if err := os.WriteFile(filepath.Join(resultPath, "track.flac"), []byte("audio"), 0o644); err != nil {
+	if err := os.MkdirAll(filepath.Join(resultPath, "Subs"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(resultPath, "a.mkv"), []byte("video"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// The second file cannot be read, so the upload fails after the first went up.
+	unreadable := filepath.Join(resultPath, "b.srt")
+	if err := os.WriteFile(unreadable, []byte("subs"), 0o000); err != nil {
 		t.Fatal(err)
 	}
 
-	w.uploadAndComplete(
-		context.Background(),
-		slog.New(slog.NewTextHandler(io.Discard, nil)),
-		clientTaskWithUploadToken("task-1", "downloading"),
-		Result{
-			Path:  resultPath,
-			Name:  "album",
-			Size:  5,
-			IsDir: true,
-		},
-		nil,
-	)
-
-	if !reflect.DeepEqual(api.deletedObjects, []string{"root-folder"}) {
-		t.Fatalf("expected remote root folder cleanup, got %#v", api.deletedObjects)
+	_, err := NewUploader(drive, nil, nil).Upload(context.Background(), discardLogger(), planTask(), Result{
+		Path:  resultPath,
+		Name:  "Sintel",
+		Size:  9,
+		IsDir: true,
+	})
+	if err == nil {
+		t.Fatal("expected the upload to fail")
 	}
-	failed := api.patches[len(api.patches)-1]
-	if failed.State() != "failed" {
-		t.Fatalf("expected failed status, got %q", failed.State())
+	if drive.entry("Movies/Sintel/a.mkv") != nil {
+		t.Fatalf("the uploaded file was left behind: %v", drive.paths())
+	}
+	if drive.entry("Movies/Sintel") == nil || drive.entry("Movies/Sintel/Subs") == nil {
+		t.Fatalf("the folders should stay: %v", drive.paths())
 	}
 }
 
@@ -1389,13 +1390,11 @@ func TestResetTaskForAttemptSerializesLedgerUpdates(t *testing.T) {
 	errs := make(chan error, taskCount)
 	var wg sync.WaitGroup
 	for i := range taskCount {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			<-start
 			task := clientTaskWithStatus("task-"+strconv.Itoa(i), "assigned")
 			errs <- w.resetTaskForAttempt(context.Background(), task, w.logger)
-		}()
+		})
 	}
 
 	close(start)
@@ -1928,9 +1927,9 @@ func lastPatchWithStatus(t *testing.T, patches []client.TaskPatch, status string
 }
 
 func findPatchWithStatus(patches []client.TaskPatch, status string) (client.TaskPatch, bool) {
-	for i := len(patches) - 1; i >= 0; i-- {
-		if patches[i].State() == status {
-			return patches[i], true
+	for _, patche := range slices.Backward(patches) {
+		if patche.State() == status {
+			return patche, true
 		}
 	}
 	return client.TaskPatch{}, false
@@ -2198,7 +2197,7 @@ func applyTaskPatch(task client.DownloadTask, patch client.TaskPatch) client.Dow
 	return task
 }
 
-func (a *recordingAPI) CreateFolder(context.Context, string, string, string) (client.ObjectDraft, error) {
+func (a *recordingAPI) CreateFolder(context.Context, string, string, string, client.OnConflict) (client.ObjectDraft, error) {
 	if a.createFolderErr != nil {
 		return client.ObjectDraft{}, a.createFolderErr
 	}
@@ -2210,16 +2209,24 @@ func (a *recordingAPI) CreateFolder(context.Context, string, string, string) (cl
 	return client.ObjectDraft{ID: "folder-1", Name: "folder"}, nil
 }
 
-func (a *recordingAPI) CreateObject(context.Context, string, string, int64, string) (client.ObjectDraft, error) {
+func (a *recordingAPI) CreateObject(context.Context, string, string, int64, string, client.OnConflict, string) (client.ObjectDraft, error) {
 	return a.createObjectDraft, nil
 }
 
-func (a *recordingAPI) CompleteObjectUpload(context.Context, string, string, string, []client.CompletedObjectUploadPart) error {
+func (a *recordingAPI) CompleteObjectUpload(_ context.Context, _ string, id string, _ string, _ []client.CompletedObjectUploadPart) (client.ObjectDraft, error) {
 	if len(a.completeErrs) > 0 {
 		err := a.completeErrs[0]
 		a.completeErrs = a.completeErrs[1:]
-		return err
+		return client.ObjectDraft{}, err
 	}
+	return client.ObjectDraft{ID: id, Name: a.createObjectDraft.Name}, nil
+}
+
+func (a *recordingAPI) FindObject(context.Context, string, string, string) (client.ObjectEntry, bool, error) {
+	return client.ObjectEntry{}, false, nil
+}
+
+func (a *recordingAPI) PutMediaMetadata(context.Context, string, string, any) error {
 	return nil
 }
 

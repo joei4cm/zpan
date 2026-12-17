@@ -193,6 +193,18 @@ export interface Invitation {
 
 export type SiteInvitationStatus = 'pending' | 'accepted' | 'expired' | 'revoked'
 
+// A row of the admin user list (GET /api/users).
+export interface AdminUserListItem {
+  id: string
+  name: string
+  email: string
+  username: string | null
+  image: string | null
+  role: string | null
+  banned: boolean
+  createdAt: string
+}
+
 export interface SiteInvitation {
   id: string
   email: string
@@ -278,7 +290,7 @@ export type {
 } from './admin-stats'
 
 export type DownloaderStatus = 'online' | 'offline' | 'disabled'
-export type DownloaderEngine = 'http' | 'aria2' | 'qbittorrent'
+export type DownloaderEngine = 'http' | 'aria2' | 'qbittorrent' | 'stream'
 
 // `Downloader` is inferred from `downloaderSchema` (the wire contract) in
 // shared/schemas/downloads.ts — one source of truth for the OpenAPI document,
@@ -513,7 +525,7 @@ export interface ObjectUploadInstructions {
 }
 
 export type BackgroundJobStatus = 'queued' | 'running' | 'completed' | 'failed' | 'canceled'
-export type KnownBackgroundJobType = 'archive_compress' | 'archive_extract' | 'media_library_scan'
+export type KnownBackgroundJobType = 'archive_compress' | 'archive_extract' | 'media_library_scan' | 'torrent_verify'
 export type BackgroundJobType = KnownBackgroundJobType | (string & {})
 
 export interface BackgroundJobProgress {
@@ -827,11 +839,45 @@ export interface BrandingThemeValues {
   ring_color: string
 }
 
+// Style options: each has a few named levels designed and checked for contrast, and
+// its `default` level is the stock look. `BrandingProvider` writes the level as a
+// `data-zpan-<option>` attribute on <html>, and `globals.css` defines each level.
+export const BRANDING_STYLE_LEVELS = {
+  radius: ['compact', 'default', 'rounded'],
+  button: ['default', 'pill'],
+  depth: ['flat', 'default', 'raised'],
+  signin_background: ['plain', 'grid', 'spotlight'],
+  wordmark: ['solid', 'gradient'],
+} as const
+
+export type BrandingStyleOption = keyof typeof BRANDING_STYLE_LEVELS
+
+export type BrandingStyle = { [K in BrandingStyleOption]: (typeof BRANDING_STYLE_LEVELS)[K][number] }
+
+export const BRANDING_STYLE_OPTIONS = Object.keys(BRANDING_STYLE_LEVELS) as BrandingStyleOption[]
+
+export const DEFAULT_BRANDING_STYLE: BrandingStyle = {
+  radius: 'default',
+  button: 'default',
+  depth: 'default',
+  signin_background: 'plain',
+  wordmark: 'solid',
+}
+
+export function isBrandingStyleLevel<K extends BrandingStyleOption>(
+  option: K,
+  value: string,
+): value is BrandingStyle[K] {
+  return (BRANDING_STYLE_LEVELS[option] as readonly string[]).includes(value)
+}
+
 export interface BrandingThemeConfig {
   mode: BrandingThemeMode
   preset: BrandingThemePresetId
   custom: BrandingThemeValues | null
+  // Whether any colour is stored. Style options do not count: they leave the colours alone.
   configured: boolean
+  style: BrandingStyle
 }
 
 export const BRANDING_THEME_PRESETS: Record<BrandingThemePresetId, BrandingThemeValues> = {
@@ -886,5 +932,10 @@ export type BrandingThemeField =
   | 'theme_canvas_color'
   | 'theme_sidebar_accent_color'
   | 'theme_ring_color'
+  | 'theme_radius'
+  | 'theme_button'
+  | 'theme_depth'
+  | 'theme_signin_background'
+  | 'theme_wordmark'
 
 export type BrandingField = 'logo' | 'favicon' | 'wordmark_text' | 'hide_powered_by' | BrandingThemeField

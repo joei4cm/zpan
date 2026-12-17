@@ -3,9 +3,13 @@ import { describe, expect, it } from 'vitest'
 import {
   decideMediaLibrarySweep,
   folderPathsOverlap,
+  MEDIA_LIBRARY_FEED_FORMAT,
   type MediaLibraryFile,
   mediaLibraryFeedItems,
+  mediaLibraryScanFingerprint,
+  mediaLibraryVideoStems,
   olderOverlappingLibrary,
+  parseSubtitleName,
   serializeMediaLibraryFeed,
   videoMimeType,
 } from './media-library'
@@ -20,6 +24,7 @@ function file(parent: string, name: string, overrides: Partial<MediaLibraryFile>
     type: 'application/octet-stream',
     size: 10,
     updatedAt: modified,
+    tmdb: null,
     ...overrides,
   }
 }
@@ -30,7 +35,7 @@ describe('decideMediaLibrarySweep', () => {
     folder: live,
     indexed: true,
     scanning: false,
-    fingerprint: '1:10:5:5',
+    fingerprint: mediaLibraryScanFingerprint('1:10:5:5'),
     subtreeFingerprint: '2:20:6:11',
   }
 
@@ -51,6 +56,16 @@ describe('decideMediaLibrarySweep', () => {
     ['the subtree is unchanged', { subtreeFingerprint: '1:10:5:5' }, { action: 'skip', reason: 'unchanged' }],
     ['the subtree changed', {}, { action: 'scan', folder: live }],
     ['the library was never scanned', { fingerprint: null }, { action: 'scan', folder: live }],
+    [
+      'the last scan wrote a previous feed format',
+      { fingerprint: '1:10:5:5', subtreeFingerprint: '1:10:5:5' },
+      { action: 'scan', folder: live },
+    ],
+    [
+      'the last scan wrote an older numbered feed format',
+      { fingerprint: `feed-${MEDIA_LIBRARY_FEED_FORMAT - 1}:1:10:5:5`, subtreeFingerprint: '1:10:5:5' },
+      { action: 'scan', folder: live },
+    ],
   ] as const)('decides when %s', (_label, facts, decision) => {
     expect(decideMediaLibrarySweep({ ...changed, ...facts })).toEqual(decision)
   })
@@ -112,18 +127,19 @@ describe('serializeMediaLibraryFeed', () => {
     generatedAt: new Date('2026-02-01T00:00:00.000Z'),
   }
 
-  it('streams a JSON Feed 1.1 snapshot of the videos in listing order [spec: media-library/build-feed]', async () => {
+  it('streams a JSON Feed 1.1 snapshot of the videos in listing order, with their TMDB ids [spec: media-library/build-feed]', async () => {
     const page = (...files: MediaLibraryFile[]) => mediaLibraryFeedItems(movies, files)
     const text = await feedText(movies, [
       page(file('Media/Movies', 'Inception (2010).mp4', { type: 'video/mp4' }), file('Media/Movies', 'poster.jpg')),
       page(),
-      page(file('Media/Movies/Sci-Fi', 'Dune (2021).mkv', { size: 2048 })),
+      page(file('Media/Movies/Sci-Fi', 'Dune (2021).mkv', { size: 2048, tmdb: { id: 438631, type: 'movie' } })),
       page(file('Media/Movies/Sci-Fi', 'notes.txt', { type: 'text/plain' })),
-      page(file('Media/Movies/Shows/Season 1', 'S01E02 #1?.mkv')),
+      page(file('Media/Movies/Shows/Season 1', 'S01E02 #1?.mkv', { tmdb: { id: 1396, type: 'tv' } })),
     ])
 
     const feed = JSON.parse(text)
     expect(text).toBe(JSON.stringify(feed))
+    expect(text).toContain('"_media":{"type":"movie","title":"Dune","year":2021,"tmdb":{"id":438631,"type":"movie"}}')
     expect(mediaLibraryFeedSchema.parse(feed)).toEqual(feed)
     expect(feed).toEqual({
       version: 'https://jsonfeed.org/version/1.1',
@@ -144,7 +160,7 @@ describe('serializeMediaLibraryFeed', () => {
           content_text: 'Sci-Fi/Dune (2021).mkv',
           date_modified: '2026-01-02T03:04:05.000Z',
           attachments: [{ url: 'Sci-Fi/Dune%20(2021).mkv', mime_type: 'video/x-matroska', size_in_bytes: 2048 }],
-          _media: { type: 'movie', title: 'Dune', year: 2021 },
+          _media: { type: 'movie', title: 'Dune', year: 2021, tmdb: { id: 438631, type: 'movie' } },
         },
         {
           id: 'id-S01E02 #1?.mkv',
@@ -154,7 +170,7 @@ describe('serializeMediaLibraryFeed', () => {
           attachments: [
             { url: 'Shows/Season%201/S01E02%20%231%3F.mkv', mime_type: 'video/x-matroska', size_in_bytes: 10 },
           ],
-          _media: { type: 'episode', title: 'Shows', season: 1, episode: 2 },
+          _media: { type: 'episode', title: 'Shows', season: 1, episode: 2, tmdb: { id: 1396, type: 'tv' } },
         },
       ],
     })
@@ -172,7 +188,11 @@ describe('serializeMediaLibraryFeed', () => {
     ]
     const items = mediaLibraryFeedItems(
       source,
-      names.map((name, i) => file(i % 2 ? `${source.folderPath}/剧集/Season 1` : source.folderPath, name)),
+      names.map((name, i) =>
+        file(i % 2 ? `${source.folderPath}/剧集/Season 1` : source.folderPath, name, {
+          tmdb: i % 3 ? null : { id: 1000 + i, type: i % 2 ? 'tv' : 'movie' },
+        }),
+      ),
     )
     const whole = (feedItems: unknown[]) =>
       JSON.stringify({
@@ -195,5 +215,104 @@ describe('serializeMediaLibraryFeed', () => {
       file('Season 1', 'S01E01.mkv'),
     ])
     expect(item).toMatchObject({ title: 'S01E01.mkv', _media: { type: 'episode', title: '' } })
+  })
+})
+
+describe('parseSubtitleName', () => {
+  it.each([
+    ['Movie.srt', 'application/x-subrip', [{ stem: 'Movie' }]],
+    ['Movie.en.srt', 'application/x-subrip', [{ stem: 'Movie.en' }, { stem: 'Movie', language: 'en' }]],
+    ['Movie.zh-CN.ass', 'text/x-ass', [{ stem: 'Movie.zh-CN' }, { stem: 'Movie', language: 'zh-CN' }]],
+    ['Movie.chs.SSA', 'text/x-ssa', [{ stem: 'Movie.chs' }, { stem: 'Movie', language: 'chs' }]],
+    ['Movie.pt-BR.vtt', 'text/vtt', [{ stem: 'Movie.pt-BR' }, { stem: 'Movie', language: 'pt-BR' }]],
+    ['Movie.sub', 'text/x-microdvd', [{ stem: 'Movie' }]],
+    ['Show.S01E01.srt', 'application/x-subrip', [{ stem: 'Show.S01E01' }]],
+    ['Movie.2010.srt', 'application/x-subrip', [{ stem: 'Movie.2010' }]],
+    ['Movie.english.srt', 'application/x-subrip', [{ stem: 'Movie.english' }]],
+  ])('%s → %s', (name, mimeType, candidates) => {
+    expect(parseSubtitleName(name)).toEqual({ mimeType, candidates })
+  })
+
+  it.each(['Movie.mkv', 'notes.txt', 'srt', '.srt', 'Movie.idx'])('%s is not a subtitle', (name) => {
+    expect(parseSubtitleName(name)).toBeNull()
+  })
+})
+
+describe('mediaLibraryFeedItems with subtitles', () => {
+  const library = { folderPath: 'Movies', folderName: 'Movies' }
+  const video = (parent: string, name: string) => file(parent, name, { size: 5000 })
+  const subtitle = (parent: string, name: string, size = 30) => ({ parent, name, size })
+
+  it('lists the video stems of a page, skipping non-videos', () => {
+    expect(
+      mediaLibraryVideoStems([
+        video('Movies', 'Dune (2021).mkv'),
+        file('Movies', 'notes.txt'),
+        video('Movies/A', 'x.y.webm'),
+      ]),
+    ).toEqual([
+      { parent: 'Movies', stem: 'Dune (2021)' },
+      { parent: 'Movies/A', stem: 'x.y' },
+    ])
+  })
+
+  it('attaches each subtitle after its video, with a language when the name carries one [spec: media-library/subtitle-attachments]', () => {
+    const items = mediaLibraryFeedItems(
+      library,
+      [video('Movies', 'Dune (2021).mkv'), video('Movies/Shows', 'Show.S01E01.mp4')],
+      [
+        subtitle('Movies', 'Dune (2021).en.srt', 31),
+        subtitle('Movies', 'Dune (2021).srt', 32),
+        subtitle('Movies', 'Dune (2021).zh-CN.ass', 33),
+        subtitle('Movies/Shows', 'Show.S01E01.vtt', 34),
+      ],
+    )
+    expect(items.map((item) => item.attachments)).toEqual([
+      [
+        { url: 'Dune%20(2021).mkv', mime_type: 'video/x-matroska', size_in_bytes: 5000 },
+        { url: 'Dune%20(2021).en.srt', mime_type: 'application/x-subrip', size_in_bytes: 31, _language: 'en' },
+        { url: 'Dune%20(2021).srt', mime_type: 'application/x-subrip', size_in_bytes: 32 },
+        { url: 'Dune%20(2021).zh-CN.ass', mime_type: 'text/x-ass', size_in_bytes: 33, _language: 'zh-CN' },
+      ],
+      [
+        { url: 'Shows/Show.S01E01.mp4', mime_type: 'video/mp4', size_in_bytes: 5000 },
+        { url: 'Shows/Show.S01E01.vtt', mime_type: 'text/vtt', size_in_bytes: 34 },
+      ],
+    ])
+    expect(items.every((item) => mediaLibraryFeedSchema.shape.items.element.safeParse(item).success)).toBe(true)
+  })
+
+  it('gives a subtitle to the video whose stem it names most exactly, and to no other', () => {
+    const items = mediaLibraryFeedItems(
+      library,
+      [video('Movies', 'Movie.mkv'), video('Movies', 'Movie.en.mkv'), video('Movies/Other', 'Movie.mkv')],
+      [
+        subtitle('Movies', 'Movie.en.srt'),
+        subtitle('Movies', 'Movie.fr.srt'),
+        subtitle('Movies', 'Movie.Extras.srt'),
+        subtitle('Movies', 'Unrelated.srt'),
+        subtitle('Movies', 'Movie.en.txt'),
+      ],
+    )
+    expect(items.map((item) => item.attachments.map((a) => [a.url, a._language]))).toEqual([
+      [
+        ['Movie.mkv', undefined],
+        ['Movie.fr.srt', 'fr'],
+      ],
+      [
+        ['Movie.en.mkv', undefined],
+        ['Movie.en.srt', undefined],
+      ],
+      [['Other/Movie.mkv', undefined]],
+    ])
+  })
+
+  it('gives one subtitle to every video of the same stem in its folder', () => {
+    const items = mediaLibraryFeedItems(
+      library,
+      [video('Movies', 'Movie.avi'), video('Movies', 'Movie.mkv')],
+      [subtitle('Movies', 'Movie.srt')],
+    )
+    expect(items.map((item) => item.attachments.at(-1)?.url)).toEqual(['Movie.srt', 'Movie.srt'])
   })
 })

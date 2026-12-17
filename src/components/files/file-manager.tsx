@@ -10,31 +10,34 @@ import {
   type SortingState,
   useReactTable,
 } from '@tanstack/react-table'
-import { ChevronDown, Clock3, FolderOpen, FolderPlus, FolderUp, Upload } from 'lucide-react'
+import { ChevronDown, Clock3, FolderOpen, FolderPlus, FolderUp, FolderX, Upload } from 'lucide-react'
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { LoadErrorAlert, loadErrorMessage } from '@/components/errors/load-error-alert'
 import { PageHeader, type PageHeaderItem } from '@/components/layout/page-header'
+import { MediaMatchDialog, type MediaMatchTarget, mediaMatchTargetFor } from '@/components/media/media-match-dialog'
 import { isMusicPreviewFile } from '@/components/music/music-player-model'
 import { useMusicPlayer } from '@/components/music/music-player-provider'
 import type { PreviewFile } from '@/components/preview/file-preview-content'
 import { FilePreviewDialog } from '@/components/preview/file-preview-dialog'
-import { UpgradeHint } from '@/components/UpgradeHint'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { UploadDropzone, type UploadDropzoneHandle } from '@/components/upload/upload-dropzone'
+import { UploadDropzone, type UploadDropzoneHandle, type UploadFileFilter } from '@/components/upload/upload-dropzone'
 import type { UploadRunnerContext } from '@/components/upload/upload-queue'
 import { useSiteConfig } from '@/hooks/use-site-config'
+import { useWorkspaceRoleAtLeast } from '@/hooks/use-workspace-role'
 import { useEntitlement } from '@/hooks/useEntitlement'
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll'
 import { useServerEventSubscription } from '@/hooks/useServerEvents'
 import {
+  copyObject,
   createBackgroundJob,
   createMediaLibrary,
   deleteMediaLibrary,
   deleteObject,
+  findFolderByPath,
   getObject,
   listMediaLibraries,
   listObjectsByPath,
@@ -48,7 +51,7 @@ import { MediaLibraryRemoveDialog } from './dialogs/media-library-remove-dialog'
 import type { OperationProgressState } from './dialogs/operation-progress'
 import { DndWrapper } from './dnd-wrapper'
 import { FileDetailsSheet } from './file-details-sheet'
-import { FileManagerDialogs } from './file-manager-dialogs'
+import { FileManagerDialogs, type FolderPick } from './file-manager-dialogs'
 import { FilesGrid } from './files-grid'
 import { FilesTable } from './files-table'
 import { FilesToolbar } from './files-toolbar'
@@ -138,8 +141,13 @@ function pathToBreadcrumb(path: string, rootName: string): BreadcrumbItem[] {
 interface FileManagerProps {
   initialPath?: string
   filterType?: string
+  // An item of the current folder to reveal once it is listed: it is selected and
+  // scrolled into view, and a file also opens. onRevealed runs once it is handled.
+  revealId?: string
+  onRevealed?: () => void
   rootName?: string
   onNavigatePath?: (path: string) => void
+  uploadFileFilter?: UploadFileFilter
   dataSource?: {
     queryKeyPrefix: readonly unknown[]
     resourceTypes: string[]
@@ -166,6 +174,7 @@ interface FileManagerProps {
     delete?: boolean
     archive?: boolean
     mediaLibrary?: boolean
+    mediaMatch?: boolean
   }
   emptyStateLabel?: string
   getThumbnailUrl?: (item: StorageObject) => string | null
@@ -180,8 +189,11 @@ interface FileManagerProps {
 export function FileManager({
   initialPath,
   filterType,
+  revealId,
+  onRevealed,
   rootName,
   onNavigatePath,
+  uploadFileFilter,
   dataSource,
   capabilities,
   emptyStateLabel,
@@ -198,6 +210,7 @@ export function FileManager({
   const queryClient = useQueryClient()
   const { data: siteConfig } = useSiteConfig()
   const backgroundJobsEnabled = siteConfig?.services.archive?.enabled !== false
+  const canEditWorkspace = useWorkspaceRoleAtLeast('editor')
   const entitlement = useEntitlement()
   const dropzoneRef = useRef<UploadDropzoneHandle>(null)
 
@@ -223,8 +236,9 @@ export function FileManager({
       delete: capabilities?.delete ?? false,
       archive: backgroundJobsEnabled && (capabilities?.archive ?? !dataSource),
       mediaLibrary: backgroundJobsEnabled && (capabilities?.mediaLibrary ?? !dataSource),
+      mediaMatch: canEditWorkspace && (capabilities?.mediaMatch ?? !dataSource),
     }),
-    [capabilities, dataSource, backgroundJobsEnabled],
+    [capabilities, dataSource, backgroundJobsEnabled, canEditWorkspace],
   )
   const mediaLibraryEntitled = entitlement.hasFeature('media_library')
   const mediaLibrariesQuery = useQuery({
@@ -257,12 +271,12 @@ export function FileManager({
 
   const [renameTarget, setRenameTarget] = useState<StorageObject | null>(null)
   const [deleteTargetIds, setDeleteTargetIds] = useState<string[]>([])
-  const [moveTargetIds, setMoveTargetIds] = useState<string[]>([])
+  const [folderPick, setFolderPick] = useState<FolderPick | null>(null)
   const [showNewFolder, setShowNewFolder] = useState(false)
   const [shareTarget, setShareTarget] = useState<StorageObject | null>(null)
   const [transferTarget, setTransferTarget] = useState<StorageObject | null>(null)
+  const [mediaMatchTarget, setMediaMatchTarget] = useState<MediaMatchTarget | null>(null)
   const [detailsTarget, setDetailsTarget] = useState<StorageObject | null>(null)
-  const [mediaLibraryUpgradeOpen, setMediaLibraryUpgradeOpen] = useState(false)
   const [mediaLibraryRemoveTarget, setMediaLibraryRemoveTarget] = useState<MediaLibrary | null>(null)
   const [previewFile, setPreviewFile] = useState<PreviewFile | null>(null)
   const [previewOpen, setPreviewOpen] = useState(false)
@@ -279,6 +293,14 @@ export function FileManager({
       }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextPageToken ?? undefined,
+  })
+  // The listing of a path with no folder is empty, which would read as an empty
+  // folder (issue #784). Children left under a missing folder by older writes
+  // still list, so the not-found state is only for a path with nothing in it.
+  const folderQuery = useQuery({
+    queryKey: ['objects', 'folder', currentPath],
+    queryFn: () => findFolderByPath(currentPath),
+    enabled: !dataSource && currentPath !== '',
   })
   const mutations = useFileMutations(currentPath)
   const conflict = useConflictResolver()
@@ -326,12 +348,11 @@ export function FileManager({
     if (!resolvedCapabilities.mediaLibrary || entitlement.isLoading) return undefined
     const libraries = new Map((mediaLibrariesQuery.data ?? []).map((library) => [library.folderId, library]))
     const request = mediaLibraryMutation.mutate
-    const upgrade = () => setMediaLibraryUpgradeOpen(true)
     return {
       locked: !mediaLibraryEntitled,
       libraryFor: (folder) => libraries.get(folder.id),
-      onSet: mediaLibraryEntitled ? (folder) => request({ type: 'set', id: folder.id }) : upgrade,
-      onRescan: mediaLibraryEntitled ? (library) => request({ type: 'rescan', id: library.id }) : upgrade,
+      onSet: (folder) => request({ type: 'set', id: folder.id }),
+      onRescan: (library) => request({ type: 'rescan', id: library.id }),
       onRemove: setMediaLibraryRemoveTarget,
     }
   }, [
@@ -394,12 +415,51 @@ export function FileManager({
         }
         setPreviewFile(subtitles.length > 0 ? { ...file, subtitles } : file)
         setPreviewOpen(true)
-      } catch {
-        toast.error(t('common.error'))
+      } catch (error) {
+        toast.error(loadErrorMessage(error, t('common.error')))
       }
     },
     [currentPath, dataSource, items, musicPlayer, navigateToPath, t],
   )
+
+  // The item may sit past the first page, so pages load until it is listed or the
+  // folder ends without it, for example after it was moved away.
+  const { hasNextPage, isFetchingNextPage, fetchNextPage, isPending: listPending } = query
+  const revealedRef = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    if (revealedRef.current !== revealId) revealedRef.current = undefined
+    if (!revealId || listPending || revealedRef.current === revealId) return
+    const item = items.find((candidate) => candidate.id === revealId)
+    if (!item) {
+      if (hasNextPage) {
+        if (!isFetchingNextPage) void fetchNextPage()
+        return
+      }
+      revealedRef.current = revealId
+      onRevealed?.()
+      return
+    }
+    revealedRef.current = revealId
+    if (resolvedCapabilities.selection) setRowSelection({ [item.id]: true })
+    requestAnimationFrame(() => {
+      const rows = document.querySelectorAll<HTMLElement>('[data-object-id]')
+      Array.from(rows)
+        .find((row) => row.dataset.objectId === item.id)
+        ?.scrollIntoView({ block: 'nearest' })
+    })
+    if (item.dirtype === DirType.FILE) void handleOpen(item)
+    onRevealed?.()
+  }, [
+    revealId,
+    listPending,
+    items,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+    onRevealed,
+    resolvedCapabilities.selection,
+    handleOpen,
+  ])
 
   const handleDownload = useCallback(
     async (item: StorageObject) => {
@@ -424,16 +484,8 @@ export function FileManager({
       onRename: resolvedCapabilities.rename ? (item) => setRenameTarget(item) : undefined,
       onTrash: resolvedCapabilities.trash ? (item) => setDeleteTargetIds([item.id]) : undefined,
       onDelete: resolvedCapabilities.delete && onDeleteItems ? (item) => onDeleteItems([item.id]) : undefined,
-      onCopy: resolvedCapabilities.copy
-        ? (item) => {
-            const kind = item.dirtype === DirType.FILE ? 'file' : 'folder'
-            conflict.reset()
-            withConflictRetry(conflict.prompt, kind, (strategy) =>
-              mutations.copyMutation.mutateAsync({ id: item.id, parent: item.parent, onConflict: strategy }),
-            ).catch((err) => toast.error(err.message))
-          }
-        : undefined,
-      onMove: resolvedCapabilities.move ? (item) => setMoveTargetIds([item.id]) : undefined,
+      onCopy: resolvedCapabilities.copy ? (item) => setFolderPick({ mode: 'copy', ids: [item.id] }) : undefined,
+      onMove: resolvedCapabilities.move ? (item) => setFolderPick({ mode: 'move', ids: [item.id] }) : undefined,
       onTransfer: resolvedCapabilities.transfer ? (item) => setTransferTarget(item) : undefined,
       onDownload: handleDownload,
       onShare: resolvedCapabilities.share ? (item) => setShareTarget(item) : undefined,
@@ -445,19 +497,11 @@ export function FileManager({
         ? (item) => archiveMutation.mutate({ type: 'archive_extract', matterId: item.id })
         : undefined,
       mediaLibrary: mediaLibraryActions,
+      onMediaMatch: resolvedCapabilities.mediaMatch
+        ? (item) => setMediaMatchTarget(mediaMatchTargetFor(item))
+        : undefined,
     }),
-    [
-      handleOpen,
-      handleDownload,
-      resolvedCapabilities,
-      onDeleteItems,
-      onCopyUrl,
-      archiveMutation,
-      mediaLibraryActions,
-      mutations.copyMutation,
-      conflict.prompt,
-      conflict.reset,
-    ],
+    [handleOpen, handleDownload, resolvedCapabilities, onDeleteItems, onCopyUrl, archiveMutation, mediaLibraryActions],
   )
 
   const columns = useMemo(
@@ -563,8 +607,47 @@ export function FileManager({
   function dismissOperation() {
     setOperationState(null)
     if (deleteTargetIds.length > 0) setDeleteTargetIds([])
-    if (moveTargetIds.length > 0) setMoveTargetIds([])
+    if (folderPick) setFolderPick(null)
     setRowSelection({})
+  }
+
+  function handleFolderPickConfirm(targetPath: string) {
+    if (!folderPick) return
+    conflict.reset()
+    const { mode, ids } = folderPick
+    const showApplyToAll = ids.length > 1
+    const copyKind = (id: string) =>
+      items.find((item) => item.id === id)?.dirtype === DirType.FILE ? ('file' as const) : ('folder' as const)
+    // A copy's server default auto-renames on a clash; asking first offers keep both or replace, as a move does.
+    const run =
+      mode === 'copy'
+        ? (id: string) =>
+            withConflictRetry(
+              conflict.prompt,
+              copyKind(id),
+              (strategy) => copyObject(id, targetPath, strategy ?? 'fail'),
+              {
+                showApplyToAll,
+              },
+            )
+        : (id: string) =>
+            withConflictRetry(
+              conflict.prompt,
+              'file',
+              (strategy) => updateObject(id, { parent: targetPath, onConflict: strategy }),
+              { showApplyToAll },
+            )
+    runFileOperation(
+      t(mode === 'copy' ? 'files.copyTo' : 'files.moveTo'),
+      ids,
+      run,
+      t(mode === 'copy' ? 'files.copySuccess' : 'files.moveSuccess'),
+    )
+      .then(() => {
+        setFolderPick(null)
+        setRowSelection({})
+      })
+      .catch((err) => toast.error(err.message))
   }
 
   function handleDndDrop(fileIds: string[], targetFolderId: string) {
@@ -595,7 +678,7 @@ export function FileManager({
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [resolvedCapabilities.selection, selectedIds, table])
 
-  if (query.isLoading) {
+  if (query.isLoading || folderQuery.isLoading) {
     return (
       <div className="flex items-center justify-center py-20 text-muted-foreground">
         <p>{t('common.loading')}</p>
@@ -637,17 +720,21 @@ export function FileManager({
     dropzoneRef.current?.openDirectoryDialog()
   }
 
+  const folderMissing = folderQuery.data === null && items.length === 0
+  const canCreateFolder = resolvedCapabilities.createFolder && !folderMissing
+  const canUpload = resolvedCapabilities.upload && !folderMissing
+
   const fileActions =
-    resolvedCapabilities.createFolder || resolvedCapabilities.upload || extraHeaderActions ? (
+    canCreateFolder || canUpload || extraHeaderActions ? (
       <>
         {extraHeaderActions}
-        {resolvedCapabilities.createFolder && (
+        {canCreateFolder && (
           <Button variant="outline" size="sm" onClick={() => setShowNewFolder(true)}>
             <FolderPlus />
             <span className="sr-only sm:not-sr-only">{t('files.newFolder')}</span>
           </Button>
         )}
-        {resolvedCapabilities.upload && (
+        {canUpload && (
           <DropdownMenu modal={false} open={!dataSource && uploadMenuOpen} onOpenChange={handleUploadMenuOpenChange}>
             <DropdownMenuTrigger asChild>
               <Button
@@ -683,6 +770,8 @@ export function FileManager({
       </>
     ) : null
 
+  const listFailed = query.isError && !query.data
+
   const content = (
     <div className="space-y-4">
       <FileManagerSurface
@@ -695,15 +784,29 @@ export function FileManager({
           viewMode={viewMode}
           onViewModeChange={setViewMode}
           selectedCount={selectedIds.length}
-          totalItems={items.length}
+          totalItems={listFailed ? undefined : items.length}
           onBatchTrash={resolvedCapabilities.trash ? () => setDeleteTargetIds(selectedIds) : undefined}
-          onBatchMove={resolvedCapabilities.move ? () => setMoveTargetIds(selectedIds) : undefined}
+          onBatchMove={resolvedCapabilities.move ? () => setFolderPick({ mode: 'move', ids: selectedIds }) : undefined}
+          onBatchCopy={resolvedCapabilities.copy ? () => setFolderPick({ mode: 'copy', ids: selectedIds }) : undefined}
           onBatchCompress={resolvedCapabilities.archive ? handleBatchCompress : undefined}
           onClearSelection={resolvedCapabilities.selection ? () => setRowSelection({}) : undefined}
           onShare={resolvedCapabilities.share ? handleToolbarShare : undefined}
         />
 
-        {items.length === 0 ? (
+        {listFailed ? (
+          <div className="p-4">
+            <LoadErrorAlert error={query.error} onRetry={() => query.refetch()} retrying={query.isFetching} />
+          </div>
+        ) : folderMissing ? (
+          <div className="flex flex-col items-center justify-center gap-3 py-20 text-center text-muted-foreground">
+            <FolderX className="h-16 w-16" />
+            <p className="font-medium text-foreground">{t('files.folderNotFound.title')}</p>
+            <p className="text-sm">{t('files.folderNotFound.description')}</p>
+            <Button variant="outline" size="sm" onClick={() => navigateToPath('')}>
+              {t('files.folderNotFound.back', { name: rootName ?? t('files.title') })}
+            </Button>
+          </div>
+        ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-4 py-20 text-muted-foreground">
             <FolderOpen className="h-16 w-16" />
             <p className="text-sm">{emptyStateLabel ?? t('files.emptyState')}</p>
@@ -730,10 +833,20 @@ export function FileManager({
             />
           </div>
         )}
-        {query.hasNextPage && (
-          <div ref={loadMoreRef} className="py-3 text-center text-sm text-muted-foreground">
-            {query.isFetchingNextPage ? t('common.loading') : ''}
+        {query.isFetchNextPageError ? (
+          <div className="p-4">
+            <LoadErrorAlert
+              error={query.error}
+              onRetry={() => query.fetchNextPage()}
+              retrying={query.isFetchingNextPage}
+            />
           </div>
+        ) : (
+          query.hasNextPage && (
+            <div ref={loadMoreRef} className="py-3 text-center text-sm text-muted-foreground">
+              {query.isFetchingNextPage ? t('common.loading') : ''}
+            </div>
+          )
         )}
       </FileManagerSurface>
 
@@ -741,6 +854,7 @@ export function FileManager({
       resolvedCapabilities.createFolder ||
       resolvedCapabilities.trash ||
       resolvedCapabilities.move ||
+      resolvedCapabilities.copy ||
       resolvedCapabilities.share ? (
         <FileManagerDialogs
           renameTarget={renameTarget}
@@ -782,37 +896,17 @@ export function FileManager({
               .catch((err) => toast.error(err.message))
           }}
           deletePending={!!operationState}
-          moveTargetIds={moveTargetIds}
-          onMoveClose={() => setMoveTargetIds([])}
-          onMoveConfirm={(targetFolderId) => {
-            conflict.reset()
-            const ids = [...moveTargetIds]
-            runFileOperation(
-              t('files.moveTo'),
-              ids,
-              async (id) => {
-                await withConflictRetry(
-                  conflict.prompt,
-                  'file',
-                  (strategy) => updateObject(id, { parent: targetFolderId, onConflict: strategy }),
-                  { showApplyToAll: ids.length > 1 },
-                )
-              },
-              t('files.moveSuccess'),
-            )
-              .then(() => {
-                setMoveTargetIds([])
-                setRowSelection({})
-              })
-              .catch((err) => toast.error(err.message))
-          }}
-          movePending={!!operationState}
+          folderPick={folderPick}
+          onFolderPickClose={() => setFolderPick(null)}
+          onFolderPickConfirm={handleFolderPickConfirm}
+          folderPickPending={!!operationState}
           shareTarget={shareTarget}
           onShareClose={() => setShareTarget(null)}
           conflictDialogState={conflict.dialogState}
         />
       ) : null}
 
+      <MediaMatchDialog target={mediaMatchTarget} onOpenChange={(open) => !open && setMediaMatchTarget(null)} />
       <TransferSpaceDialog
         item={transferTarget}
         onOpenChange={(open) => {
@@ -840,19 +934,10 @@ export function FileManager({
           )
         }
       />
-      <Dialog open={mediaLibraryUpgradeOpen} onOpenChange={setMediaLibraryUpgradeOpen}>
-        <DialogContent className="max-w-sm p-0">
-          <UpgradeHint
-            feature="media_library"
-            title={t('mediaLibrary.upgradeTitle')}
-            description={t('mediaLibrary.upgradeDescription')}
-          />
-        </DialogContent>
-      </Dialog>
     </div>
   )
 
-  if (!resolvedCapabilities.upload && !resolvedCapabilities.dragAndDrop) {
+  if (folderMissing || (!resolvedCapabilities.upload && !resolvedCapabilities.dragAndDrop)) {
     return content
   }
 
@@ -860,6 +945,7 @@ export function FileManager({
     <UploadDropzone
       ref={dropzoneRef}
       parent={currentPath}
+      fileFilter={uploadFileFilter}
       onUploadComplete={dataSource?.upload ? () => query.refetch() : () => mutations.invalidate()}
       uploadFn={dataSource?.upload ? (file, ctx) => dataSource.upload!(file, ctx) : undefined}
       conflictPrompt={dataSource?.upload ? undefined : conflict.prompt}

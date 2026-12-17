@@ -1,3 +1,46 @@
+## v2.10.2 — 2026-12-14
+
+### Correcciones
+- Ajustes → Aplicaciones OAuth muestra las aplicaciones aprobadas solo para iniciar sesión, y puedes revocarlas ahí.
+- Los campos de configuración de PicGo y uPic en Alojamiento de imágenes están traducidos.
+- `pion/dtls` actualizado a 3.1.14 en el descargador y la CLI por sus correcciones de reanudación de sesión.
+
+[Notas completas de la versión ↗](https://github.com/saltbo/zpan/releases/tag/v2.10.2)
+
+## v2.10.1 — 2026-12-07
+
+### Correcciones
+- La imagen de Docker guarda la base de datos en `/data` por defecto, así que un contenedor iniciado sin configurar la base de datos ya no se cierra al arrancar.
+- `zpan --version` y el latido del descargador informan la versión y el commit de la release en lugar de un `0.1.0` fijo.
+- La extracción de archivos lee las entradas ZIP por sus registros del directorio central, así que un archivo que contiene un `.docx`, `.jar` o `.zip` sin comprimir se extrae correctamente.
+- Los clientes OAuth estándar con código de autorización pueden llamar a la API con un token Bearer normal.
+- `ws` actualizado a 8.23.0 por GHSA-37g9-w4hg-h9qr.
+
+[Notas completas de la versión ↗](https://github.com/saltbo/zpan/releases/tag/v2.10.1)
+
+## v2.10.0 — 2026-12-01 · Multimedia y torrents
+
+### Funcionalidades
+- **Películas y series** — el descargador identifica lo que descarga en TMDB y escribe el resultado junto a los archivos, de modo que una carpeta de biblioteca multimedia aparece como páginas de Películas y Series con pósteres, fanart, temporadas y episodios. Un editor puede corregir o borrar una coincidencia errónea. Cada biblioteca publica un `library.json` (JSON Feed) con sus vídeos, sus ID de TMDB y sus subtítulos externos.
+- **Reproducción en el navegador** — los vídeos, MKV incluido, se reproducen en el navegador con subtítulos externos e incrustados. El audio AC-3, E-AC-3 y DTS se decodifica en el navegador, y cualquier vídeo puede abrirse en un reproductor externo.
+- **Torrents** — un torrent se guarda una sola vez por instancia y cada espacio de trabajo que lo añade usa esa copia. Añadir un torrent que la instancia ya tiene termina al instante tras verificar sus piezas. Cada espacio de trabajo tiene una página de Torrents, y los administradores listan y eliminan torrents y fijan su retención y capacidad.
+- **Stremio mediante StremThru** — ZPan sirve la API StremThru Store, así que complementos de Stremio como MediaFusion pueden usar una instancia como almacén. El motor de streaming integrado del descargador reproduce un torrent mientras aún se descarga, y un torrent terminado sigue sembrando en Aria2 o qBittorrent.
+- **Centro de descargas** — los descargadores mantienen un socket en reposo con el servidor, se despiertan en cuanto llega trabajo en lugar de sondear e informan del progreso por él. Al detener un descargador, las subidas en curso terminan primero. La lista de trackers se configura con `downloader.bt_trackers` y `downloader.bt_tracker_list_url`.
+- **Marca blanca más completa (Pro)** — además de los colores, un sitio puede elegir el radio de las esquinas, la forma de los botones, la profundidad y el fondo y el logotipo de sus páginas de inicio de sesión. Las páginas de inicio de sesión, registro y contraseña comparten un mismo diseño de tarjeta con la marca.
+- **Búsqueda en la cabecera y copiar a una carpeta** — la búsqueda de la cabecera, o ⌘K / Ctrl+K, encuentra archivos y carpetas en el espacio actual, los equipos y las páginas de ajustes. Copiar pide una carpeta de destino, desde el menú de una fila o para una selección.
+
+### Mejoras y correcciones
+- Los mensajes de error están escritos para personas, llegan en el idioma de la solicitud y aparecen bajo el campo del formulario al que se refieren. Los colores primario y destructivo cumplen el contraste WCAG AA, y los colores de marca siguen siendo legibles en modo oscuro.
+- Las tablas de administración se paginan con selección de tamaño de página; la búsqueda, los filtros, la página y el elemento seleccionado se conservan en la URL. Los códigos de invitación pasan a Administración → Ajustes, y las invitaciones del sitio tienen su propia lista en Administración → Usuarios.
+- Restaurar una carpeta de la papelera ya no restaura un elemento eliminado por separado antes que ella. Un cambio de nombre o un movimiento que pierde la carrera por un nombre responde 409, y se rechazan los nombres con un separador de ruta.
+- Cancelar una descarga elimina los archivos que ya había subido; una subida fallida no deja archivos parciales; una tarea de streaming reanudada usa la lista de trackers actual; un trabajo de archivo cuyo envío a la cola falló ahora falla en lugar de esperar para siempre.
+- Cada biblioteca multimedia ejecuta un solo escaneo a la vez, conserva `library.json` cuando nada cambió y se vuelve a escanear una vez tras una actualización que cambia su formato.
+- El estado y el uso del almacenamiento se rellenan automáticamente al actualizar, y un ajuste del sitio guardado se ve en la siguiente carga de página del administrador.
+
+> **Notas de compatibilidad:** las imágenes Docker ya no incluyen qBittorrent; Aria2 es el motor incluido, y un qBittorrent externo sigue funcionando mediante `downloader.qbittorrent.url`. La base de datos GeoIP incluida ahora es de nivel de país. Los archivos compose publican el puerto 6882 del motor de streaming junto al puerto BitTorrent, y `ZPAN_DOWNLOADER_BT_LISTEN_PORT` fija ambos lados del mapeo BitTorrent (si no está definida se sigue leyendo `ZPAN_BT_PORT`); copia estos cambios en tu propio archivo compose. Actualiza los descargadores a 2.10 para usar Torrents y streaming. Las migraciones de la base de datos se ejecutan al arrancar, y un despliegue en Workers obtiene el Durable Object `DOWNLOAD_HUB` desde `wrangler.toml`.
+
+[Notas completas de la versión ↗](https://github.com/saltbo/zpan/releases/tag/v2.10.0)
+
 ## v2.9.0 — 2026-08-30 · Aplicaciones OAuth externas y acceso de Agents
 
 ### Funcionalidades
@@ -17,7 +60,22 @@
 - Se redujeron accesos a la base de datos y se añadió caché por capas en WebDAV, exploración de archivos, descargas y autenticación. Los listados usan cursores estables y actualizaciones en tiempo real sin polling.
 - Se reforzaron la caché de Workers, credenciales de arranque del downloader, recuperación de compras, persistencia de claves API, aislamiento de CI, comprobaciones Docker y TypeScript 7.
 
-> **Notas de compatibilidad:** los nuevos identificadores persistentes son valores Base62 opacos; los clientes no deben interpretarlos y las instalaciones existentes pueden ejecutar la normalización opcional cuando necesiten uniformar los datos históricos. Las APIs usan rutas REST canónicas y errores estructurados. El contrato OAuth final elimina intencionalmente el cliente ZPan fijo, perfiles/plugins de Restish, helpers de credenciales y la extensión no estándar authorization-constraints.
+> **Notas de compatibilidad:** los nuevos identificadores persistentes son valores Base62 opacos y los clientes no deben interpretarlos. Los ID y enlaces creados antes de v2.9 siguen funcionando sin cambios, y la actualización no requiere ninguna acción. La normalización opcional se describe más abajo. Las APIs usan rutas REST canónicas y errores estructurados. El contrato OAuth final elimina intencionalmente el cliente ZPan fijo, perfiles/plugins de Restish, helpers de credenciales y la extensión no estándar authorization-constraints.
+
+### Opcional: normalizar los ID históricos
+
+La mayoría de las instancias deberían omitir este paso. `pnpm ids:normalize` reescribe en Base62 los ID escritos antes de v2.9. A cambio, **rompe todos los enlaces existentes de compartición, imágenes e invitaciones**, cierra la sesión de todos, revoca las autorizaciones OAuth y los clientes dinámicos, y desactiva todos los descargadores hasta que se vuelvan a emparejar. Las claves de API y los códigos de dispositivo siguen siendo válidos.
+
+1. Detén todas las escrituras, incluidas la API, WebDAV, los trabajos en segundo plano, los consumidores de colas y los descargadores, y detén todos los procesos o isolates antiguos. Termina o cancela las subidas multiparte, los trabajos de archivo y las tareas de descarga en curso.
+2. Haz una copia de seguridad de la base de datos y anota el número de filas. En D1, expórtala y trabaja sobre una réplica SQLite local.
+3. Haz una ejecución de prueba (el modo por defecto, que solo muestra recuentos): `pnpm ids:normalize -- --sqlite ./copy.db`
+4. Aplícalo a la copia conservando una copia de seguridad. En D1, genera también el plan SQL: `pnpm ids:normalize -- --sqlite ./copy.db --apply --backup ./copy.pre.db --emit-d1-sql ./plan.sql`
+   El plan contiene los tokens públicos antiguos y nuevos. Mantenlo en privado y bórralo cuando termine la ventana de reversión.
+5. Ejecuta el plan en una base de datos D1 local nueva. `PRAGMA foreign_key_check` no debe devolver filas y cada fila de `_zpan_id_normalization_assertions` debe tener `violations = 0`.
+6. Ejecuta el mismo plan en producción como un único lote, sin dividirlo. Si supera un límite de D1, detente: una base de datos de ese tamaño necesita una migración por fases.
+7. Reabre las escrituras cuando pasen las comprobaciones de compartición, imágenes, subidas, WebDAV, descargadores y OAuth. Después avisa a los usuarios de que sus enlaces antiguos ya no funcionan y de que deben volver a iniciar sesión.
+
+Para revertir, restaura la copia de seguridad completa y despliega la versión anterior. No intentes deshacer la correspondencia sobre la propia base de datos, porque las sesiones y autorizaciones eliminadas no se pueden reconstruir.
 
 [Notas completas de la versión ↗](https://github.com/saltbo/zpan/releases/tag/v2.9.0)
 
@@ -85,7 +143,16 @@
 > Los recursos con página de presentación son públicos por defecto salvo que se
 > configuren explícitamente como privados.
 
-[Full release notes ↗](https://github.com/saltbo/zpan/releases/tag/v2.8.0)
+### Pasos de actualización
+
+La analítica de administración empieza a contar cuando v2.8 se ejecuta por primera vez. Para recuperar el historial de registros y la actividad reciente anteriores a la actualización, ejecuta el backfill una vez cuando la actualización esté en marcha, desde una copia del repositorio de la misma versión. Ejecútalo primero sin `--apply` para ver qué cambiará y después con `--apply`:
+
+- D1: `pnpm stats:backfill -- --d1 <your-database> --remote`
+- SQLite: `pnpm stats:backfill -- --sqlite <path>`
+
+Se puede volver a ejecutar sin riesgo. No admite bases de datos Turso remotas. Si lo omites, solo queda vacía la analítica anterior a la actualización.
+
+[Notas completas de la versión ↗](https://github.com/saltbo/zpan/releases/tag/v2.8.0)
 
 ## v2.7.4 — 2026-06-11
 
@@ -104,7 +171,7 @@
 - Los valores de cuota predeterminados se procesan correctamente en administración.
 - Los fallos de consultas D1 registran toda la cadena de causas.
 
-[Full release notes ↗](https://github.com/saltbo/zpan/releases/tag/v2.7.4)
+[Notas completas de la versión ↗](https://github.com/saltbo/zpan/releases/tag/v2.7.4)
 
 ## v2.7.3 — 2026-06-09
 
@@ -132,7 +199,7 @@
 - La versión de la app ahora se resuelve desde `package.json` y se inyecta en
   tiempo de compilación.
 
-[Full release notes ↗](https://github.com/saltbo/zpan/releases/tag/v2.7.3)
+[Notas completas de la versión ↗](https://github.com/saltbo/zpan/releases/tag/v2.7.3)
 
 ## v2.7.2 — 2026-06-07
 
@@ -142,7 +209,7 @@
 ### Correcciones
 - El volumen de datos del descargador remoto ahora es escribible en Docker.
 
-[Full release notes ↗](https://github.com/saltbo/zpan/releases/tag/v2.7.2)
+[Notas completas de la versión ↗](https://github.com/saltbo/zpan/releases/tag/v2.7.2)
 
 ## v2.7.1 — 2026-06-07
 
@@ -153,7 +220,7 @@
 - Asignación de descargadores más fiable e informes precisos de velocidad de transferencia.
 - Exposición del puerto de escucha de torrents y uso del nombre de host del anfitrión para los descargadores en Docker.
 
-[Full release notes ↗](https://github.com/saltbo/zpan/releases/tag/v2.7.1)
+[Notas completas de la versión ↗](https://github.com/saltbo/zpan/releases/tag/v2.7.1)
 
 ## v2.7.0 — 2026-06-06 · Descargas remotas, WebDAV y más
 
@@ -178,7 +245,7 @@
 > **Cambio incompatible:** rutas de API RESTful más estrictas; los enlaces de descarga públicos se movieron de
 > `/dl/:token` a `/r/:token`.
 
-[Full release notes ↗](https://github.com/saltbo/zpan/releases/tag/v2.7.0)
+[Notas completas de la versión ↗](https://github.com/saltbo/zpan/releases/tag/v2.7.0)
 
 ## v2.6.2 — 2026-05-11
 
@@ -188,14 +255,14 @@
 ### Correcciones
 - Diseño de la tabla de planes de almacenamiento, enmascaramiento de tarjetas de regalo y diálogos de pago/historial de pedidos.
 
-[Full release notes ↗](https://github.com/saltbo/zpan/releases/tag/v2.6.2)
+[Notas completas de la versión ↗](https://github.com/saltbo/zpan/releases/tag/v2.6.2)
 
 ## v2.6.1 — 2026-05-10
 
 ### Correcciones
 - Flujo de redirección de pago y visualización de la cuota de almacenamiento en la barra lateral.
 
-[Full release notes ↗](https://github.com/saltbo/zpan/releases/tag/v2.6.1)
+[Notas completas de la versión ↗](https://github.com/saltbo/zpan/releases/tag/v2.6.1)
 
 ## v2.6.0 — 2026-05-10 · Licencias Pro y tienda de cuotas
 
@@ -214,7 +281,7 @@
 - Se movió la facturación al panel de administración; unidades de cuota, cuotas de usuario y avatares en administración.
 - Sincronización en segundo plano del uso de tráfico en la nube; aplicación del tráfico mensual en los enlaces de descarga.
 
-[Full release notes ↗](https://github.com/saltbo/zpan/releases/tag/v2.6.0)
+[Notas completas de la versión ↗](https://github.com/saltbo/zpan/releases/tag/v2.6.0)
 
 ## v2.5.0 — 2026-04-23 · Despliega en cualquier lugar
 
@@ -228,14 +295,14 @@
 ### Correcciones
 - Se unificó el diseño visual entre las pestañas de configuración y se añadió la i18n de avatar que faltaba.
 
-[Full release notes ↗](https://github.com/saltbo/zpan/releases/tag/v2.5.0)
+[Notas completas de la versión ↗](https://github.com/saltbo/zpan/releases/tag/v2.5.0)
 
 ## v2.4.1 — 2026-04-22
 
 ### Correcciones
 - Se resolvió un error 404 de Docker en el puerto 8222 y se simplificó la construcción de la imagen.
 
-[Full release notes ↗](https://github.com/saltbo/zpan/releases/tag/v2.4.1)
+[Notas completas de la versión ↗](https://github.com/saltbo/zpan/releases/tag/v2.4.1)
 
 ## v2.4.0 — 2026-04-22 · Alojamiento de imágenes
 
@@ -251,7 +318,7 @@
 
 > **Cambio incompatible:** enlaces públicos unificados bajo `/r/:token`.
 
-[Full release notes ↗](https://github.com/saltbo/zpan/releases/tag/v2.4.0)
+[Notas completas de la versión ↗](https://github.com/saltbo/zpan/releases/tag/v2.4.0)
 
 ## v2.3.0 — 2026-04-21 · Uso compartido
 
@@ -267,7 +334,7 @@
 - Resolución de conflictos de nombres al estilo Finder, un 403 correcto cuando las contraseñas de uso compartido son erróneas,
   y conteos de visualizaciones públicas deduplicados.
 
-[Full release notes ↗](https://github.com/saltbo/zpan/releases/tag/v2.3.0)
+[Notas completas de la versión ↗](https://github.com/saltbo/zpan/releases/tag/v2.3.0)
 
 ## v2.2.0 — 2026-04-19 · Equipos
 
@@ -281,7 +348,7 @@
 ### Correcciones
 - Filtrado de la lista de equipos y conteos de miembros; se movió la entrada de Equipos al menú del avatar.
 
-[Full release notes ↗](https://github.com/saltbo/zpan/releases/tag/v2.2.0)
+[Notas completas de la versión ↗](https://github.com/saltbo/zpan/releases/tag/v2.2.0)
 
 ## v2.1.0 — 2026-04-14 · Autenticación e incorporación
 
@@ -295,14 +362,14 @@
 ### Correcciones
 - Validación de códigos de invitación y renderizado del modo oscuro en la barra lateral.
 
-[Full release notes ↗](https://github.com/saltbo/zpan/releases/tag/v2.1.0)
+[Notas completas de la versión ↗](https://github.com/saltbo/zpan/releases/tag/v2.1.0)
 
 ## v2.0.2 — 2026-04-12
 
 ### Funcionalidades
 - Diseño responsivo para escritorio, tableta y móvil, con vista previa adaptativa en móvil.
 
-[Full release notes ↗](https://github.com/saltbo/zpan/releases/tag/v2.0.2)
+[Notas completas de la versión ↗](https://github.com/saltbo/zpan/releases/tag/v2.0.2)
 
 ## v2.0.1 — 2026-04-12
 
@@ -313,7 +380,7 @@
 - Configuración de despliegue y autenticación para Cloudflare Workers (inferencia de baseURL/orígenes
   de confianza, `nodejs_compat_v2`).
 
-[Full release notes ↗](https://github.com/saltbo/zpan/releases/tag/v2.0.1)
+[Notas completas de la versión ↗](https://github.com/saltbo/zpan/releases/tag/v2.0.1)
 
 ## v2.0.0 — 2026-04-12 · Reescritura en TypeScript
 
@@ -328,7 +395,7 @@
 ### Correcciones
 - Búsqueda global del lado del servidor (se activa con Enter) y renderizado de vistas previas multimedia.
 
-[Full release notes ↗](https://github.com/saltbo/zpan/releases/tag/v2.0.0)
+[Notas completas de la versión ↗](https://github.com/saltbo/zpan/releases/tag/v2.0.0)
 
 ---
 

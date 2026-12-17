@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import Database from 'better-sqlite3'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { generateKeys, sign } from 'paseto-ts/v4'
@@ -49,7 +50,6 @@ const AUTH_SCHEMA_SQL = `
   CREATE INDEX IF NOT EXISTS session_userId_idx ON session(user_id);
   CREATE TABLE IF NOT EXISTS account (
     id TEXT PRIMARY KEY,
-    issuer TEXT NOT NULL DEFAULT '',
     account_id TEXT NOT NULL,
     provider_id TEXT NOT NULL,
     user_id TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
@@ -325,14 +325,106 @@ const APP_SCHEMA_SQL = `
     created_by_actor_type TEXT,
     created_by_actor_ref TEXT,
     created_by_actor_issuer TEXT,
+    created_by_task_id TEXT,
+    metadata TEXT,
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
   );
+  CREATE INDEX IF NOT EXISTS matters_media_kind_idx
+    ON matters(org_id, metadata ->> '$.media.kind', created_at DESC, id DESC)
+    WHERE status = 'active' AND trashed_at IS NULL AND purged_at IS NULL;
   CREATE UNIQUE INDEX IF NOT EXISTS matters_active_name_uniq
     ON matters(org_id, parent, LOWER(name))
     WHERE status = 'active' AND trashed_at IS NULL;
   CREATE INDEX IF NOT EXISTS matters_list_page_idx
     ON matters(org_id, parent, status, trashed_at, purged_at, dirtype DESC, created_at, id);
+  CREATE INDEX IF NOT EXISTS matters_storage_object_idx ON matters(storage_id, object);
+  CREATE TABLE IF NOT EXISTS torrents (
+    id TEXT PRIMARY KEY,
+    info_hash TEXT NOT NULL UNIQUE,
+    storage_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    total_size INTEGER NOT NULL,
+    file_count INTEGER NOT NULL,
+    private INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL,
+    verified TEXT,
+    source_task_id TEXT,
+    source_downloader_id TEXT,
+    last_accessed_at INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS torrents_status_accessed_idx ON torrents(status, last_accessed_at);
+  CREATE TABLE IF NOT EXISTS torrent_files (
+    id TEXT PRIMARY KEY,
+    torrent_id TEXT NOT NULL REFERENCES torrents(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    file_idx INTEGER,
+    path TEXT,
+    layout_path TEXT NOT NULL,
+    size INTEGER NOT NULL DEFAULT 0,
+    mime TEXT NOT NULL DEFAULT '',
+    storage_id TEXT NOT NULL,
+    object_key TEXT,
+    media TEXT,
+    uploaded_at INTEGER
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS torrent_files_torrent_idx_uniq ON torrent_files(torrent_id, file_idx);
+  CREATE INDEX IF NOT EXISTS torrent_files_torrent_layout_idx ON torrent_files(torrent_id, layout_path);
+  CREATE UNIQUE INDEX IF NOT EXISTS torrent_files_storage_object_uniq ON torrent_files(storage_id, object_key);
+  CREATE TABLE IF NOT EXISTS workspace_torrents (
+    id TEXT PRIMARY KEY,
+    org_id TEXT NOT NULL REFERENCES organization(id) ON DELETE CASCADE,
+    torrent_id TEXT REFERENCES torrents(id) ON DELETE CASCADE,
+    info_hash TEXT,
+    source TEXT NOT NULL,
+    source_uri TEXT NOT NULL,
+    display_name TEXT,
+    task_id TEXT,
+    status TEXT NOT NULL,
+    error TEXT,
+    created_by_actor_type TEXT NOT NULL,
+    created_by_actor_ref TEXT NOT NULL,
+    created_by_actor_issuer TEXT,
+    last_played_at INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS workspace_torrents_org_torrent_uniq ON workspace_torrents(org_id, torrent_id);
+  CREATE INDEX IF NOT EXISTS workspace_torrents_org_created_idx ON workspace_torrents(org_id, created_at, id);
+  CREATE UNIQUE INDEX IF NOT EXISTS workspace_torrents_org_hash_uniq ON workspace_torrents(org_id, info_hash);
+  CREATE INDEX IF NOT EXISTS workspace_torrents_torrent_idx ON workspace_torrents(torrent_id);
+  CREATE INDEX IF NOT EXISTS workspace_torrents_task_idx ON workspace_torrents(task_id);
+  CREATE INDEX IF NOT EXISTS workspace_torrents_source_played_idx ON workspace_torrents(source, last_played_at);
+  CREATE TABLE IF NOT EXISTS stremthru_links (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    org_id TEXT NOT NULL REFERENCES organization(id) ON DELETE CASCADE,
+    torrent_file_id TEXT NOT NULL REFERENCES torrent_files(id) ON DELETE CASCADE,
+    url TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS stremthru_links_user_org_file_uniq ON stremthru_links(user_id, org_id, torrent_file_id);
+  CREATE INDEX IF NOT EXISTS stremthru_links_expires_idx ON stremthru_links(expires_at);
+  CREATE TABLE IF NOT EXISTS torrent_stream_chunks (
+    id TEXT PRIMARY KEY,
+    torrent_id TEXT NOT NULL REFERENCES torrents(id) ON DELETE CASCADE,
+    first_piece INTEGER NOT NULL,
+    piece_count INTEGER NOT NULL,
+    object_key TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS torrent_stream_chunks_torrent_first_uniq ON torrent_stream_chunks(torrent_id, first_piece);
+  CREATE TABLE IF NOT EXISTS torrent_stream_wants (
+    id TEXT PRIMARY KEY,
+    torrent_id TEXT NOT NULL REFERENCES torrents(id) ON DELETE CASCADE,
+    piece INTEGER NOT NULL,
+    wanted_at INTEGER NOT NULL
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS torrent_stream_wants_torrent_piece_uniq ON torrent_stream_wants(torrent_id, piece);
   CREATE TABLE IF NOT EXISTS webdav_dead_properties (
     id TEXT PRIMARY KEY,
     org_id TEXT NOT NULL,
@@ -672,6 +764,7 @@ const APP_SCHEMA_SQL = `
     download_limit INTEGER,
     views INTEGER NOT NULL DEFAULT 0,
     downloads INTEGER NOT NULL DEFAULT 0,
+    previews INTEGER NOT NULL DEFAULT 0,
     status TEXT NOT NULL DEFAULT 'active',
     private INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL
@@ -762,12 +855,17 @@ const APP_SCHEMA_SQL = `
   CREATE INDEX IF NOT EXISTS background_jobs_org_created_idx ON background_jobs(org_id, created_at);
   CREATE INDEX IF NOT EXISTS background_jobs_org_status_idx ON background_jobs(org_id, status);
   CREATE INDEX IF NOT EXISTS background_jobs_org_type_idx ON background_jobs(org_id, type);
+  CREATE UNIQUE INDEX IF NOT EXISTS background_jobs_active_media_library_scan_uniq
+    ON background_jobs(metadata ->> '$.libraryId')
+    WHERE type = 'media_library_scan' AND status IN ('queued', 'running');
   CREATE TABLE IF NOT EXISTS media_libraries (
     id TEXT PRIMARY KEY,
     org_id TEXT NOT NULL REFERENCES organization(id) ON DELETE CASCADE,
     folder_id TEXT NOT NULL,
     fingerprint TEXT,
     last_scanned_at INTEGER,
+    index_digest TEXT,
+    index_version TEXT,
     created_by_user_id TEXT NOT NULL,
     created_by_actor_type TEXT NOT NULL,
     created_by_actor_ref TEXT,
@@ -844,8 +942,13 @@ const APP_SCHEMA_SQL = `
     assigned_at INTEGER,
     started_at INTEGER,
     finished_at INTEGER,
-    deleted_at INTEGER
+    deleted_at INTEGER,
+    info_hash TEXT,
+    torrent_id TEXT,
+    torrent_role TEXT,
+    list_only INTEGER NOT NULL DEFAULT 0
   );
+  CREATE INDEX IF NOT EXISTS download_tasks_torrent_idx ON download_tasks(torrent_id, status);
   CREATE INDEX IF NOT EXISTS download_tasks_org_created_idx ON download_tasks(org_id, created_at);
   CREATE INDEX IF NOT EXISTS download_tasks_org_status_idx ON download_tasks(org_id, status);
   CREATE INDEX IF NOT EXISTS download_tasks_org_category_idx ON download_tasks(org_id, category);
@@ -1051,6 +1154,11 @@ const APP_SCHEMA_SQL = `
   CREATE INDEX IF NOT EXISTS license_bindings_instance_idx ON license_bindings(instance_id);
 `
 
+const OBJECT_CHANGE_SCHEMA_SQL = readFileSync(
+  new URL('../../migrations/0120_object-changes.sql', import.meta.url),
+  'utf8',
+)
+
 export async function createTestApp(
   envOverrides: Record<string, string> = {},
   bindingOverrides: Record<string, unknown> = {},
@@ -1063,6 +1171,7 @@ export async function createTestApp(
   const sqlite = new Database(':memory:')
   sqlite.exec(AUTH_SCHEMA_SQL)
   sqlite.exec(APP_SCHEMA_SQL)
+  sqlite.exec(OBJECT_CHANGE_SCHEMA_SQL)
 
   const db = drizzle(sqlite, { schema: { ...schema, ...authSchema } })
   const platform: Platform = {

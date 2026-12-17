@@ -1174,6 +1174,57 @@ func (e AdminDashboardDownloadersItemsStatus) Valid() bool {
 	}
 }
 
+// Defines values for AdminTorrentStatus.
+const (
+	AdminTorrentStatusDownloading AdminTorrentStatus = "downloading"
+	AdminTorrentStatusEvicting    AdminTorrentStatus = "evicting"
+	AdminTorrentStatusInvalid     AdminTorrentStatus = "invalid"
+	AdminTorrentStatusReady       AdminTorrentStatus = "ready"
+	AdminTorrentStatusStopped     AdminTorrentStatus = "stopped"
+	AdminTorrentStatusVerifying   AdminTorrentStatus = "verifying"
+)
+
+// Valid indicates whether the value is a known member of the AdminTorrentStatus enum.
+func (e AdminTorrentStatus) Valid() bool {
+	switch e {
+	case AdminTorrentStatusDownloading:
+		return true
+	case AdminTorrentStatusEvicting:
+		return true
+	case AdminTorrentStatusInvalid:
+		return true
+	case AdminTorrentStatusReady:
+		return true
+	case AdminTorrentStatusStopped:
+		return true
+	case AdminTorrentStatusVerifying:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminTorrentVerified.
+const (
+	AdminTorrentVerifiedFull        AdminTorrentVerified = "full"
+	AdminTorrentVerifiedLessThannil AdminTorrentVerified = "<nil>"
+	AdminTorrentVerifiedSampled     AdminTorrentVerified = "sampled"
+)
+
+// Valid indicates whether the value is a known member of the AdminTorrentVerified enum.
+func (e AdminTorrentVerified) Valid() bool {
+	switch e {
+	case AdminTorrentVerifiedFull:
+		return true
+	case AdminTorrentVerifiedLessThannil:
+		return true
+	case AdminTorrentVerifiedSampled:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AuditEventActorType.
 const (
 	AuditEventActorTypeAgent      AuditEventActorType = "agent"
@@ -1225,6 +1276,204 @@ func (e AuthorizationDetailsCatalogItemsAuthorizationDetailType) Valid() bool {
 	}
 }
 
+// Defines values for BrandingConfigThemeStyleButton.
+const (
+	BrandingConfigThemeStyleButtonDefault BrandingConfigThemeStyleButton = "default"
+	BrandingConfigThemeStyleButtonPill    BrandingConfigThemeStyleButton = "pill"
+)
+
+// Valid indicates whether the value is a known member of the BrandingConfigThemeStyleButton enum.
+func (e BrandingConfigThemeStyleButton) Valid() bool {
+	switch e {
+	case BrandingConfigThemeStyleButtonDefault:
+		return true
+	case BrandingConfigThemeStyleButtonPill:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BrandingConfigThemeStyleDepth.
+const (
+	BrandingConfigThemeStyleDepthDefault BrandingConfigThemeStyleDepth = "default"
+	BrandingConfigThemeStyleDepthFlat    BrandingConfigThemeStyleDepth = "flat"
+	BrandingConfigThemeStyleDepthRaised  BrandingConfigThemeStyleDepth = "raised"
+)
+
+// Valid indicates whether the value is a known member of the BrandingConfigThemeStyleDepth enum.
+func (e BrandingConfigThemeStyleDepth) Valid() bool {
+	switch e {
+	case BrandingConfigThemeStyleDepthDefault:
+		return true
+	case BrandingConfigThemeStyleDepthFlat:
+		return true
+	case BrandingConfigThemeStyleDepthRaised:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BrandingConfigThemeStyleRadius.
+const (
+	BrandingConfigThemeStyleRadiusCompact BrandingConfigThemeStyleRadius = "compact"
+	BrandingConfigThemeStyleRadiusDefault BrandingConfigThemeStyleRadius = "default"
+	BrandingConfigThemeStyleRadiusRounded BrandingConfigThemeStyleRadius = "rounded"
+)
+
+// Valid indicates whether the value is a known member of the BrandingConfigThemeStyleRadius enum.
+func (e BrandingConfigThemeStyleRadius) Valid() bool {
+	switch e {
+	case BrandingConfigThemeStyleRadiusCompact:
+		return true
+	case BrandingConfigThemeStyleRadiusDefault:
+		return true
+	case BrandingConfigThemeStyleRadiusRounded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BrandingConfigThemeStyleSigninBackground.
+const (
+	BrandingConfigThemeStyleSigninBackgroundGrid      BrandingConfigThemeStyleSigninBackground = "grid"
+	BrandingConfigThemeStyleSigninBackgroundPlain     BrandingConfigThemeStyleSigninBackground = "plain"
+	BrandingConfigThemeStyleSigninBackgroundSpotlight BrandingConfigThemeStyleSigninBackground = "spotlight"
+)
+
+// Valid indicates whether the value is a known member of the BrandingConfigThemeStyleSigninBackground enum.
+func (e BrandingConfigThemeStyleSigninBackground) Valid() bool {
+	switch e {
+	case BrandingConfigThemeStyleSigninBackgroundGrid:
+		return true
+	case BrandingConfigThemeStyleSigninBackgroundPlain:
+		return true
+	case BrandingConfigThemeStyleSigninBackgroundSpotlight:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BrandingConfigThemeStyleWordmark.
+const (
+	BrandingConfigThemeStyleWordmarkGradient BrandingConfigThemeStyleWordmark = "gradient"
+	BrandingConfigThemeStyleWordmarkSolid    BrandingConfigThemeStyleWordmark = "solid"
+)
+
+// Valid indicates whether the value is a known member of the BrandingConfigThemeStyleWordmark enum.
+func (e BrandingConfigThemeStyleWordmark) Valid() bool {
+	switch e {
+	case BrandingConfigThemeStyleWordmarkGradient:
+		return true
+	case BrandingConfigThemeStyleWordmarkSolid:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BrandingStyleButton.
+const (
+	BrandingStyleButtonDefault BrandingStyleButton = "default"
+	BrandingStyleButtonPill    BrandingStyleButton = "pill"
+)
+
+// Valid indicates whether the value is a known member of the BrandingStyleButton enum.
+func (e BrandingStyleButton) Valid() bool {
+	switch e {
+	case BrandingStyleButtonDefault:
+		return true
+	case BrandingStyleButtonPill:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BrandingStyleDepth.
+const (
+	BrandingStyleDepthDefault BrandingStyleDepth = "default"
+	BrandingStyleDepthFlat    BrandingStyleDepth = "flat"
+	BrandingStyleDepthRaised  BrandingStyleDepth = "raised"
+)
+
+// Valid indicates whether the value is a known member of the BrandingStyleDepth enum.
+func (e BrandingStyleDepth) Valid() bool {
+	switch e {
+	case BrandingStyleDepthDefault:
+		return true
+	case BrandingStyleDepthFlat:
+		return true
+	case BrandingStyleDepthRaised:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BrandingStyleRadius.
+const (
+	BrandingStyleRadiusCompact BrandingStyleRadius = "compact"
+	BrandingStyleRadiusDefault BrandingStyleRadius = "default"
+	BrandingStyleRadiusRounded BrandingStyleRadius = "rounded"
+)
+
+// Valid indicates whether the value is a known member of the BrandingStyleRadius enum.
+func (e BrandingStyleRadius) Valid() bool {
+	switch e {
+	case BrandingStyleRadiusCompact:
+		return true
+	case BrandingStyleRadiusDefault:
+		return true
+	case BrandingStyleRadiusRounded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BrandingStyleSigninBackground.
+const (
+	BrandingStyleSigninBackgroundGrid      BrandingStyleSigninBackground = "grid"
+	BrandingStyleSigninBackgroundPlain     BrandingStyleSigninBackground = "plain"
+	BrandingStyleSigninBackgroundSpotlight BrandingStyleSigninBackground = "spotlight"
+)
+
+// Valid indicates whether the value is a known member of the BrandingStyleSigninBackground enum.
+func (e BrandingStyleSigninBackground) Valid() bool {
+	switch e {
+	case BrandingStyleSigninBackgroundGrid:
+		return true
+	case BrandingStyleSigninBackgroundPlain:
+		return true
+	case BrandingStyleSigninBackgroundSpotlight:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BrandingStyleWordmark.
+const (
+	BrandingStyleWordmarkGradient BrandingStyleWordmark = "gradient"
+	BrandingStyleWordmarkSolid    BrandingStyleWordmark = "solid"
+)
+
+// Valid indicates whether the value is a known member of the BrandingStyleWordmark enum.
+func (e BrandingStyleWordmark) Valid() bool {
+	switch e {
+	case BrandingStyleWordmarkGradient:
+		return true
+	case BrandingStyleWordmarkSolid:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for BrandingThemePreset.
 const (
 	Default BrandingThemePreset = "default"
@@ -1243,21 +1492,6 @@ func (e BrandingThemePreset) Valid() bool {
 	case Ocean:
 		return true
 	case Rose:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for CapacityRequiredError.
-const (
-	CAPACITYREQUIRED CapacityRequiredError = "CAPACITY_REQUIRED"
-)
-
-// Valid indicates whether the value is a known member of the CapacityRequiredError enum.
-func (e CapacityRequiredError) Valid() bool {
-	switch e {
-	case CAPACITYREQUIRED:
 		return true
 	default:
 		return false
@@ -1335,13 +1569,13 @@ func (e CloudflareSaasImageDomainSettingsCloudflare1RoutingMode) Valid() bool {
 
 // Defines values for CloudflareSaasImageDomainSettingsProvider.
 const (
-	CloudflareSaasImageDomainSettingsProviderCloudflareSaas CloudflareSaasImageDomainSettingsProvider = "cloudflare_saas"
+	CloudflareSaas CloudflareSaasImageDomainSettingsProvider = "cloudflare_saas"
 )
 
 // Valid indicates whether the value is a known member of the CloudflareSaasImageDomainSettingsProvider enum.
 func (e CloudflareSaasImageDomainSettingsProvider) Valid() bool {
 	switch e {
-	case CloudflareSaasImageDomainSettingsProviderCloudflareSaas:
+	case CloudflareSaas:
 		return true
 	default:
 		return false
@@ -1410,6 +1644,7 @@ const (
 	DownloadTaskStatusRuntimeEngineAria2       DownloadTaskStatusRuntimeEngine = "aria2"
 	DownloadTaskStatusRuntimeEngineHttp        DownloadTaskStatusRuntimeEngine = "http"
 	DownloadTaskStatusRuntimeEngineQbittorrent DownloadTaskStatusRuntimeEngine = "qbittorrent"
+	DownloadTaskStatusRuntimeEngineStream      DownloadTaskStatusRuntimeEngine = "stream"
 )
 
 // Valid indicates whether the value is a known member of the DownloadTaskStatusRuntimeEngine enum.
@@ -1420,6 +1655,8 @@ func (e DownloadTaskStatusRuntimeEngine) Valid() bool {
 	case DownloadTaskStatusRuntimeEngineHttp:
 		return true
 	case DownloadTaskStatusRuntimeEngineQbittorrent:
+		return true
+	case DownloadTaskStatusRuntimeEngineStream:
 		return true
 	default:
 		return false
@@ -1650,6 +1887,7 @@ const (
 	DownloaderEngineAria2       DownloaderEngine = "aria2"
 	DownloaderEngineHttp        DownloaderEngine = "http"
 	DownloaderEngineQbittorrent DownloaderEngine = "qbittorrent"
+	DownloaderEngineStream      DownloaderEngine = "stream"
 )
 
 // Valid indicates whether the value is a known member of the DownloaderEngine enum.
@@ -1660,6 +1898,8 @@ func (e DownloaderEngine) Valid() bool {
 	case DownloaderEngineHttp:
 		return true
 	case DownloaderEngineQbittorrent:
+		return true
+	case DownloaderEngineStream:
 		return true
 	default:
 		return false
@@ -1692,6 +1932,7 @@ const (
 	DownloaderHeartbeatResultEngineAria2       DownloaderHeartbeatResultEngine = "aria2"
 	DownloaderHeartbeatResultEngineHttp        DownloaderHeartbeatResultEngine = "http"
 	DownloaderHeartbeatResultEngineQbittorrent DownloaderHeartbeatResultEngine = "qbittorrent"
+	DownloaderHeartbeatResultEngineStream      DownloaderHeartbeatResultEngine = "stream"
 )
 
 // Valid indicates whether the value is a known member of the DownloaderHeartbeatResultEngine enum.
@@ -1702,6 +1943,8 @@ func (e DownloaderHeartbeatResultEngine) Valid() bool {
 	case DownloaderHeartbeatResultEngineHttp:
 		return true
 	case DownloaderHeartbeatResultEngineQbittorrent:
+		return true
+	case DownloaderHeartbeatResultEngineStream:
 		return true
 	default:
 		return false
@@ -1738,6 +1981,36 @@ const (
 func (e EmptyImageDomainSettingsEnabled) Valid() bool {
 	switch e {
 	case EmptyImageDomainSettingsEnabledFalse:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EpisodeMediaMetadataKind.
+const (
+	EpisodeMediaMetadataKindEpisode EpisodeMediaMetadataKind = "episode"
+)
+
+// Valid indicates whether the value is a known member of the EpisodeMediaMetadataKind enum.
+func (e EpisodeMediaMetadataKind) Valid() bool {
+	switch e {
+	case EpisodeMediaMetadataKindEpisode:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EpisodeMediaMetadataTmdbType.
+const (
+	EpisodeMediaMetadataTmdbTypeTv EpisodeMediaMetadataTmdbType = "tv"
+)
+
+// Valid indicates whether the value is a known member of the EpisodeMediaMetadataTmdbType enum.
+func (e EpisodeMediaMetadataTmdbType) Valid() bool {
+	switch e {
+	case EpisodeMediaMetadataTmdbTypeTv:
 		return true
 	default:
 		return false
@@ -1837,6 +2110,21 @@ func (e ImageDomainProviderResponseDomainsStatus) Valid() bool {
 	case ImageDomainProviderResponseDomainsStatusPendingTls:
 		return true
 	case ImageDomainProviderResponseDomainsStatusVerified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImageDomainProviderSaveResultSuccess.
+const (
+	ImageDomainProviderSaveResultSuccessTrue ImageDomainProviderSaveResultSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the ImageDomainProviderSaveResultSuccess enum.
+func (e ImageDomainProviderSaveResultSuccess) Valid() bool {
+	switch e {
+	case ImageDomainProviderSaveResultSuccessTrue:
 		return true
 	default:
 		return false
@@ -1999,6 +2287,54 @@ const (
 func (e ManualImageDomainSettingsProvider) Valid() bool {
 	switch e {
 	case Manual:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MovieMediaMetadataKind.
+const (
+	MovieMediaMetadataKindMovie MovieMediaMetadataKind = "movie"
+)
+
+// Valid indicates whether the value is a known member of the MovieMediaMetadataKind enum.
+func (e MovieMediaMetadataKind) Valid() bool {
+	switch e {
+	case MovieMediaMetadataKindMovie:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MovieMediaMetadataTmdbType.
+const (
+	MovieMediaMetadataTmdbTypeMovie MovieMediaMetadataTmdbType = "movie"
+)
+
+// Valid indicates whether the value is a known member of the MovieMediaMetadataTmdbType enum.
+func (e MovieMediaMetadataTmdbType) Valid() bool {
+	switch e {
+	case MovieMediaMetadataTmdbTypeMovie:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ObjectChangeObjectKind.
+const (
+	File   ObjectChangeObjectKind = "file"
+	Folder ObjectChangeObjectKind = "folder"
+)
+
+// Valid indicates whether the value is a known member of the ObjectChangeObjectKind enum.
+func (e ObjectChangeObjectKind) Valid() bool {
+	switch e {
+	case File:
+		return true
+	case Folder:
 		return true
 	default:
 		return false
@@ -2239,21 +2575,42 @@ func (e StorageUsageBreakdownsCategory) Valid() bool {
 	}
 }
 
+// Defines values for StorageUsageItemSource.
+const (
+	StorageUsageItemSourceFiles        StorageUsageItemSource = "files"
+	StorageUsageItemSourceImageHosting StorageUsageItemSource = "image_hosting"
+	StorageUsageItemSourceTrash        StorageUsageItemSource = "trash"
+)
+
+// Valid indicates whether the value is a known member of the StorageUsageItemSource enum.
+func (e StorageUsageItemSource) Valid() bool {
+	switch e {
+	case StorageUsageItemSourceFiles:
+		return true
+	case StorageUsageItemSourceImageHosting:
+		return true
+	case StorageUsageItemSourceTrash:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StripeConfigSource.
 const (
-	Database StripeConfigSource = "database"
-	Env      StripeConfigSource = "env"
-	None     StripeConfigSource = "none"
+	StripeConfigSourceDatabase StripeConfigSource = "database"
+	StripeConfigSourceEnv      StripeConfigSource = "env"
+	StripeConfigSourceNone     StripeConfigSource = "none"
 )
 
 // Valid indicates whether the value is a known member of the StripeConfigSource enum.
 func (e StripeConfigSource) Valid() bool {
 	switch e {
-	case Database:
+	case StripeConfigSourceDatabase:
 		return true
-	case Env:
+	case StripeConfigSourceEnv:
 		return true
-	case None:
+	case StripeConfigSourceNone:
 		return true
 	default:
 		return false
@@ -2290,6 +2647,36 @@ func (e SyncObjectChangeChangeType) Valid() bool {
 	case SyncObjectChangeChangeTypeDelete:
 		return true
 	case SyncObjectChangeChangeTypeUpsert:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TvShowMediaMetadataKind.
+const (
+	Tvshow TvShowMediaMetadataKind = "tvshow"
+)
+
+// Valid indicates whether the value is a known member of the TvShowMediaMetadataKind enum.
+func (e TvShowMediaMetadataKind) Valid() bool {
+	switch e {
+	case Tvshow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TvShowMediaMetadataTmdbType.
+const (
+	TvShowMediaMetadataTmdbTypeTv TvShowMediaMetadataTmdbType = "tv"
+)
+
+// Valid indicates whether the value is a known member of the TvShowMediaMetadataTmdbType enum.
+func (e TvShowMediaMetadataTmdbType) Valid() bool {
+	switch e {
+	case TvShowMediaMetadataTmdbTypeTv:
 		return true
 	default:
 		return false
@@ -2386,6 +2773,144 @@ func (e WebDavVerificationStatus) Valid() bool {
 	case WebDavVerificationStatusReady:
 		return true
 	case WebDavVerificationStatusUnverified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkspaceTorrentPauseReason.
+const (
+	WorkspaceTorrentPauseReasonInsufficientCredits WorkspaceTorrentPauseReason = "insufficient_credits"
+	WorkspaceTorrentPauseReasonLessThannil         WorkspaceTorrentPauseReason = "<nil>"
+	WorkspaceTorrentPauseReasonPaused              WorkspaceTorrentPauseReason = "paused"
+)
+
+// Valid indicates whether the value is a known member of the WorkspaceTorrentPauseReason enum.
+func (e WorkspaceTorrentPauseReason) Valid() bool {
+	switch e {
+	case WorkspaceTorrentPauseReasonInsufficientCredits:
+		return true
+	case WorkspaceTorrentPauseReasonLessThannil:
+		return true
+	case WorkspaceTorrentPauseReasonPaused:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkspaceTorrentSource.
+const (
+	WorkspaceTorrentSourceDownload  WorkspaceTorrentSource = "download"
+	WorkspaceTorrentSourceStremthru WorkspaceTorrentSource = "stremthru"
+)
+
+// Valid indicates whether the value is a known member of the WorkspaceTorrentSource enum.
+func (e WorkspaceTorrentSource) Valid() bool {
+	switch e {
+	case WorkspaceTorrentSourceDownload:
+		return true
+	case WorkspaceTorrentSourceStremthru:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkspaceTorrentStatus.
+const (
+	WorkspaceTorrentStatusDownloading WorkspaceTorrentStatus = "downloading"
+	WorkspaceTorrentStatusFailed      WorkspaceTorrentStatus = "failed"
+	WorkspaceTorrentStatusPaused      WorkspaceTorrentStatus = "paused"
+	WorkspaceTorrentStatusReady       WorkspaceTorrentStatus = "ready"
+	WorkspaceTorrentStatusResolving   WorkspaceTorrentStatus = "resolving"
+	WorkspaceTorrentStatusVerifying   WorkspaceTorrentStatus = "verifying"
+)
+
+// Valid indicates whether the value is a known member of the WorkspaceTorrentStatus enum.
+func (e WorkspaceTorrentStatus) Valid() bool {
+	switch e {
+	case WorkspaceTorrentStatusDownloading:
+		return true
+	case WorkspaceTorrentStatusFailed:
+		return true
+	case WorkspaceTorrentStatusPaused:
+		return true
+	case WorkspaceTorrentStatusReady:
+		return true
+	case WorkspaceTorrentStatusResolving:
+		return true
+	case WorkspaceTorrentStatusVerifying:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkspaceTorrentDetailPauseReason.
+const (
+	WorkspaceTorrentDetailPauseReasonInsufficientCredits WorkspaceTorrentDetailPauseReason = "insufficient_credits"
+	WorkspaceTorrentDetailPauseReasonLessThannil         WorkspaceTorrentDetailPauseReason = "<nil>"
+	WorkspaceTorrentDetailPauseReasonPaused              WorkspaceTorrentDetailPauseReason = "paused"
+)
+
+// Valid indicates whether the value is a known member of the WorkspaceTorrentDetailPauseReason enum.
+func (e WorkspaceTorrentDetailPauseReason) Valid() bool {
+	switch e {
+	case WorkspaceTorrentDetailPauseReasonInsufficientCredits:
+		return true
+	case WorkspaceTorrentDetailPauseReasonLessThannil:
+		return true
+	case WorkspaceTorrentDetailPauseReasonPaused:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkspaceTorrentDetailSource.
+const (
+	WorkspaceTorrentDetailSourceDownload  WorkspaceTorrentDetailSource = "download"
+	WorkspaceTorrentDetailSourceStremthru WorkspaceTorrentDetailSource = "stremthru"
+)
+
+// Valid indicates whether the value is a known member of the WorkspaceTorrentDetailSource enum.
+func (e WorkspaceTorrentDetailSource) Valid() bool {
+	switch e {
+	case WorkspaceTorrentDetailSourceDownload:
+		return true
+	case WorkspaceTorrentDetailSourceStremthru:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkspaceTorrentDetailStatus.
+const (
+	WorkspaceTorrentDetailStatusDownloading WorkspaceTorrentDetailStatus = "downloading"
+	WorkspaceTorrentDetailStatusFailed      WorkspaceTorrentDetailStatus = "failed"
+	WorkspaceTorrentDetailStatusPaused      WorkspaceTorrentDetailStatus = "paused"
+	WorkspaceTorrentDetailStatusReady       WorkspaceTorrentDetailStatus = "ready"
+	WorkspaceTorrentDetailStatusResolving   WorkspaceTorrentDetailStatus = "resolving"
+	WorkspaceTorrentDetailStatusVerifying   WorkspaceTorrentDetailStatus = "verifying"
+)
+
+// Valid indicates whether the value is a known member of the WorkspaceTorrentDetailStatus enum.
+func (e WorkspaceTorrentDetailStatus) Valid() bool {
+	switch e {
+	case WorkspaceTorrentDetailStatusDownloading:
+		return true
+	case WorkspaceTorrentDetailStatusFailed:
+		return true
+	case WorkspaceTorrentDetailStatusPaused:
+		return true
+	case WorkspaceTorrentDetailStatusReady:
+		return true
+	case WorkspaceTorrentDetailStatusResolving:
+		return true
+	case WorkspaceTorrentDetailStatusVerifying:
 		return true
 	default:
 		return false
@@ -2682,6 +3207,7 @@ const (
 	CreateDownloaderJSONBodyHeartbeatEngineAria2       CreateDownloaderJSONBodyHeartbeatEngine = "aria2"
 	CreateDownloaderJSONBodyHeartbeatEngineHttp        CreateDownloaderJSONBodyHeartbeatEngine = "http"
 	CreateDownloaderJSONBodyHeartbeatEngineQbittorrent CreateDownloaderJSONBodyHeartbeatEngine = "qbittorrent"
+	CreateDownloaderJSONBodyHeartbeatEngineStream      CreateDownloaderJSONBodyHeartbeatEngine = "stream"
 )
 
 // Valid indicates whether the value is a known member of the CreateDownloaderJSONBodyHeartbeatEngine enum.
@@ -2693,6 +3219,8 @@ func (e CreateDownloaderJSONBodyHeartbeatEngine) Valid() bool {
 		return true
 	case CreateDownloaderJSONBodyHeartbeatEngineQbittorrent:
 		return true
+	case CreateDownloaderJSONBodyHeartbeatEngineStream:
+		return true
 	default:
 		return false
 	}
@@ -2703,6 +3231,7 @@ const (
 	RecordDownloaderHeartbeatJSONBodyEngineAria2       RecordDownloaderHeartbeatJSONBodyEngine = "aria2"
 	RecordDownloaderHeartbeatJSONBodyEngineHttp        RecordDownloaderHeartbeatJSONBodyEngine = "http"
 	RecordDownloaderHeartbeatJSONBodyEngineQbittorrent RecordDownloaderHeartbeatJSONBodyEngine = "qbittorrent"
+	RecordDownloaderHeartbeatJSONBodyEngineStream      RecordDownloaderHeartbeatJSONBodyEngine = "stream"
 )
 
 // Valid indicates whether the value is a known member of the RecordDownloaderHeartbeatJSONBodyEngine enum.
@@ -2713,6 +3242,8 @@ func (e RecordDownloaderHeartbeatJSONBodyEngine) Valid() bool {
 	case RecordDownloaderHeartbeatJSONBodyEngineHttp:
 		return true
 	case RecordDownloaderHeartbeatJSONBodyEngineQbittorrent:
+		return true
+	case RecordDownloaderHeartbeatJSONBodyEngineStream:
 		return true
 	default:
 		return false
@@ -2760,6 +3291,7 @@ const (
 	UpdateDownloadTaskJSONBodyRuntimeEngineAria2       UpdateDownloadTaskJSONBodyRuntimeEngine = "aria2"
 	UpdateDownloadTaskJSONBodyRuntimeEngineHttp        UpdateDownloadTaskJSONBodyRuntimeEngine = "http"
 	UpdateDownloadTaskJSONBodyRuntimeEngineQbittorrent UpdateDownloadTaskJSONBodyRuntimeEngine = "qbittorrent"
+	UpdateDownloadTaskJSONBodyRuntimeEngineStream      UpdateDownloadTaskJSONBodyRuntimeEngine = "stream"
 )
 
 // Valid indicates whether the value is a known member of the UpdateDownloadTaskJSONBodyRuntimeEngine enum.
@@ -2770,6 +3302,8 @@ func (e UpdateDownloadTaskJSONBodyRuntimeEngine) Valid() bool {
 	case UpdateDownloadTaskJSONBodyRuntimeEngineHttp:
 		return true
 	case UpdateDownloadTaskJSONBodyRuntimeEngineQbittorrent:
+		return true
+	case UpdateDownloadTaskJSONBodyRuntimeEngineStream:
 		return true
 	default:
 		return false
@@ -3009,6 +3543,10 @@ const (
 	GetOAuthConsentContext200JSONResponseBodyScopesTeamsCreate               GetOAuthConsentContext200JSONResponseBodyScopes = "teams:create"
 	GetOAuthConsentContext200JSONResponseBodyScopesTeamsRead                 GetOAuthConsentContext200JSONResponseBodyScopes = "teams:read"
 	GetOAuthConsentContext200JSONResponseBodyScopesTeamsUpdate               GetOAuthConsentContext200JSONResponseBodyScopes = "teams:update"
+	GetOAuthConsentContext200JSONResponseBodyScopesTorrentSettingsRead       GetOAuthConsentContext200JSONResponseBodyScopes = "torrent-settings:read"
+	GetOAuthConsentContext200JSONResponseBodyScopesTorrentSettingsUpdate     GetOAuthConsentContext200JSONResponseBodyScopes = "torrent-settings:update"
+	GetOAuthConsentContext200JSONResponseBodyScopesTorrentsDelete            GetOAuthConsentContext200JSONResponseBodyScopes = "torrents:delete"
+	GetOAuthConsentContext200JSONResponseBodyScopesTorrentsRead              GetOAuthConsentContext200JSONResponseBodyScopes = "torrents:read"
 	GetOAuthConsentContext200JSONResponseBodyScopesUploadPoliciesCreate      GetOAuthConsentContext200JSONResponseBodyScopes = "upload-policies:create"
 	GetOAuthConsentContext200JSONResponseBodyScopesUploadPoliciesDelete      GetOAuthConsentContext200JSONResponseBodyScopes = "upload-policies:delete"
 	GetOAuthConsentContext200JSONResponseBodyScopesUploadPoliciesRead        GetOAuthConsentContext200JSONResponseBodyScopes = "upload-policies:read"
@@ -3019,6 +3557,8 @@ const (
 	GetOAuthConsentContext200JSONResponseBodyScopesUserEntitlementsUpdate    GetOAuthConsentContext200JSONResponseBodyScopes = "user-entitlements:update"
 	GetOAuthConsentContext200JSONResponseBodyScopesUsersRead                 GetOAuthConsentContext200JSONResponseBodyScopes = "users:read"
 	GetOAuthConsentContext200JSONResponseBodyScopesUsersUpdate               GetOAuthConsentContext200JSONResponseBodyScopes = "users:update"
+	GetOAuthConsentContext200JSONResponseBodyScopesWorkspaceTorrentsDelete   GetOAuthConsentContext200JSONResponseBodyScopes = "workspace-torrents:delete"
+	GetOAuthConsentContext200JSONResponseBodyScopesWorkspaceTorrentsRead     GetOAuthConsentContext200JSONResponseBodyScopes = "workspace-torrents:read"
 	GetOAuthConsentContext200JSONResponseBodyScopesWorkspacesDiscover        GetOAuthConsentContext200JSONResponseBodyScopes = "workspaces:discover"
 )
 
@@ -3211,6 +3751,14 @@ func (e GetOAuthConsentContext200JSONResponseBodyScopes) Valid() bool {
 		return true
 	case GetOAuthConsentContext200JSONResponseBodyScopesTeamsUpdate:
 		return true
+	case GetOAuthConsentContext200JSONResponseBodyScopesTorrentSettingsRead:
+		return true
+	case GetOAuthConsentContext200JSONResponseBodyScopesTorrentSettingsUpdate:
+		return true
+	case GetOAuthConsentContext200JSONResponseBodyScopesTorrentsDelete:
+		return true
+	case GetOAuthConsentContext200JSONResponseBodyScopesTorrentsRead:
+		return true
 	case GetOAuthConsentContext200JSONResponseBodyScopesUploadPoliciesCreate:
 		return true
 	case GetOAuthConsentContext200JSONResponseBodyScopesUploadPoliciesDelete:
@@ -3231,7 +3779,32 @@ func (e GetOAuthConsentContext200JSONResponseBodyScopes) Valid() bool {
 		return true
 	case GetOAuthConsentContext200JSONResponseBodyScopesUsersUpdate:
 		return true
+	case GetOAuthConsentContext200JSONResponseBodyScopesWorkspaceTorrentsDelete:
+		return true
+	case GetOAuthConsentContext200JSONResponseBodyScopesWorkspaceTorrentsRead:
+		return true
 	case GetOAuthConsentContext200JSONResponseBodyScopesWorkspacesDiscover:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetOAuthConsentContext200JSONResponseBodyWorkspaceSelection.
+const (
+	GetOAuthConsentContext200JSONResponseBodyWorkspaceSelectionMultiple GetOAuthConsentContext200JSONResponseBodyWorkspaceSelection = "multiple"
+	GetOAuthConsentContext200JSONResponseBodyWorkspaceSelectionNone     GetOAuthConsentContext200JSONResponseBodyWorkspaceSelection = "none"
+	GetOAuthConsentContext200JSONResponseBodyWorkspaceSelectionSingle   GetOAuthConsentContext200JSONResponseBodyWorkspaceSelection = "single"
+)
+
+// Valid indicates whether the value is a known member of the GetOAuthConsentContext200JSONResponseBodyWorkspaceSelection enum.
+func (e GetOAuthConsentContext200JSONResponseBodyWorkspaceSelection) Valid() bool {
+	switch e {
+	case GetOAuthConsentContext200JSONResponseBodyWorkspaceSelectionMultiple:
+		return true
+	case GetOAuthConsentContext200JSONResponseBodyWorkspaceSelectionNone:
+		return true
+	case GetOAuthConsentContext200JSONResponseBodyWorkspaceSelectionSingle:
 		return true
 	default:
 		return false
@@ -3333,6 +3906,10 @@ const (
 	ListOAuthGrants200JSONResponseBodyItemsScopesTeamsCreate               ListOAuthGrants200JSONResponseBodyItemsScopes = "teams:create"
 	ListOAuthGrants200JSONResponseBodyItemsScopesTeamsRead                 ListOAuthGrants200JSONResponseBodyItemsScopes = "teams:read"
 	ListOAuthGrants200JSONResponseBodyItemsScopesTeamsUpdate               ListOAuthGrants200JSONResponseBodyItemsScopes = "teams:update"
+	ListOAuthGrants200JSONResponseBodyItemsScopesTorrentSettingsRead       ListOAuthGrants200JSONResponseBodyItemsScopes = "torrent-settings:read"
+	ListOAuthGrants200JSONResponseBodyItemsScopesTorrentSettingsUpdate     ListOAuthGrants200JSONResponseBodyItemsScopes = "torrent-settings:update"
+	ListOAuthGrants200JSONResponseBodyItemsScopesTorrentsDelete            ListOAuthGrants200JSONResponseBodyItemsScopes = "torrents:delete"
+	ListOAuthGrants200JSONResponseBodyItemsScopesTorrentsRead              ListOAuthGrants200JSONResponseBodyItemsScopes = "torrents:read"
 	ListOAuthGrants200JSONResponseBodyItemsScopesUploadPoliciesCreate      ListOAuthGrants200JSONResponseBodyItemsScopes = "upload-policies:create"
 	ListOAuthGrants200JSONResponseBodyItemsScopesUploadPoliciesDelete      ListOAuthGrants200JSONResponseBodyItemsScopes = "upload-policies:delete"
 	ListOAuthGrants200JSONResponseBodyItemsScopesUploadPoliciesRead        ListOAuthGrants200JSONResponseBodyItemsScopes = "upload-policies:read"
@@ -3343,6 +3920,8 @@ const (
 	ListOAuthGrants200JSONResponseBodyItemsScopesUserEntitlementsUpdate    ListOAuthGrants200JSONResponseBodyItemsScopes = "user-entitlements:update"
 	ListOAuthGrants200JSONResponseBodyItemsScopesUsersRead                 ListOAuthGrants200JSONResponseBodyItemsScopes = "users:read"
 	ListOAuthGrants200JSONResponseBodyItemsScopesUsersUpdate               ListOAuthGrants200JSONResponseBodyItemsScopes = "users:update"
+	ListOAuthGrants200JSONResponseBodyItemsScopesWorkspaceTorrentsDelete   ListOAuthGrants200JSONResponseBodyItemsScopes = "workspace-torrents:delete"
+	ListOAuthGrants200JSONResponseBodyItemsScopesWorkspaceTorrentsRead     ListOAuthGrants200JSONResponseBodyItemsScopes = "workspace-torrents:read"
 	ListOAuthGrants200JSONResponseBodyItemsScopesWorkspacesDiscover        ListOAuthGrants200JSONResponseBodyItemsScopes = "workspaces:discover"
 )
 
@@ -3535,6 +4114,14 @@ func (e ListOAuthGrants200JSONResponseBodyItemsScopes) Valid() bool {
 		return true
 	case ListOAuthGrants200JSONResponseBodyItemsScopesTeamsUpdate:
 		return true
+	case ListOAuthGrants200JSONResponseBodyItemsScopesTorrentSettingsRead:
+		return true
+	case ListOAuthGrants200JSONResponseBodyItemsScopesTorrentSettingsUpdate:
+		return true
+	case ListOAuthGrants200JSONResponseBodyItemsScopesTorrentsDelete:
+		return true
+	case ListOAuthGrants200JSONResponseBodyItemsScopesTorrentsRead:
+		return true
 	case ListOAuthGrants200JSONResponseBodyItemsScopesUploadPoliciesCreate:
 		return true
 	case ListOAuthGrants200JSONResponseBodyItemsScopesUploadPoliciesDelete:
@@ -3554,6 +4141,10 @@ func (e ListOAuthGrants200JSONResponseBodyItemsScopes) Valid() bool {
 	case ListOAuthGrants200JSONResponseBodyItemsScopesUsersRead:
 		return true
 	case ListOAuthGrants200JSONResponseBodyItemsScopesUsersUpdate:
+		return true
+	case ListOAuthGrants200JSONResponseBodyItemsScopesWorkspaceTorrentsDelete:
+		return true
+	case ListOAuthGrants200JSONResponseBodyItemsScopesWorkspaceTorrentsRead:
 		return true
 	case ListOAuthGrants200JSONResponseBodyItemsScopesWorkspacesDiscover:
 		return true
@@ -3828,13 +4419,13 @@ func (e CreateObject201JSONResponseBodyUploadWorkflowUploadUrlField) Valid() boo
 
 // Defines values for CreateObject201JSONResponseBodyUploadWorkflowVersion.
 const (
-	CreateObject201JSONResponseBodyUploadWorkflowVersionN1 CreateObject201JSONResponseBodyUploadWorkflowVersion = "1"
+	N1 CreateObject201JSONResponseBodyUploadWorkflowVersion = "1"
 )
 
 // Valid indicates whether the value is a known member of the CreateObject201JSONResponseBodyUploadWorkflowVersion enum.
 func (e CreateObject201JSONResponseBodyUploadWorkflowVersion) Valid() bool {
 	switch e {
-	case CreateObject201JSONResponseBodyUploadWorkflowVersionN1:
+	case N1:
 		return true
 	default:
 		return false
@@ -4285,21 +4876,6 @@ func (e ListOutboundWebhookDeliveriesParamsStatus) Valid() bool {
 	}
 }
 
-// Defines values for SaveImageDomainProvider200JSONResponseBodySuccess.
-const (
-	SaveImageDomainProvider200JSONResponseBodySuccessTrue SaveImageDomainProvider200JSONResponseBodySuccess = true
-)
-
-// Valid indicates whether the value is a known member of the SaveImageDomainProvider200JSONResponseBodySuccess enum.
-func (e SaveImageDomainProvider200JSONResponseBodySuccess) Valid() bool {
-	switch e {
-	case SaveImageDomainProvider200JSONResponseBodySuccessTrue:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for TestImageDomainProvider200JSONResponseBodySuccess.
 const (
 	TestImageDomainProvider200JSONResponseBodySuccessTrue TestImageDomainProvider200JSONResponseBodySuccess = true
@@ -4660,27 +5236,6 @@ func (e ListStorageUsageItemsParamsSortDir) Valid() bool {
 	}
 }
 
-// Defines values for ListStorageUsageItems200JSONResponseBodyItemsSource.
-const (
-	ListStorageUsageItems200JSONResponseBodyItemsSourceFiles        ListStorageUsageItems200JSONResponseBodyItemsSource = "files"
-	ListStorageUsageItems200JSONResponseBodyItemsSourceImageHosting ListStorageUsageItems200JSONResponseBodyItemsSource = "image_hosting"
-	ListStorageUsageItems200JSONResponseBodyItemsSourceTrash        ListStorageUsageItems200JSONResponseBodyItemsSource = "trash"
-)
-
-// Valid indicates whether the value is a known member of the ListStorageUsageItems200JSONResponseBodyItemsSource enum.
-func (e ListStorageUsageItems200JSONResponseBodyItemsSource) Valid() bool {
-	switch e {
-	case ListStorageUsageItems200JSONResponseBodyItemsSourceFiles:
-		return true
-	case ListStorageUsageItems200JSONResponseBodyItemsSourceImageHosting:
-		return true
-	case ListStorageUsageItems200JSONResponseBodyItemsSourceTrash:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for CreateLocalStoreProductJSONBodyCurrency.
 const (
 	Usd CreateLocalStoreProductJSONBodyCurrency = "usd"
@@ -4719,19 +5274,19 @@ func (e CreateLocalStoreProductJSONBodyInterval) Valid() bool {
 
 // Defines values for UpdateLocalStoreProductJSONBodyInterval.
 const (
-	LessThannil UpdateLocalStoreProductJSONBodyInterval = "<nil>"
-	Month       UpdateLocalStoreProductJSONBodyInterval = "month"
-	Year        UpdateLocalStoreProductJSONBodyInterval = "year"
+	UpdateLocalStoreProductJSONBodyIntervalLessThannil UpdateLocalStoreProductJSONBodyInterval = "<nil>"
+	UpdateLocalStoreProductJSONBodyIntervalMonth       UpdateLocalStoreProductJSONBodyInterval = "month"
+	UpdateLocalStoreProductJSONBodyIntervalYear        UpdateLocalStoreProductJSONBodyInterval = "year"
 )
 
 // Valid indicates whether the value is a known member of the UpdateLocalStoreProductJSONBodyInterval enum.
 func (e UpdateLocalStoreProductJSONBodyInterval) Valid() bool {
 	switch e {
-	case LessThannil:
+	case UpdateLocalStoreProductJSONBodyIntervalLessThannil:
 		return true
-	case Month:
+	case UpdateLocalStoreProductJSONBodyIntervalMonth:
 		return true
-	case Year:
+	case UpdateLocalStoreProductJSONBodyIntervalYear:
 		return true
 	default:
 		return false
@@ -4836,13 +5391,13 @@ func (e CreateTeamInviteLinkJSONBodyRole) Valid() bool {
 
 // Defines values for JoinTeam200JSONResponseBodyOk.
 const (
-	JoinTeam200JSONResponseBodyOkTrue JoinTeam200JSONResponseBodyOk = true
+	True JoinTeam200JSONResponseBodyOk = true
 )
 
 // Valid indicates whether the value is a known member of the JoinTeam200JSONResponseBodyOk enum.
 func (e JoinTeam200JSONResponseBodyOk) Valid() bool {
 	switch e {
-	case JoinTeam200JSONResponseBodyOkTrue:
+	case True:
 		return true
 	default:
 		return false
@@ -4905,10 +5460,8 @@ func (e GrantUserEntitlementJSONBodyResourceType) Valid() bool {
 
 // ActivityPage defines model for ActivityPage.
 type ActivityPage struct {
-	Items    []AuditEvent `json:"items"`
-	Page     int          `json:"page"`
-	PageSize int          `json:"pageSize"`
-	Total    int          `json:"total"`
+	Items         []AuditEvent `json:"items"`
+	NextPageToken *string      `json:"nextPageToken"`
 }
 
 // ActorAttribution defines model for ActorAttribution.
@@ -5741,6 +6294,62 @@ type AdminDashboard struct {
 // AdminDashboardDownloadersItemsStatus defines model for AdminDashboard.Downloaders.Items.Status.
 type AdminDashboardDownloadersItemsStatus string
 
+// AdminTorrent defines model for AdminTorrent.
+type AdminTorrent struct {
+	CreatedAt string `json:"createdAt"`
+	FileCount int    `json:"fileCount"`
+
+	// Holders Drive files, live or in trash, that reference the torrent. A held torrent cannot be evicted.
+	Holders int    `json:"holders"`
+	Id      string `json:"id"`
+
+	// InfoHash Lowercase hex v1 infoHash
+	InfoHash       string `json:"infoHash"`
+	LastAccessedAt string `json:"lastAccessedAt"`
+	Name           string `json:"name"`
+
+	// SourceDownloader The downloader that filled the cache; name is null when it was deleted
+	SourceDownloader *struct {
+		Id   string  `json:"id"`
+		Name *string `json:"name"`
+	} `json:"sourceDownloader"`
+	Status    AdminTorrentStatus `json:"status"`
+	TotalSize int64              `json:"totalSize"`
+
+	// Verified How verification passed; null until it has
+	Verified *AdminTorrentVerified `json:"verified"`
+}
+
+// AdminTorrentStatus defines model for AdminTorrent.Status.
+type AdminTorrentStatus string
+
+// AdminTorrentVerified How verification passed; null until it has
+type AdminTorrentVerified string
+
+// AdminTorrentPage defines model for AdminTorrentPage.
+type AdminTorrentPage struct {
+	Items         []AdminTorrent `json:"items"`
+	NextPageToken *string        `json:"nextPageToken"`
+}
+
+// AdminUser defines model for AdminUser.
+type AdminUser struct {
+	Banned    bool    `json:"banned"`
+	CreatedAt string  `json:"createdAt"`
+	Email     string  `json:"email"`
+	Id        string  `json:"id"`
+	Image     *string `json:"image"`
+	Name      string  `json:"name"`
+	Role      *string `json:"role"`
+	Username  *string `json:"username"`
+}
+
+// AdminUserPage defines model for AdminUserPage.
+type AdminUserPage struct {
+	Items         []AdminUser `json:"items"`
+	NextPageToken *string     `json:"nextPageToken"`
+}
+
 // AdminUserQuota defines model for AdminUserQuota.
 type AdminUserQuota struct {
 	HasPersonalOrg bool `json:"hasPersonalOrg"`
@@ -5801,10 +6410,8 @@ type AuditEventActorType string
 
 // AuditEventPage defines model for AuditEventPage.
 type AuditEventPage struct {
-	Items    []AuditEvent `json:"items"`
-	Page     int          `json:"page"`
-	PageSize int          `json:"pageSize"`
-	Total    int          `json:"total"`
+	Items         []AuditEvent `json:"items"`
+	NextPageToken *string      `json:"nextPageToken"`
 }
 
 // AuthProvider defines model for AuthProvider.
@@ -5916,9 +6523,55 @@ type BrandingConfig struct {
 		} `json:"custom"`
 		Mode   string `json:"mode"`
 		Preset string `json:"preset"`
+		Style  struct {
+			Button           BrandingConfigThemeStyleButton           `json:"button"`
+			Depth            BrandingConfigThemeStyleDepth            `json:"depth"`
+			Radius           BrandingConfigThemeStyleRadius           `json:"radius"`
+			SigninBackground BrandingConfigThemeStyleSigninBackground `json:"signin_background"`
+			Wordmark         BrandingConfigThemeStyleWordmark         `json:"wordmark"`
+		} `json:"style"`
 	} `json:"theme"`
 	WordmarkText *string `json:"wordmark_text"`
 }
+
+// BrandingConfigThemeStyleButton defines model for BrandingConfig.Theme.Style.Button.
+type BrandingConfigThemeStyleButton string
+
+// BrandingConfigThemeStyleDepth defines model for BrandingConfig.Theme.Style.Depth.
+type BrandingConfigThemeStyleDepth string
+
+// BrandingConfigThemeStyleRadius defines model for BrandingConfig.Theme.Style.Radius.
+type BrandingConfigThemeStyleRadius string
+
+// BrandingConfigThemeStyleSigninBackground defines model for BrandingConfig.Theme.Style.SigninBackground.
+type BrandingConfigThemeStyleSigninBackground string
+
+// BrandingConfigThemeStyleWordmark defines model for BrandingConfig.Theme.Style.Wordmark.
+type BrandingConfigThemeStyleWordmark string
+
+// BrandingStyle defines model for BrandingStyle.
+type BrandingStyle struct {
+	Button           BrandingStyleButton           `json:"button"`
+	Depth            BrandingStyleDepth            `json:"depth"`
+	Radius           BrandingStyleRadius           `json:"radius"`
+	SigninBackground BrandingStyleSigninBackground `json:"signin_background"`
+	Wordmark         BrandingStyleWordmark         `json:"wordmark"`
+}
+
+// BrandingStyleButton defines model for BrandingStyle.Button.
+type BrandingStyleButton string
+
+// BrandingStyleDepth defines model for BrandingStyle.Depth.
+type BrandingStyleDepth string
+
+// BrandingStyleRadius defines model for BrandingStyle.Radius.
+type BrandingStyleRadius string
+
+// BrandingStyleSigninBackground defines model for BrandingStyle.SigninBackground.
+type BrandingStyleSigninBackground string
+
+// BrandingStyleWordmark defines model for BrandingStyle.Wordmark.
+type BrandingStyleWordmark string
 
 // BrandingThemePreset defines model for BrandingThemePreset.
 type BrandingThemePreset string
@@ -5934,7 +6587,12 @@ type BrandingThemeValues struct {
 
 // CapacityRequired defines model for CapacityRequired.
 type CapacityRequired struct {
-	Error  CapacityRequiredError `json:"error"`
+	Error struct {
+		Code    int          `json:"code"`
+		Details *[]ErrorInfo `json:"details,omitempty"`
+		Message string       `json:"message"`
+		Status  string       `json:"status"`
+	} `json:"error"`
 	Offers []struct {
 		Amount        int     `json:"amount"`
 		Currency      string  `json:"currency"`
@@ -5953,9 +6611,6 @@ type CapacityRequired struct {
 	RequestedBytes int    `json:"requestedBytes"`
 	UsedBytes      int    `json:"usedBytes"`
 }
-
-// CapacityRequiredError defines model for CapacityRequired.Error.
-type CapacityRequiredError string
 
 // CaptchaProvider defines model for CaptchaProvider.
 type CaptchaProvider string
@@ -6026,6 +6681,12 @@ type CreateTestEmail struct {
 	To openapi_types.Email `json:"to"`
 }
 
+// CreateWorkspaceTorrentTransfer defines model for CreateWorkspaceTorrentTransfer.
+type CreateWorkspaceTorrentTransfer struct {
+	// Folder Drive folder path to save into; empty for the workspace root
+	Folder string `json:"folder"`
+}
+
 // CreatedShare defines model for CreatedShare.
 type CreatedShare struct {
 	DownloadLimit *int    `json:"downloadLimit"`
@@ -6052,8 +6713,11 @@ type DownloadTask struct {
 	RequestedBy *ActorAttribution `json:"requestedBy,omitempty"`
 	Spec        struct {
 		Destination struct {
-			Folder string  `json:"folder"`
-			Name   *string `json:"name"`
+			Folder string `json:"folder"`
+
+			// ListOnly True for a torrent downloaded for Torrents lists alone, as a StremThru add makes: it writes no drive files, and a downloader that streams torrents runs it on its streaming engine.
+			ListOnly *bool   `json:"listOnly,omitempty"`
+			Name     *string `json:"name"`
 		} `json:"destination"`
 		Labels struct {
 			Category *string  `json:"category"`
@@ -6195,8 +6859,11 @@ type DownloadTaskListItem struct {
 	Id        string `json:"id"`
 	Spec      struct {
 		Destination struct {
-			Folder string  `json:"folder"`
-			Name   *string `json:"name"`
+			Folder string `json:"folder"`
+
+			// ListOnly True for a torrent downloaded for Torrents lists alone, as a StremThru add makes: it writes no drive files, and a downloader that streams torrents runs it on its streaming engine.
+			ListOnly *bool   `json:"listOnly,omitempty"`
+			Name     *string `json:"name"`
 		} `json:"destination"`
 		Labels struct {
 			Category *string  `json:"category"`
@@ -6418,6 +7085,50 @@ type EntitlementResult struct {
 	OrgId       string           `json:"orgId"`
 }
 
+// Episode defines model for Episode.
+type Episode struct {
+	// Id The video's matter id.
+	Id    string               `json:"id"`
+	Media EpisodeMediaMetadata `json:"media"`
+
+	// Path Slash-delimited path within the workspace.
+	Path string `json:"path"`
+
+	// StillUrl Short-lived URL of the episode still. Absent when the still is missing.
+	StillUrl *string `json:"stillUrl,omitempty"`
+}
+
+// EpisodeMediaMetadata defines model for EpisodeMediaMetadata.
+type EpisodeMediaMetadata struct {
+	Aired    *string                  `json:"aired,omitempty"`
+	Episode  int                      `json:"episode"`
+	Kind     EpisodeMediaMetadataKind `json:"kind"`
+	Overview *string                  `json:"overview,omitempty"`
+	Season   int                      `json:"season"`
+
+	// Still Matter id of the episode still image.
+	Still *string `json:"still,omitempty"`
+	Title *string `json:"title,omitempty"`
+
+	// Tmdb The series.
+	Tmdb struct {
+		Id   int                          `json:"id"`
+		Type EpisodeMediaMetadataTmdbType `json:"type"`
+	} `json:"tmdb"`
+}
+
+// EpisodeMediaMetadataKind defines model for EpisodeMediaMetadata.Kind.
+type EpisodeMediaMetadataKind string
+
+// EpisodeMediaMetadataTmdbType defines model for EpisodeMediaMetadata.Tmdb.Type.
+type EpisodeMediaMetadataTmdbType string
+
+// EpisodePage defines model for EpisodePage.
+type EpisodePage struct {
+	Items         []Episode `json:"items"`
+	NextPageToken *string   `json:"nextPageToken"`
+}
+
 // Error defines model for Error.
 type Error struct {
 	Error struct {
@@ -6484,6 +7195,15 @@ type ImageDomainProviderResponseDomainsProvider string
 
 // ImageDomainProviderResponseDomainsStatus defines model for ImageDomainProviderResponse.Domains.Status.
 type ImageDomainProviderResponseDomainsStatus string
+
+// ImageDomainProviderSaveResult defines model for ImageDomainProviderSaveResult.
+type ImageDomainProviderSaveResult struct {
+	Success ImageDomainProviderSaveResultSuccess `json:"success"`
+	Warning *string                              `json:"warning"`
+}
+
+// ImageDomainProviderSaveResultSuccess defines model for ImageDomainProviderSaveResult.Success.
+type ImageDomainProviderSaveResultSuccess bool
 
 // ImageDomainProviderStatus defines model for ImageDomainProviderStatus.
 type ImageDomainProviderStatus string
@@ -6609,10 +7329,31 @@ type InviteCode struct {
 
 // InviteCodeList defines model for InviteCodeList.
 type InviteCodeList struct {
-	Items    []InviteCode `json:"items"`
-	Page     int          `json:"page"`
-	PageSize int          `json:"pageSize"`
-	Total    int          `json:"total"`
+	Items         []InviteCodeListItem `json:"items"`
+	NextPageToken *string              `json:"nextPageToken"`
+}
+
+// InviteCodeListItem defines model for InviteCodeListItem.
+type InviteCodeListItem struct {
+	Code      string  `json:"code"`
+	CreatedAt string  `json:"createdAt"`
+	CreatedBy string  `json:"createdBy"`
+	ExpiresAt *string `json:"expiresAt"`
+	Id        string  `json:"id"`
+	UsedAt    *string `json:"usedAt"`
+	UsedBy    *string `json:"usedBy"`
+
+	// UsedByUser The user who redeemed the code. Omitted when the code is unused or that user was deleted.
+	UsedByUser *InviteCodeRedeemer `json:"usedByUser,omitempty"`
+}
+
+// InviteCodeRedeemer The user who redeemed the code. Omitted when the code is unused or that user was deleted.
+type InviteCodeRedeemer struct {
+	// Email The redeeming user's email address
+	Email string `json:"email"`
+
+	// Name The redeeming user's display name
+	Name string `json:"name"`
 }
 
 // LicenseBindingState defines model for LicenseBindingState.
@@ -6753,6 +7494,58 @@ type MediaLibraryPage struct {
 	NextPageToken *string        `json:"nextPageToken"`
 }
 
+// MediaMetadata defines model for MediaMetadata.
+type MediaMetadata struct {
+	union json.RawMessage
+}
+
+// Movie defines model for Movie.
+type Movie struct {
+	// Id The video's matter id.
+	Id    string             `json:"id"`
+	Media MovieMediaMetadata `json:"media"`
+
+	// Path Slash-delimited path within the workspace.
+	Path string `json:"path"`
+
+	// PosterUrl Short-lived URL of the poster image. Absent when the poster is missing.
+	PosterUrl *string `json:"posterUrl,omitempty"`
+}
+
+// MovieMediaMetadata defines model for MovieMediaMetadata.
+type MovieMediaMetadata struct {
+	// Fanart Matter id of the fanart image.
+	Fanart        *string                `json:"fanart,omitempty"`
+	Genres        *[]string              `json:"genres,omitempty"`
+	Kind          MovieMediaMetadataKind `json:"kind"`
+	OriginalTitle *string                `json:"originalTitle,omitempty"`
+	Overview      *string                `json:"overview,omitempty"`
+
+	// Poster Matter id of the poster image.
+	Poster *string `json:"poster,omitempty"`
+
+	// Runtime Minutes.
+	Runtime *int   `json:"runtime,omitempty"`
+	Title   string `json:"title"`
+	Tmdb    struct {
+		Id   int                        `json:"id"`
+		Type MovieMediaMetadataTmdbType `json:"type"`
+	} `json:"tmdb"`
+	Year *int `json:"year,omitempty"`
+}
+
+// MovieMediaMetadataKind defines model for MovieMediaMetadata.Kind.
+type MovieMediaMetadataKind string
+
+// MovieMediaMetadataTmdbType defines model for MovieMediaMetadata.Tmdb.Type.
+type MovieMediaMetadataTmdbType string
+
+// MoviePage defines model for MoviePage.
+type MoviePage struct {
+	Items         []Movie `json:"items"`
+	NextPageToken *string `json:"nextPageToken"`
+}
+
 // MusicAppCredential defines model for MusicAppCredential.
 type MusicAppCredential struct {
 	CreatedAt  string  `json:"createdAt"`
@@ -6790,6 +7583,32 @@ type Notification struct {
 // NotificationPage defines model for NotificationPage.
 type NotificationPage struct {
 	Items         []Notification `json:"items"`
+	NextPageToken *string        `json:"nextPageToken"`
+}
+
+// ObjectChange defines model for ObjectChange.
+type ObjectChange struct {
+	Id string `json:"id"`
+
+	// Object Current live object metadata. Null is a tombstone for this ID.
+	Object *struct {
+		Kind ObjectChangeObjectKind `json:"kind"`
+		Name string                 `json:"name"`
+
+		// Parent Workspace-relative parent path, empty at the root.
+		Parent string `json:"parent"`
+	} `json:"object"`
+
+	// Revision Opaque revision of this recorded change.
+	Revision string `json:"revision"`
+}
+
+// ObjectChangeObjectKind defines model for ObjectChange.Object.Kind.
+type ObjectChangeObjectKind string
+
+// ObjectChangePage defines model for ObjectChangePage.
+type ObjectChangePage struct {
+	Items         []ObjectChange `json:"items"`
 	NextPageToken *string        `json:"nextPageToken"`
 }
 
@@ -6921,9 +7740,6 @@ type PublicCaptcha1 struct {
 
 // PublicCaptcha1Enabled defines model for PublicCaptcha.1.Enabled.
 type PublicCaptcha1Enabled bool
-
-// PublicOrigin defines model for PublicOrigin.
-type PublicOrigin = string
 
 // PublicProfile defines model for PublicProfile.
 type PublicProfile struct {
@@ -7108,6 +7924,25 @@ type ShareView struct {
 	Views            int    `json:"views"`
 }
 
+// Show defines model for Show.
+type Show struct {
+	// Id The show folder's matter id.
+	Id    string              `json:"id"`
+	Media TvShowMediaMetadata `json:"media"`
+
+	// Path Slash-delimited path within the workspace.
+	Path string `json:"path"`
+
+	// PosterUrl Short-lived URL of the poster image. Absent when the poster is missing.
+	PosterUrl *string `json:"posterUrl,omitempty"`
+}
+
+// ShowPage defines model for ShowPage.
+type ShowPage struct {
+	Items         []Show  `json:"items"`
+	NextPageToken *string `json:"nextPageToken"`
+}
+
 // SignupMode defines model for SignupMode.
 type SignupMode string
 
@@ -7121,6 +7956,7 @@ type SiteBranding struct {
 		Custom     *BrandingThemeValues  `json:"custom"`
 		Mode       SiteBrandingThemeMode `json:"mode"`
 		Preset     BrandingThemePreset   `json:"preset"`
+		Style      BrandingStyle         `json:"style"`
 	} `json:"theme"`
 	Wordmark *string `json:"wordmark"`
 }
@@ -7163,9 +7999,11 @@ type SiteConfig struct {
 
 // SiteIdentitySettings defines model for SiteIdentitySettings.
 type SiteIdentitySettings struct {
-	Description string       `json:"description"`
-	Name        string       `json:"name"`
-	PublicUrl   PublicOrigin `json:"publicUrl"`
+	Description string `json:"description"`
+	Name        string `json:"name"`
+
+	// PublicUrl The configured public origin, or the request origin when none is configured
+	PublicUrl string `json:"publicUrl"`
 }
 
 // SiteInvitation defines model for SiteInvitation.
@@ -7187,10 +8025,8 @@ type SiteInvitation struct {
 
 // SiteInvitationList defines model for SiteInvitationList.
 type SiteInvitationList struct {
-	Items    []SiteInvitation `json:"items"`
-	Page     int              `json:"page"`
-	PageSize int              `json:"pageSize"`
-	Total    int              `json:"total"`
+	Items         []SiteInvitation `json:"items"`
+	NextPageToken *string          `json:"nextPageToken"`
 }
 
 // SiteQuotaSettings defines model for SiteQuotaSettings.
@@ -7301,6 +8137,27 @@ type StorageUsage struct {
 // StorageUsageBreakdownsCategory defines model for StorageUsage.Breakdowns.Category.
 type StorageUsageBreakdownsCategory string
 
+// StorageUsageItem defines model for StorageUsageItem.
+type StorageUsageItem struct {
+	Id         string                 `json:"id"`
+	Name       string                 `json:"name"`
+	ParentPath string                 `json:"parentPath"`
+	Path       string                 `json:"path"`
+	Size       int                    `json:"size"`
+	Source     StorageUsageItemSource `json:"source"`
+	Type       string                 `json:"type"`
+	UpdatedAt  string                 `json:"updatedAt"`
+}
+
+// StorageUsageItemSource defines model for StorageUsageItem.Source.
+type StorageUsageItemSource string
+
+// StorageUsageItemPage defines model for StorageUsageItemPage.
+type StorageUsageItemPage struct {
+	Items         []StorageUsageItem `json:"items"`
+	NextPageToken *string            `json:"nextPageToken"`
+}
+
 // StripeConfigSettings defines model for StripeConfigSettings.
 type StripeConfigSettings struct {
 	SecretKey               string             `json:"secretKey"`
@@ -7385,10 +8242,8 @@ type TeamInviteLinkInfo struct {
 
 // TeamList defines model for TeamList.
 type TeamList struct {
-	Items    []TeamSummary `json:"items"`
-	Page     int           `json:"page"`
-	PageSize int           `json:"pageSize"`
-	Total    int           `json:"total"`
+	Items         []TeamSummary `json:"items"`
+	NextPageToken *string       `json:"nextPageToken"`
 }
 
 // TeamSummary defines model for TeamSummary.
@@ -7402,6 +8257,41 @@ type TeamSummary struct {
 	QuotaTotal  int     `json:"quotaTotal"`
 	QuotaUsed   int     `json:"quotaUsed"`
 	Slug        string  `json:"slug"`
+}
+
+// TorrentSettings defines model for TorrentSettings.
+type TorrentSettings struct {
+	// CapacityBytes Total cache size above which unheld torrents are evicted oldest first; null for no limit
+	CapacityBytes int64 `json:"capacityBytes"`
+
+	// RetentionDays Days an unheld torrent stays cached after its last access. Defaults to 30.
+	RetentionDays int `json:"retentionDays"`
+}
+
+// TorrentStreamChunk defines model for TorrentStreamChunk.
+type TorrentStreamChunk struct {
+	FirstPiece int `json:"firstPiece"`
+	PieceCount int `json:"pieceCount"`
+}
+
+// TorrentStreamState defines model for TorrentStreamState.
+type TorrentStreamState struct {
+	// Chunks Chunks already stored.
+	Chunks []struct {
+		FirstPiece int `json:"firstPiece"`
+		PieceCount int `json:"pieceCount"`
+	} `json:"chunks"`
+
+	// MaxChunkBytes The largest chunk to upload, in bytes; a chunk always holds at least one whole piece.
+	MaxChunkBytes int `json:"maxChunkBytes"`
+	PieceCount    int `json:"pieceCount"`
+	PieceLength   int `json:"pieceLength"`
+
+	// ReadaheadBytes How far past each wanted piece to upload, in bytes.
+	ReadaheadBytes int `json:"readaheadBytes"`
+
+	// Wants Pieces players wait for or read from, the most recently wanted first: where a player just sought or reads now. Empty when nobody streams the torrent.
+	Wants []int `json:"wants"`
 }
 
 // TransferResult defines model for TransferResult.
@@ -7438,6 +8328,31 @@ type TrashObjectPage struct {
 	NextPageToken *string       `json:"nextPageToken"`
 }
 
+// TvShowMediaMetadata defines model for TvShowMediaMetadata.
+type TvShowMediaMetadata struct {
+	// Fanart Matter id of the fanart image.
+	Fanart        *string                 `json:"fanart,omitempty"`
+	Genres        *[]string               `json:"genres,omitempty"`
+	Kind          TvShowMediaMetadataKind `json:"kind"`
+	OriginalTitle *string                 `json:"originalTitle,omitempty"`
+	Overview      *string                 `json:"overview,omitempty"`
+
+	// Poster Matter id of the poster image.
+	Poster *string `json:"poster,omitempty"`
+	Title  string  `json:"title"`
+	Tmdb   struct {
+		Id   int                         `json:"id"`
+		Type TvShowMediaMetadataTmdbType `json:"type"`
+	} `json:"tmdb"`
+	Year *int `json:"year,omitempty"`
+}
+
+// TvShowMediaMetadataKind defines model for TvShowMediaMetadata.Kind.
+type TvShowMediaMetadataKind string
+
+// TvShowMediaMetadataTmdbType defines model for TvShowMediaMetadata.Tmdb.Type.
+type TvShowMediaMetadataTmdbType string
+
 // UpdateEmailSettings defines model for UpdateEmailSettings.
 type UpdateEmailSettings struct {
 	union json.RawMessage
@@ -7455,6 +8370,15 @@ type UpdateSiteCaptcha struct {
 	Provider  CaptchaProvider `json:"provider"`
 	SecretKey *string         `json:"secretKey,omitempty"`
 	SiteKey   string          `json:"siteKey"`
+}
+
+// UpdateSiteIdentity defines model for UpdateSiteIdentity.
+type UpdateSiteIdentity struct {
+	Description string `json:"description"`
+	Name        string `json:"name"`
+
+	// PublicUrl An HTTP or HTTPS origin, or an empty string to clear it so the request origin is used again
+	PublicUrl string `json:"publicUrl"`
 }
 
 // UpdateSiteRegistration defines model for UpdateSiteRegistration.
@@ -7514,6 +8438,136 @@ type UploadPolicyList struct {
 
 // WebDavVerificationStatus defines model for WebDavVerificationStatus.
 type WebDavVerificationStatus string
+
+// WorkspaceTorrent defines model for WorkspaceTorrent.
+type WorkspaceTorrent struct {
+	CreatedAt string `json:"createdAt"`
+
+	// Error Why the entry failed
+	Error     *string `json:"error"`
+	FileCount *int    `json:"fileCount"`
+	Id        string  `json:"id"`
+
+	// InfoHash Lowercase hex v1 infoHash; null until a torrent URL is resolved
+	InfoHash     *string `json:"infoHash"`
+	LastPlayedAt *string `json:"lastPlayedAt"`
+
+	// Name The torrent's name, or the link's suggested name before its metadata arrives
+	Name string `json:"name"`
+
+	// PauseReason Why a paused entry waits: `insufficient_credits` when its download ran out of remote-download credits, `paused` when the download was paused
+	PauseReason *WorkspaceTorrentPauseReason `json:"pauseReason"`
+
+	// Playable Whether its files can be played and downloaded
+	Playable bool `json:"playable"`
+
+	// Size Total size; null before the torrent is known
+	Size int64 `json:"size"`
+
+	// Source `download` for a remote download, `stremthru` for an add from a Stremio addon
+	Source WorkspaceTorrentSource `json:"source"`
+
+	// SourceUri The submitted magnet link or torrent URL
+	SourceUri string                 `json:"sourceUri"`
+	Status    WorkspaceTorrentStatus `json:"status"`
+
+	// TaskId The download task the entry started, if any
+	TaskId *string `json:"taskId"`
+}
+
+// WorkspaceTorrentPauseReason Why a paused entry waits: `insufficient_credits` when its download ran out of remote-download credits, `paused` when the download was paused
+type WorkspaceTorrentPauseReason string
+
+// WorkspaceTorrentSource `download` for a remote download, `stremthru` for an add from a Stremio addon
+type WorkspaceTorrentSource string
+
+// WorkspaceTorrentStatus defines model for WorkspaceTorrent.Status.
+type WorkspaceTorrentStatus string
+
+// WorkspaceTorrentDetail defines model for WorkspaceTorrentDetail.
+type WorkspaceTorrentDetail struct {
+	CreatedAt string `json:"createdAt"`
+
+	// Error Why the entry failed
+	Error     *string `json:"error"`
+	FileCount *int    `json:"fileCount"`
+
+	// Files The torrent's own file tree, by index
+	Files []WorkspaceTorrentFile `json:"files"`
+	Id    string                 `json:"id"`
+
+	// InfoHash Lowercase hex v1 infoHash; null until a torrent URL is resolved
+	InfoHash     *string `json:"infoHash"`
+	LastPlayedAt *string `json:"lastPlayedAt"`
+
+	// Name The torrent's name, or the link's suggested name before its metadata arrives
+	Name string `json:"name"`
+
+	// PauseReason Why a paused entry waits: `insufficient_credits` when its download ran out of remote-download credits, `paused` when the download was paused
+	PauseReason *WorkspaceTorrentDetailPauseReason `json:"pauseReason"`
+
+	// Playable Whether its files can be played and downloaded
+	Playable bool `json:"playable"`
+
+	// Size Total size; null before the torrent is known
+	Size int64 `json:"size"`
+
+	// Source `download` for a remote download, `stremthru` for an add from a Stremio addon
+	Source WorkspaceTorrentDetailSource `json:"source"`
+
+	// SourceUri The submitted magnet link or torrent URL
+	SourceUri string                       `json:"sourceUri"`
+	Status    WorkspaceTorrentDetailStatus `json:"status"`
+
+	// TaskId The download task the entry started, if any
+	TaskId *string `json:"taskId"`
+}
+
+// WorkspaceTorrentDetailPauseReason Why a paused entry waits: `insufficient_credits` when its download ran out of remote-download credits, `paused` when the download was paused
+type WorkspaceTorrentDetailPauseReason string
+
+// WorkspaceTorrentDetailSource `download` for a remote download, `stremthru` for an add from a Stremio addon
+type WorkspaceTorrentDetailSource string
+
+// WorkspaceTorrentDetailStatus defines model for WorkspaceTorrentDetail.Status.
+type WorkspaceTorrentDetailStatus string
+
+// WorkspaceTorrentFile defines model for WorkspaceTorrentFile.
+type WorkspaceTorrentFile struct {
+	Id string `json:"id"`
+
+	// Index The file's position in the info dictionary
+	Index int    `json:"index"`
+	Mime  string `json:"mime"`
+
+	// Path Path inside the torrent
+	Path string `json:"path"`
+	Size int64  `json:"size"`
+}
+
+// WorkspaceTorrentFileLink defines model for WorkspaceTorrentFileLink.
+type WorkspaceTorrentFileLink struct {
+	ExpiresAt string `json:"expiresAt"`
+
+	// Url Presigned URL of the file, valid for 12 hours
+	Url string `json:"url"`
+}
+
+// WorkspaceTorrentPage defines model for WorkspaceTorrentPage.
+type WorkspaceTorrentPage struct {
+	Items         []WorkspaceTorrent `json:"items"`
+	NextPageToken *string            `json:"nextPageToken"`
+}
+
+// WorkspaceTorrentTransfer defines model for WorkspaceTorrentTransfer.
+type WorkspaceTorrentTransfer struct {
+	// Files The drive files written for the torrent’s files (sidecars not included)
+	Files []struct {
+		Id     string `json:"id"`
+		Name   string `json:"name"`
+		Parent string `json:"parent"`
+	} `json:"files"`
+}
 
 // CreateDeviceAuthorizationJSONBody defines parameters for CreateDeviceAuthorization.
 type CreateDeviceAuthorizationJSONBody struct {
@@ -7832,6 +8886,7 @@ type CreateDownloaderJSONBody struct {
 		Hostname           string                                  `json:"hostname"`
 		MaxConcurrentTasks int                                     `json:"maxConcurrentTasks"`
 		Platform           string                                  `json:"platform"`
+		SocketConnected    *bool                                   `json:"socketConnected,omitempty"`
 		UploadBps          *int64                                  `json:"uploadBps,omitempty"`
 		Version            string                                  `json:"version"`
 	} `json:"heartbeat"`
@@ -7852,6 +8907,7 @@ type RecordDownloaderHeartbeatJSONBody struct {
 	Hostname           string                                  `json:"hostname"`
 	MaxConcurrentTasks int                                     `json:"maxConcurrentTasks"`
 	Platform           string                                  `json:"platform"`
+	SocketConnected    *bool                                   `json:"socketConnected,omitempty"`
 	UploadBps          *int64                                  `json:"uploadBps,omitempty"`
 	Version            string                                  `json:"version"`
 }
@@ -7985,7 +9041,13 @@ type UpdateDownloadTaskJSONBody struct {
 		} `json:"trackers,omitempty"`
 		UpdatedAt *string `json:"updatedAt,omitempty"`
 	} `json:"runtime,omitempty"`
-	Status *UpdateDownloadTaskJSONBodyStatus `json:"status,omitempty"`
+
+	// ScrapeSkippedReason Why the downloader uploaded this download without media scraping. Recorded in the task activity; the task carries on.
+	ScrapeSkippedReason *string                           `json:"scrapeSkippedReason,omitempty"`
+	Status              *UpdateDownloadTaskJSONBodyStatus `json:"status,omitempty"`
+
+	// TorrentInfo Base64 of the bencoded info dictionary of the torrent this task downloads, reported once the engine has it. Its SHA-1 is the torrent's infoHash. A torrent already on the instance, or being downloaded by another task, settles the task: the response then shows it completed, or queued to wait for that download, and the downloader drops its own. Sent on its own.
+	TorrentInfo *string `json:"torrentInfo,omitempty"`
 }
 
 // UpdateDownloadTaskJSONBodyCleanupCompleted defines parameters for UpdateDownloadTask.
@@ -8052,6 +9114,30 @@ type CreateMediaLibraryJSONBody struct {
 	FolderId string `json:"folderId"`
 }
 
+// ListMoviesParams defines parameters for ListMovies.
+type ListMoviesParams struct {
+	PageSize  *int    `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+	PageToken *string `form:"pageToken,omitempty" json:"pageToken,omitempty"`
+
+	// Search Matches the title or the original title, ignoring case
+	Search *string `form:"search,omitempty" json:"search,omitempty"`
+}
+
+// ListShowsParams defines parameters for ListShows.
+type ListShowsParams struct {
+	PageSize  *int    `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+	PageToken *string `form:"pageToken,omitempty" json:"pageToken,omitempty"`
+
+	// Search Matches the title or the original title, ignoring case
+	Search *string `form:"search,omitempty" json:"search,omitempty"`
+}
+
+// ListShowEpisodesParams defines parameters for ListShowEpisodes.
+type ListShowEpisodesParams struct {
+	PageSize  *int    `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+	PageToken *string `form:"pageToken,omitempty" json:"pageToken,omitempty"`
+}
+
 // CreateMusicAppCredentialJSONBody defines parameters for CreateMusicAppCredential.
 type CreateMusicAppCredentialJSONBody struct {
 	Label    *string `json:"label,omitempty"`
@@ -8074,6 +9160,9 @@ type GetOAuthConsentContextParams struct {
 // GetOAuthConsentContext200JSONResponseBodyScopes defines parameters for GetOAuthConsentContext.
 type GetOAuthConsentContext200JSONResponseBodyScopes string
 
+// GetOAuthConsentContext200JSONResponseBodyWorkspaceSelection defines parameters for GetOAuthConsentContext.
+type GetOAuthConsentContext200JSONResponseBodyWorkspaceSelection string
+
 // SubmitOAuthConsentJSONBody defines parameters for SubmitOAuthConsent.
 type SubmitOAuthConsentJSONBody struct {
 	Accept       bool     `json:"accept"`
@@ -8087,6 +9176,14 @@ type ListOAuthGrants200JSONResponseBodyItemsScopes string
 // ListOAuthGrants200JSONResponseBodyItemsStatus defines parameters for ListOAuthGrants.
 type ListOAuthGrants200JSONResponseBodyItemsStatus string
 
+// ListObjectChangesParams defines parameters for ListObjectChanges.
+type ListObjectChangesParams struct {
+	PageSize *int `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+
+	// PageToken Checkpoint or continuation. Omit to take a checkpoint.
+	PageToken *string `form:"pageToken,omitempty" json:"pageToken,omitempty"`
+}
+
 // ListObjectsParams defines parameters for ListObjects.
 type ListObjectsParams struct {
 	PageSize  *int    `form:"pageSize,omitempty" json:"pageSize,omitempty"`
@@ -8096,7 +9193,10 @@ type ListObjectsParams struct {
 	Parent *string `form:"parent,omitempty" json:"parent,omitempty"`
 
 	// Path Alias for parent: the slash-delimited parent folder path relative to the workspace root.
-	Path   *string `form:"path,omitempty" json:"path,omitempty"`
+	Path *string `form:"path,omitempty" json:"path,omitempty"`
+
+	// Name Only the live entry in the parent folder with this name, compared case-insensitively.
+	Name   *string `form:"name,omitempty" json:"name,omitempty"`
 	Type   *string `form:"type,omitempty" json:"type,omitempty"`
 	Search *string `form:"search,omitempty" json:"search,omitempty"`
 	OrgId  *string `form:"orgId,omitempty" json:"orgId,omitempty"`
@@ -8104,7 +9204,9 @@ type ListObjectsParams struct {
 
 // CreateObjectJSONBody defines parameters for CreateObject.
 type CreateObjectJSONBody struct {
-	Dirtype    *int                            `json:"dirtype,omitempty"`
+	Dirtype *int `json:"dirtype,omitempty"`
+
+	// Name One path segment: not empty, not . or .., and without / or \.
 	Name       string                          `json:"name"`
 	OnConflict *CreateObjectJSONBodyOnConflict `json:"onConflict,omitempty"`
 
@@ -8114,7 +9216,10 @@ type CreateObjectJSONBody struct {
 
 	// StorageId Only site administrators may set this field; omit it to let ZPan automatically select an available storage.
 	StorageId *string `json:"storageId,omitempty"`
-	Type      *string `json:"type,omitempty"`
+
+	// TorrentPath A download task's upload token only: the file's path inside the torrent the task downloads, slash-separated. A file of the torrent is stored once on the instance under the torrent; scraping may give it another name here.
+	TorrentPath *string `json:"torrentPath,omitempty"`
+	Type        *string `json:"type,omitempty"`
 }
 
 // CreateObjectJSONBodyOnConflict defines parameters for CreateObject.
@@ -8170,6 +9275,7 @@ type CreateObject201JSONResponseBodyUploadWorkflowVersion string
 
 // UpdateObjectJSONBody defines parameters for UpdateObject.
 type UpdateObjectJSONBody struct {
+	// Name One path segment: not empty, not . or .., and without / or \.
 	Name       *string                         `json:"name,omitempty"`
 	OnConflict *UpdateObjectJSONBodyOnConflict `json:"onConflict,omitempty"`
 	Parent     *string                         `json:"parent,omitempty"`
@@ -8380,8 +9486,8 @@ type UpdateAnnouncementJSONBodyStatus string
 
 // ListAuditEventsParams defines parameters for ListAuditEvents.
 type ListAuditEventsParams struct {
-	Page        *int       `form:"page,omitempty" json:"page,omitempty"`
 	PageSize    *int       `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+	PageToken   *string    `form:"pageToken,omitempty" json:"pageToken,omitempty"`
 	OrgId       *string    `form:"orgId,omitempty" json:"orgId,omitempty"`
 	UserId      *string    `form:"userId,omitempty" json:"userId,omitempty"`
 	Action      *string    `form:"action,omitempty" json:"action,omitempty"`
@@ -8410,8 +9516,8 @@ type GetChangelogParams struct {
 
 // ListSiteInvitationsParams defines parameters for ListSiteInvitations.
 type ListSiteInvitationsParams struct {
-	Page     *int `form:"page,omitempty" json:"page,omitempty"`
-	PageSize *int `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+	PageSize  *int    `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+	PageToken *string `form:"pageToken,omitempty" json:"pageToken,omitempty"`
 }
 
 // CreateSiteInvitationJSONBody defines parameters for CreateSiteInvitation.
@@ -8421,8 +9527,8 @@ type CreateSiteInvitationJSONBody struct {
 
 // ListInviteCodesParams defines parameters for ListInviteCodes.
 type ListInviteCodesParams struct {
-	Page     *int `form:"page,omitempty" json:"page,omitempty"`
-	PageSize *int `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+	PageSize  *int    `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+	PageToken *string `form:"pageToken,omitempty" json:"pageToken,omitempty"`
 }
 
 // GenerateInviteCodesJSONBody defines parameters for GenerateInviteCodes.
@@ -8474,11 +9580,14 @@ type ListOutboundWebhookDeliveriesParams struct {
 // ListOutboundWebhookDeliveriesParamsStatus defines parameters for ListOutboundWebhookDeliveries.
 type ListOutboundWebhookDeliveriesParamsStatus string
 
-// SaveImageDomainProvider200JSONResponseBodySuccess defines parameters for SaveImageDomainProvider.
-type SaveImageDomainProvider200JSONResponseBodySuccess bool
-
 // TestImageDomainProvider200JSONResponseBodySuccess defines parameters for TestImageDomainProvider.
 type TestImageDomainProvider200JSONResponseBodySuccess bool
+
+// ReplaceTorrentSettingsJSONBody defines parameters for ReplaceTorrentSettings.
+type ReplaceTorrentSettingsJSONBody struct {
+	CapacityBytes int64 `json:"capacityBytes"`
+	RetentionDays int   `json:"retentionDays"`
+}
 
 // CreateStorageJSONBody defines parameters for CreateStorage.
 type CreateStorageJSONBody struct {
@@ -8540,6 +9649,12 @@ type UpdateStorageEgressBillingJSONBody struct {
 	CreditsPerUnit int  `json:"creditsPerUnit"`
 	Enabled        bool `json:"enabled"`
 	UnitBytes      int  `json:"unitBytes"`
+}
+
+// ListTorrentsParams defines parameters for ListTorrents.
+type ListTorrentsParams struct {
+	PageSize  *int    `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+	PageToken *string `form:"pageToken,omitempty" json:"pageToken,omitempty"`
 }
 
 // CreateUploadPolicyJSONBody defines parameters for CreateUploadPolicy.
@@ -8622,11 +9737,11 @@ type UpdateUploadPolicyJSONBodySelectorMatchExpressionsOperator string
 
 // ListStorageUsageItemsParams defines parameters for ListStorageUsageItems.
 type ListStorageUsageItemsParams struct {
-	Category ListStorageUsageItemsParamsCategory `form:"category" json:"category"`
-	Page     *int                                `form:"page,omitempty" json:"page,omitempty"`
-	PageSize *int                                `form:"pageSize,omitempty" json:"pageSize,omitempty"`
-	SortBy   *ListStorageUsageItemsParamsSortBy  `form:"sortBy,omitempty" json:"sortBy,omitempty"`
-	SortDir  *ListStorageUsageItemsParamsSortDir `form:"sortDir,omitempty" json:"sortDir,omitempty"`
+	PageSize  *int                                `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+	PageToken *string                             `form:"pageToken,omitempty" json:"pageToken,omitempty"`
+	Category  ListStorageUsageItemsParamsCategory `form:"category" json:"category"`
+	SortBy    *ListStorageUsageItemsParamsSortBy  `form:"sortBy,omitempty" json:"sortBy,omitempty"`
+	SortDir   *ListStorageUsageItemsParamsSortDir `form:"sortDir,omitempty" json:"sortDir,omitempty"`
 }
 
 // ListStorageUsageItemsParamsCategory defines parameters for ListStorageUsageItems.
@@ -8637,9 +9752,6 @@ type ListStorageUsageItemsParamsSortBy string
 
 // ListStorageUsageItemsParamsSortDir defines parameters for ListStorageUsageItems.
 type ListStorageUsageItemsParamsSortDir string
-
-// ListStorageUsageItems200JSONResponseBodyItemsSource defines parameters for ListStorageUsageItems.
-type ListStorageUsageItems200JSONResponseBodyItemsSource string
 
 // CreateLocalStoreGiftCardsJSONBody defines parameters for CreateLocalStoreGiftCards.
 type CreateLocalStoreGiftCardsJSONBody struct {
@@ -8757,10 +9869,16 @@ type HeartbeatSyncDeviceJSONBody struct {
 	Platform   *string `json:"platform,omitempty"`
 }
 
+// ListTeamsParams defines parameters for ListTeams.
+type ListTeamsParams struct {
+	PageSize  *int    `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+	PageToken *string `form:"pageToken,omitempty" json:"pageToken,omitempty"`
+}
+
 // ListTeamActivityParams defines parameters for ListTeamActivity.
 type ListTeamActivityParams struct {
-	Page     *int `form:"page,omitempty" json:"page,omitempty"`
-	PageSize *int `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+	PageSize  *int    `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+	PageToken *string `form:"pageToken,omitempty" json:"pageToken,omitempty"`
 }
 
 // GrantTeamEntitlementJSONBody defines parameters for GrantTeamEntitlement.
@@ -8802,6 +9920,15 @@ type JoinTeamJSONBody struct {
 // JoinTeam200JSONResponseBodyOk defines parameters for JoinTeam.
 type JoinTeam200JSONResponseBodyOk bool
 
+// ListWorkspaceTorrentsParams defines parameters for ListWorkspaceTorrents.
+type ListWorkspaceTorrentsParams struct {
+	PageSize  *int    `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+	PageToken *string `form:"pageToken,omitempty" json:"pageToken,omitempty"`
+
+	// Search Matches the name or the infoHash
+	Search *string `form:"search,omitempty" json:"search,omitempty"`
+}
+
 // ListTrashObjectsParams defines parameters for ListTrashObjects.
 type ListTrashObjectsParams struct {
 	PageSize  *int    `form:"pageSize,omitempty" json:"pageSize,omitempty"`
@@ -8815,6 +9942,13 @@ type RestoreObjectJSONBody struct {
 
 // RestoreObjectJSONBodyOnConflict defines parameters for RestoreObject.
 type RestoreObjectJSONBodyOnConflict string
+
+// ListUsersParams defines parameters for ListUsers.
+type ListUsersParams struct {
+	PageSize  *int    `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+	PageToken *string `form:"pageToken,omitempty" json:"pageToken,omitempty"`
+	Q         *string `form:"q,omitempty" json:"q,omitempty"`
+}
 
 // GrantUserEntitlementJSONBody defines parameters for GrantUserEntitlement.
 type GrantUserEntitlementJSONBody struct {
@@ -8904,6 +10038,9 @@ type UpdateObjectJSONRequestBody UpdateObjectJSONBody
 // CopyObjectJSONRequestBody defines body for CopyObject for application/json ContentType.
 type CopyObjectJSONRequestBody CopyObjectJSONBody
 
+// ReplaceObjectMediaMetadataJSONRequestBody defines body for ReplaceObjectMediaMetadata for application/json ContentType.
+type ReplaceObjectMediaMetadataJSONRequestBody = MediaMetadata
+
 // TransferObjectJSONRequestBody defines body for TransferObject for application/json ContentType.
 type TransferObjectJSONRequestBody TransferObjectJSONBody
 
@@ -8962,7 +10099,7 @@ type SaveEmailConfigJSONRequestBody = UpdateEmailSettings
 type SendTestEmailJSONRequestBody = CreateTestEmail
 
 // UpdateSiteIdentityJSONRequestBody defines body for UpdateSiteIdentity for application/json ContentType.
-type UpdateSiteIdentityJSONRequestBody = SiteIdentitySettings
+type UpdateSiteIdentityJSONRequestBody = UpdateSiteIdentity
 
 // SaveImageDomainProviderJSONRequestBody defines body for SaveImageDomainProvider for application/json ContentType.
 type SaveImageDomainProviderJSONRequestBody = UpdateImageDomainSettings
@@ -8972,6 +10109,9 @@ type UpdateSiteQuotasJSONRequestBody = SiteQuotaSettings
 
 // UpdateSiteRegistrationJSONRequestBody defines body for UpdateSiteRegistration for application/json ContentType.
 type UpdateSiteRegistrationJSONRequestBody = UpdateSiteRegistration
+
+// ReplaceTorrentSettingsJSONRequestBody defines body for ReplaceTorrentSettings for application/json ContentType.
+type ReplaceTorrentSettingsJSONRequestBody ReplaceTorrentSettingsJSONBody
 
 // UpdateSiteWebDavJSONRequestBody defines body for UpdateSiteWebDav for application/json ContentType.
 type UpdateSiteWebDavJSONRequestBody = UpdateSiteWebDav
@@ -9044,6 +10184,9 @@ type CreateTeamInviteLinkJSONRequestBody CreateTeamInviteLinkJSONBody
 
 // JoinTeamJSONRequestBody defines body for JoinTeam for application/json ContentType.
 type JoinTeamJSONRequestBody JoinTeamJSONBody
+
+// CreateWorkspaceTorrentTransferJSONRequestBody defines body for CreateWorkspaceTorrentTransfer for application/json ContentType.
+type CreateWorkspaceTorrentTransferJSONRequestBody = CreateWorkspaceTorrentTransfer
 
 // RestoreObjectJSONRequestBody defines body for RestoreObject for application/json ContentType.
 type RestoreObjectJSONRequestBody RestoreObjectJSONBody
@@ -11554,6 +12697,125 @@ func (t *ImageDomainSettings) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsMovieMediaMetadata returns the union data inside the MediaMetadata as a MovieMediaMetadata
+func (t MediaMetadata) AsMovieMediaMetadata() (MovieMediaMetadata, error) {
+	var body MovieMediaMetadata
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromMovieMediaMetadata overwrites any union data inside the MediaMetadata as the provided MovieMediaMetadata
+func (t *MediaMetadata) FromMovieMediaMetadata(v MovieMediaMetadata) error {
+	v.Kind = "movie"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeMovieMediaMetadata performs a merge with any union data inside the MediaMetadata, using the provided MovieMediaMetadata
+func (t *MediaMetadata) MergeMovieMediaMetadata(v MovieMediaMetadata) error {
+	v.Kind = "movie"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsTvShowMediaMetadata returns the union data inside the MediaMetadata as a TvShowMediaMetadata
+func (t MediaMetadata) AsTvShowMediaMetadata() (TvShowMediaMetadata, error) {
+	var body TvShowMediaMetadata
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromTvShowMediaMetadata overwrites any union data inside the MediaMetadata as the provided TvShowMediaMetadata
+func (t *MediaMetadata) FromTvShowMediaMetadata(v TvShowMediaMetadata) error {
+	v.Kind = "tvshow"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeTvShowMediaMetadata performs a merge with any union data inside the MediaMetadata, using the provided TvShowMediaMetadata
+func (t *MediaMetadata) MergeTvShowMediaMetadata(v TvShowMediaMetadata) error {
+	v.Kind = "tvshow"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEpisodeMediaMetadata returns the union data inside the MediaMetadata as a EpisodeMediaMetadata
+func (t MediaMetadata) AsEpisodeMediaMetadata() (EpisodeMediaMetadata, error) {
+	var body EpisodeMediaMetadata
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEpisodeMediaMetadata overwrites any union data inside the MediaMetadata as the provided EpisodeMediaMetadata
+func (t *MediaMetadata) FromEpisodeMediaMetadata(v EpisodeMediaMetadata) error {
+	v.Kind = "episode"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEpisodeMediaMetadata performs a merge with any union data inside the MediaMetadata, using the provided EpisodeMediaMetadata
+func (t *MediaMetadata) MergeEpisodeMediaMetadata(v EpisodeMediaMetadata) error {
+	v.Kind = "episode"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t MediaMetadata) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"kind"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t MediaMetadata) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "episode":
+		return t.AsEpisodeMediaMetadata()
+	case "movie":
+		return t.AsMovieMediaMetadata()
+	case "tvshow":
+		return t.AsTvShowMediaMetadata()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t MediaMetadata) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *MediaMetadata) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsPublicCaptcha0 returns the union data inside the PublicCaptcha as a PublicCaptcha0
 func (t PublicCaptcha) AsPublicCaptcha0() (PublicCaptcha0, error) {
 	var body PublicCaptcha0
@@ -12274,6 +13536,9 @@ type ClientInterface interface {
 
 	RecordDownloaderHeartbeat(ctx context.Context, body RecordDownloaderHeartbeatJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetDownloaderSocket request
+	GetDownloaderSocket(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListDownloaderTasks request
 	ListDownloaderTasks(ctx context.Context, params *ListDownloaderTasksParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -12289,6 +13554,9 @@ type ClientInterface interface {
 	UpdateDownloaderCreditBillingWithBody(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	UpdateDownloaderCreditBilling(ctx context.Context, id string, body UpdateDownloaderCreditBillingJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetDownloadProgressSocket request
+	GetDownloadProgressSocket(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListDownloadTasks request
 	ListDownloadTasks(ctx context.Context, params *ListDownloadTasksParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -12321,6 +13589,12 @@ type ClientInterface interface {
 	SetDownloadTaskStatusWithBody(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	SetDownloadTaskStatus(ctx context.Context, id string, body SetDownloadTaskStatusJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetDownloadTaskTorrentStream request
+	GetDownloadTaskTorrentStream(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutDownloadTaskTorrentStreamChunkWithBody request with any body
+	PutDownloadTaskTorrentStreamChunkWithBody(ctx context.Context, id string, firstPiece int, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// StreamEvents request
 	StreamEvents(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -12367,6 +13641,21 @@ type ClientInterface interface {
 	// CreateMediaLibraryScan request
 	CreateMediaLibraryScan(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListMovies request
+	ListMovies(ctx context.Context, params *ListMoviesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetMovie request
+	GetMovie(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListShows request
+	ListShows(ctx context.Context, params *ListShowsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetShow request
+	GetShow(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListShowEpisodes request
+	ListShowEpisodes(ctx context.Context, id string, params *ListShowEpisodesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListMusicAppCredentials request
 	ListMusicAppCredentials(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -12404,6 +13693,12 @@ type ClientInterface interface {
 	// RevokeOAuthGrant request
 	RevokeOAuthGrant(ctx context.Context, grantId string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// DeleteOAuthGrantWorkspace request
+	DeleteOAuthGrantWorkspace(ctx context.Context, grantId string, workspaceId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListObjectChanges request
+	ListObjectChanges(ctx context.Context, params *ListObjectChangesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListObjects request
 	ListObjects(ctx context.Context, params *ListObjectsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -12430,6 +13725,17 @@ type ClientInterface interface {
 
 	// GetObjectCreator request
 	GetObjectCreator(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteObjectMediaMetadata request
+	DeleteObjectMediaMetadata(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetObjectMediaMetadata request
+	GetObjectMediaMetadata(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ReplaceObjectMediaMetadataWithBody request with any body
+	ReplaceObjectMediaMetadataWithBody(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	ReplaceObjectMediaMetadata(ctx context.Context, id string, body ReplaceObjectMediaMetadataJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// TransferObjectWithBody request with any body
 	TransferObjectWithBody(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -12684,6 +13990,14 @@ type ClientInterface interface {
 
 	UpdateSiteRegistration(ctx context.Context, body UpdateSiteRegistrationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetTorrentSettings request
+	GetTorrentSettings(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ReplaceTorrentSettingsWithBody request with any body
+	ReplaceTorrentSettingsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	ReplaceTorrentSettings(ctx context.Context, body ReplaceTorrentSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// UpdateSiteWebDavWithBody request with any body
 	UpdateSiteWebDavWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -12725,6 +14039,12 @@ type ClientInterface interface {
 	ImportStorageObjectsWithBody(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	ImportStorageObjects(ctx context.Context, id string, body ImportStorageObjectsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListTorrents request
+	ListTorrents(ctx context.Context, params *ListTorrentsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// EvictTorrent request
+	EvictTorrent(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListUploadPolicies request
 	ListUploadPolicies(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -12860,7 +14180,7 @@ type ClientInterface interface {
 	HeartbeatSyncDevice(ctx context.Context, id string, body HeartbeatSyncDeviceJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListTeams request
-	ListTeams(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+	ListTeams(ctx context.Context, params *ListTeamsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetTeamInviteLink request
 	GetTeamInviteLink(ctx context.Context, token string, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -12906,6 +14226,23 @@ type ClientInterface interface {
 
 	JoinTeam(ctx context.Context, teamId string, body JoinTeamJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListWorkspaceTorrents request
+	ListWorkspaceTorrents(ctx context.Context, params *ListWorkspaceTorrentsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteWorkspaceTorrent request
+	DeleteWorkspaceTorrent(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetWorkspaceTorrent request
+	GetWorkspaceTorrent(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateWorkspaceTorrentFileLink request
+	CreateWorkspaceTorrentFileLink(ctx context.Context, id string, fileId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateWorkspaceTorrentTransferWithBody request with any body
+	CreateWorkspaceTorrentTransferWithBody(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	CreateWorkspaceTorrentTransfer(ctx context.Context, id string, body CreateWorkspaceTorrentTransferJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListTrashObjects request
 	ListTrashObjects(ctx context.Context, params *ListTrashObjectsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -12919,6 +14256,9 @@ type ClientInterface interface {
 	RestoreObjectWithBody(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	RestoreObject(ctx context.Context, id string, body RestoreObjectJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListUsers request
+	ListUsers(ctx context.Context, params *ListUsersParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DeleteMyAvatar request
 	DeleteMyAvatar(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -13249,6 +14589,18 @@ func (c *Client) RecordDownloaderHeartbeat(ctx context.Context, body RecordDownl
 	return c.Client.Do(req)
 }
 
+func (c *Client) GetDownloaderSocket(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetDownloaderSocketRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) ListDownloaderTasks(ctx context.Context, params *ListDownloaderTasksParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListDownloaderTasksRequest(c.Server, params)
 	if err != nil {
@@ -13311,6 +14663,18 @@ func (c *Client) UpdateDownloaderCreditBillingWithBody(ctx context.Context, id s
 
 func (c *Client) UpdateDownloaderCreditBilling(ctx context.Context, id string, body UpdateDownloaderCreditBillingJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateDownloaderCreditBillingRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetDownloadProgressSocket(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetDownloadProgressSocketRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -13455,6 +14819,30 @@ func (c *Client) SetDownloadTaskStatusWithBody(ctx context.Context, id string, c
 
 func (c *Client) SetDownloadTaskStatus(ctx context.Context, id string, body SetDownloadTaskStatusJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSetDownloadTaskStatusRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetDownloadTaskTorrentStream(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetDownloadTaskTorrentStreamRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PutDownloadTaskTorrentStreamChunkWithBody(ctx context.Context, id string, firstPiece int, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutDownloadTaskTorrentStreamChunkRequestWithBody(c.Server, id, firstPiece, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -13657,6 +15045,66 @@ func (c *Client) CreateMediaLibraryScan(ctx context.Context, id string, reqEdito
 	return c.Client.Do(req)
 }
 
+func (c *Client) ListMovies(ctx context.Context, params *ListMoviesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListMoviesRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetMovie(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetMovieRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListShows(ctx context.Context, params *ListShowsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListShowsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetShow(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetShowRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListShowEpisodes(ctx context.Context, id string, params *ListShowEpisodesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListShowEpisodesRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) ListMusicAppCredentials(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListMusicAppCredentialsRequest(c.Server)
 	if err != nil {
@@ -13813,6 +15261,30 @@ func (c *Client) RevokeOAuthGrant(ctx context.Context, grantId string, reqEditor
 	return c.Client.Do(req)
 }
 
+func (c *Client) DeleteOAuthGrantWorkspace(ctx context.Context, grantId string, workspaceId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteOAuthGrantWorkspaceRequest(c.Server, grantId, workspaceId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListObjectChanges(ctx context.Context, params *ListObjectChangesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListObjectChangesRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) ListObjects(ctx context.Context, params *ListObjectsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListObjectsRequest(c.Server, params)
 	if err != nil {
@@ -13923,6 +15395,54 @@ func (c *Client) CopyObject(ctx context.Context, id string, body CopyObjectJSONR
 
 func (c *Client) GetObjectCreator(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetObjectCreatorRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DeleteObjectMediaMetadata(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteObjectMediaMetadataRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetObjectMediaMetadata(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetObjectMediaMetadataRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ReplaceObjectMediaMetadataWithBody(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReplaceObjectMediaMetadataRequestWithBody(c.Server, id, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ReplaceObjectMediaMetadata(ctx context.Context, id string, body ReplaceObjectMediaMetadataJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReplaceObjectMediaMetadataRequest(c.Server, id, body)
 	if err != nil {
 		return nil, err
 	}
@@ -15037,6 +16557,42 @@ func (c *Client) UpdateSiteRegistration(ctx context.Context, body UpdateSiteRegi
 	return c.Client.Do(req)
 }
 
+func (c *Client) GetTorrentSettings(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetTorrentSettingsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ReplaceTorrentSettingsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReplaceTorrentSettingsRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ReplaceTorrentSettings(ctx context.Context, body ReplaceTorrentSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReplaceTorrentSettingsRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) UpdateSiteWebDavWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateSiteWebDavRequestWithBody(c.Server, contentType, body)
 	if err != nil {
@@ -15219,6 +16775,30 @@ func (c *Client) ImportStorageObjectsWithBody(ctx context.Context, id string, co
 
 func (c *Client) ImportStorageObjects(ctx context.Context, id string, body ImportStorageObjectsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewImportStorageObjectsRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListTorrents(ctx context.Context, params *ListTorrentsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListTorrentsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) EvictTorrent(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewEvictTorrentRequest(c.Server, id)
 	if err != nil {
 		return nil, err
 	}
@@ -15817,8 +17397,8 @@ func (c *Client) HeartbeatSyncDevice(ctx context.Context, id string, body Heartb
 	return c.Client.Do(req)
 }
 
-func (c *Client) ListTeams(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewListTeamsRequest(c.Server)
+func (c *Client) ListTeams(ctx context.Context, params *ListTeamsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListTeamsRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -16021,6 +17601,78 @@ func (c *Client) JoinTeam(ctx context.Context, teamId string, body JoinTeamJSONR
 	return c.Client.Do(req)
 }
 
+func (c *Client) ListWorkspaceTorrents(ctx context.Context, params *ListWorkspaceTorrentsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListWorkspaceTorrentsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DeleteWorkspaceTorrent(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteWorkspaceTorrentRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetWorkspaceTorrent(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetWorkspaceTorrentRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CreateWorkspaceTorrentFileLink(ctx context.Context, id string, fileId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateWorkspaceTorrentFileLinkRequest(c.Server, id, fileId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CreateWorkspaceTorrentTransferWithBody(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateWorkspaceTorrentTransferRequestWithBody(c.Server, id, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CreateWorkspaceTorrentTransfer(ctx context.Context, id string, body CreateWorkspaceTorrentTransferJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateWorkspaceTorrentTransferRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) ListTrashObjects(ctx context.Context, params *ListTrashObjectsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListTrashObjectsRequest(c.Server, params)
 	if err != nil {
@@ -16071,6 +17723,18 @@ func (c *Client) RestoreObjectWithBody(ctx context.Context, id string, contentTy
 
 func (c *Client) RestoreObject(ctx context.Context, id string, body RestoreObjectJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewRestoreObjectRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListUsers(ctx context.Context, params *ListUsersParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListUsersRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -16908,6 +18572,33 @@ func NewRecordDownloaderHeartbeatRequestWithBody(server string, contentType stri
 	return req, nil
 }
 
+// NewGetDownloaderSocketRequest generates requests for GetDownloaderSocket
+func NewGetDownloaderSocketRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/downloads/downloaders/me/socket")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListDownloaderTasksRequest generates requests for ListDownloaderTasks
 func NewListDownloaderTasksRequest(server string, params *ListDownloaderTasksParams) (*http.Request, error) {
 	var err error
@@ -17134,6 +18825,33 @@ func NewUpdateDownloaderCreditBillingRequestWithBody(server string, id string, c
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetDownloadProgressSocketRequest generates requests for GetDownloadProgressSocket
+func NewGetDownloadProgressSocketRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/downloads/progress-socket")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -17504,6 +19222,83 @@ func NewSetDownloadTaskStatusRequestWithBody(server string, id string, contentTy
 	}
 
 	operationPath := fmt.Sprintf("/api/downloads/tasks/%s/status", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetDownloadTaskTorrentStreamRequest generates requests for GetDownloadTaskTorrentStream
+func NewGetDownloadTaskTorrentStreamRequest(server string, id string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/downloads/tasks/%s/torrent-stream", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPutDownloadTaskTorrentStreamChunkRequestWithBody generates requests for PutDownloadTaskTorrentStreamChunk with any type of body
+func NewPutDownloadTaskTorrentStreamChunkRequestWithBody(server string, id string, firstPiece int, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "firstPiece", firstPiece, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/downloads/tasks/%s/torrent-stream/chunks/%s", pathParam0, pathParam1)
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -18038,6 +19833,303 @@ func NewCreateMediaLibraryScanRequest(server string, id string) (*http.Request, 
 	return req, nil
 }
 
+// NewListMoviesRequest generates requests for ListMovies
+func NewListMoviesRequest(server string, params *ListMoviesParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/media/movies")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.PageSize != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageSize", *params.PageSize, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.PageToken != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageToken", *params.PageToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Search != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "search", *params.Search, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetMovieRequest generates requests for GetMovie
+func NewGetMovieRequest(server string, id string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/media/movies/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListShowsRequest generates requests for ListShows
+func NewListShowsRequest(server string, params *ListShowsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/media/shows")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.PageSize != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageSize", *params.PageSize, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.PageToken != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageToken", *params.PageToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Search != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "search", *params.Search, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetShowRequest generates requests for GetShow
+func NewGetShowRequest(server string, id string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/media/shows/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListShowEpisodesRequest generates requests for ListShowEpisodes
+func NewListShowEpisodesRequest(server string, id string, params *ListShowEpisodesParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/media/shows/%s/episodes", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.PageSize != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageSize", *params.PageSize, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.PageToken != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageToken", *params.PageToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListMusicAppCredentialsRequest generates requests for ListMusicAppCredentials
 func NewListMusicAppCredentialsRequest(server string) (*http.Request, error) {
 	var err error
@@ -18456,6 +20548,113 @@ func NewRevokeOAuthGrantRequest(server string, grantId string) (*http.Request, e
 	return req, nil
 }
 
+// NewDeleteOAuthGrantWorkspaceRequest generates requests for DeleteOAuthGrantWorkspace
+func NewDeleteOAuthGrantWorkspaceRequest(server string, grantId string, workspaceId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "grantId", grantId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "workspaceId", workspaceId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/oauth-grants/%s/workspaces/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListObjectChangesRequest generates requests for ListObjectChanges
+func NewListObjectChangesRequest(server string, params *ListObjectChangesParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/object-changes")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.PageSize != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageSize", *params.PageSize, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.PageToken != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageToken", *params.PageToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListObjectsRequest generates requests for ListObjects
 func NewListObjectsRequest(server string, params *ListObjectsParams) (*http.Request, error) {
 	var err error
@@ -18523,6 +20722,18 @@ func NewListObjectsRequest(server string, params *ListObjectsParams) (*http.Requ
 		if params.Path != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "path", *params.Path, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Name != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "name", *params.Name, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -18814,6 +21025,121 @@ func NewGetObjectCreatorRequest(server string, id string) (*http.Request, error)
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewDeleteObjectMediaMetadataRequest generates requests for DeleteObjectMediaMetadata
+func NewDeleteObjectMediaMetadataRequest(server string, id string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/objects/%s/metadata/media", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetObjectMediaMetadataRequest generates requests for GetObjectMediaMetadata
+func NewGetObjectMediaMetadataRequest(server string, id string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/objects/%s/metadata/media", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewReplaceObjectMediaMetadataRequest calls the generic ReplaceObjectMediaMetadata builder with application/json body
+func NewReplaceObjectMediaMetadataRequest(server string, id string, body ReplaceObjectMediaMetadataJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewReplaceObjectMediaMetadataRequestWithBody(server, id, "application/json", bodyReader)
+}
+
+// NewReplaceObjectMediaMetadataRequestWithBody generates requests for ReplaceObjectMediaMetadata with any type of body
+func NewReplaceObjectMediaMetadataRequestWithBody(server string, id string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/objects/%s/metadata/media", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -20334,9 +22660,9 @@ func NewListAuditEventsRequest(server string, params *ListAuditEventsParams) (*h
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
 		var rawQueryFragments []string
 
-		if params.Page != nil {
+		if params.PageSize != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageSize", *params.PageSize, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -20346,9 +22672,9 @@ func NewListAuditEventsRequest(server string, params *ListAuditEventsParams) (*h
 
 		}
 
-		if params.PageSize != nil {
+		if params.PageToken != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageSize", *params.PageSize, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageToken", *params.PageToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -20661,9 +22987,9 @@ func NewListSiteInvitationsRequest(server string, params *ListSiteInvitationsPar
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
 		var rawQueryFragments []string
 
-		if params.Page != nil {
+		if params.PageSize != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageSize", *params.PageSize, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -20673,9 +22999,9 @@ func NewListSiteInvitationsRequest(server string, params *ListSiteInvitationsPar
 
 		}
 
-		if params.PageSize != nil {
+		if params.PageToken != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageSize", *params.PageSize, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageToken", *params.PageToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -20869,9 +23195,9 @@ func NewListInviteCodesRequest(server string, params *ListInviteCodesParams) (*h
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
 		var rawQueryFragments []string
 
-		if params.Page != nil {
+		if params.PageSize != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageSize", *params.PageSize, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -20881,9 +23207,9 @@ func NewListInviteCodesRequest(server string, params *ListInviteCodesParams) (*h
 
 		}
 
-		if params.PageSize != nil {
+		if params.PageToken != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageSize", *params.PageSize, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageToken", *params.PageToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -22013,6 +24339,73 @@ func NewUpdateSiteRegistrationRequestWithBody(server string, contentType string,
 	return req, nil
 }
 
+// NewGetTorrentSettingsRequest generates requests for GetTorrentSettings
+func NewGetTorrentSettingsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/site/settings/torrents")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewReplaceTorrentSettingsRequest calls the generic ReplaceTorrentSettings builder with application/json body
+func NewReplaceTorrentSettingsRequest(server string, body ReplaceTorrentSettingsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewReplaceTorrentSettingsRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewReplaceTorrentSettingsRequestWithBody generates requests for ReplaceTorrentSettings with any type of body
+func NewReplaceTorrentSettingsRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/site/settings/torrents")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewUpdateSiteWebDavRequest calls the generic UpdateSiteWebDav builder with application/json body
 func NewUpdateSiteWebDavRequest(server string, body UpdateSiteWebDavJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -22403,6 +24796,106 @@ func NewImportStorageObjectsRequestWithBody(server string, id string, contentTyp
 	return req, nil
 }
 
+// NewListTorrentsRequest generates requests for ListTorrents
+func NewListTorrentsRequest(server string, params *ListTorrentsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/site/torrents")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.PageSize != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageSize", *params.PageSize, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.PageToken != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageToken", *params.PageToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewEvictTorrentRequest generates requests for EvictTorrent
+func NewEvictTorrentRequest(server string, id string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/site/torrents/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListUploadPoliciesRequest generates requests for ListUploadPolicies
 func NewListUploadPoliciesRequest(server string) (*http.Request, error) {
 	var err error
@@ -22687,26 +25180,6 @@ func NewListStorageUsageItemsRequest(server string, params *ListStorageUsageItem
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
 		var rawQueryFragments []string
 
-		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "category", params.Category, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
-			return nil, err
-		} else {
-			for _, qp := range strings.Split(queryFrag, "&") {
-				rawQueryFragments = append(rawQueryFragments, qp)
-			}
-		}
-
-		if params.Page != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
-				return nil, err
-			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
-			}
-
-		}
-
 		if params.PageSize != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageSize", *params.PageSize, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
@@ -22717,6 +25190,26 @@ func NewListStorageUsageItemsRequest(server string, params *ListStorageUsageItem
 				}
 			}
 
+		}
+
+		if params.PageToken != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageToken", *params.PageToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "category", params.Category, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
 		}
 
 		if params.SortBy != nil {
@@ -23787,7 +26280,7 @@ func NewHeartbeatSyncDeviceRequestWithBody(server string, id string, contentType
 }
 
 // NewListTeamsRequest generates requests for ListTeams
-func NewListTeamsRequest(server string) (*http.Request, error) {
+func NewListTeamsRequest(server string, params *ListTeamsParams) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -23803,6 +26296,45 @@ func NewListTeamsRequest(server string) (*http.Request, error) {
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.PageSize != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageSize", *params.PageSize, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.PageToken != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageToken", *params.PageToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -23916,9 +26448,9 @@ func NewListTeamActivityRequest(server string, teamId string, params *ListTeamAc
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
 		var rawQueryFragments []string
 
-		if params.Page != nil {
+		if params.PageSize != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageSize", *params.PageSize, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -23928,9 +26460,9 @@ func NewListTeamActivityRequest(server string, teamId string, params *ListTeamAc
 
 		}
 
-		if params.PageSize != nil {
+		if params.PageToken != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageSize", *params.PageSize, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageToken", *params.PageToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -24326,6 +26858,240 @@ func NewJoinTeamRequestWithBody(server string, teamId string, contentType string
 	return req, nil
 }
 
+// NewListWorkspaceTorrentsRequest generates requests for ListWorkspaceTorrents
+func NewListWorkspaceTorrentsRequest(server string, params *ListWorkspaceTorrentsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/torrents")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.PageSize != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageSize", *params.PageSize, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.PageToken != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageToken", *params.PageToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Search != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "search", *params.Search, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDeleteWorkspaceTorrentRequest generates requests for DeleteWorkspaceTorrent
+func NewDeleteWorkspaceTorrentRequest(server string, id string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/torrents/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetWorkspaceTorrentRequest generates requests for GetWorkspaceTorrent
+func NewGetWorkspaceTorrentRequest(server string, id string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/torrents/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateWorkspaceTorrentFileLinkRequest generates requests for CreateWorkspaceTorrentFileLink
+func NewCreateWorkspaceTorrentFileLinkRequest(server string, id string, fileId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "fileId", fileId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/torrents/%s/files/%s/links", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateWorkspaceTorrentTransferRequest calls the generic CreateWorkspaceTorrentTransfer builder with application/json body
+func NewCreateWorkspaceTorrentTransferRequest(server string, id string, body CreateWorkspaceTorrentTransferJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateWorkspaceTorrentTransferRequestWithBody(server, id, "application/json", bodyReader)
+}
+
+// NewCreateWorkspaceTorrentTransferRequestWithBody generates requests for CreateWorkspaceTorrentTransfer with any type of body
+func NewCreateWorkspaceTorrentTransferRequestWithBody(server string, id string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/torrents/%s/transfers", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewListTrashObjectsRequest generates requests for ListTrashObjects
 func NewListTrashObjectsRequest(server string, params *ListTrashObjectsParams) (*http.Request, error) {
 	var err error
@@ -24503,6 +27269,84 @@ func NewRestoreObjectRequestWithBody(server string, id string, contentType strin
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewListUsersRequest generates requests for ListUsers
+func NewListUsersRequest(server string, params *ListUsersParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/users")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.PageSize != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageSize", *params.PageSize, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.PageToken != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageToken", *params.PageToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Q != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "q", *params.Q, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -24915,6 +27759,9 @@ type ClientWithResponsesInterface interface {
 
 	RecordDownloaderHeartbeatWithResponse(ctx context.Context, body RecordDownloaderHeartbeatJSONRequestBody, reqEditors ...RequestEditorFn) (*RecordDownloaderHeartbeatResponse, error)
 
+	// GetDownloaderSocketWithResponse request
+	GetDownloaderSocketWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetDownloaderSocketResponse, error)
+
 	// ListDownloaderTasksWithResponse request
 	ListDownloaderTasksWithResponse(ctx context.Context, params *ListDownloaderTasksParams, reqEditors ...RequestEditorFn) (*ListDownloaderTasksResponse, error)
 
@@ -24930,6 +27777,9 @@ type ClientWithResponsesInterface interface {
 	UpdateDownloaderCreditBillingWithBodyWithResponse(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateDownloaderCreditBillingResponse, error)
 
 	UpdateDownloaderCreditBillingWithResponse(ctx context.Context, id string, body UpdateDownloaderCreditBillingJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateDownloaderCreditBillingResponse, error)
+
+	// GetDownloadProgressSocketWithResponse request
+	GetDownloadProgressSocketWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetDownloadProgressSocketResponse, error)
 
 	// ListDownloadTasksWithResponse request
 	ListDownloadTasksWithResponse(ctx context.Context, params *ListDownloadTasksParams, reqEditors ...RequestEditorFn) (*ListDownloadTasksResponse, error)
@@ -24962,6 +27812,12 @@ type ClientWithResponsesInterface interface {
 	SetDownloadTaskStatusWithBodyWithResponse(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetDownloadTaskStatusResponse, error)
 
 	SetDownloadTaskStatusWithResponse(ctx context.Context, id string, body SetDownloadTaskStatusJSONRequestBody, reqEditors ...RequestEditorFn) (*SetDownloadTaskStatusResponse, error)
+
+	// GetDownloadTaskTorrentStreamWithResponse request
+	GetDownloadTaskTorrentStreamWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*GetDownloadTaskTorrentStreamResponse, error)
+
+	// PutDownloadTaskTorrentStreamChunkWithBodyWithResponse request with any body
+	PutDownloadTaskTorrentStreamChunkWithBodyWithResponse(ctx context.Context, id string, firstPiece int, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutDownloadTaskTorrentStreamChunkResponse, error)
 
 	// StreamEventsWithResponse request
 	StreamEventsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*StreamEventsResponse, error)
@@ -25008,6 +27864,21 @@ type ClientWithResponsesInterface interface {
 	// CreateMediaLibraryScanWithResponse request
 	CreateMediaLibraryScanWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*CreateMediaLibraryScanResponse, error)
 
+	// ListMoviesWithResponse request
+	ListMoviesWithResponse(ctx context.Context, params *ListMoviesParams, reqEditors ...RequestEditorFn) (*ListMoviesResponse, error)
+
+	// GetMovieWithResponse request
+	GetMovieWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*GetMovieResponse, error)
+
+	// ListShowsWithResponse request
+	ListShowsWithResponse(ctx context.Context, params *ListShowsParams, reqEditors ...RequestEditorFn) (*ListShowsResponse, error)
+
+	// GetShowWithResponse request
+	GetShowWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*GetShowResponse, error)
+
+	// ListShowEpisodesWithResponse request
+	ListShowEpisodesWithResponse(ctx context.Context, id string, params *ListShowEpisodesParams, reqEditors ...RequestEditorFn) (*ListShowEpisodesResponse, error)
+
 	// ListMusicAppCredentialsWithResponse request
 	ListMusicAppCredentialsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListMusicAppCredentialsResponse, error)
 
@@ -25045,6 +27916,12 @@ type ClientWithResponsesInterface interface {
 	// RevokeOAuthGrantWithResponse request
 	RevokeOAuthGrantWithResponse(ctx context.Context, grantId string, reqEditors ...RequestEditorFn) (*RevokeOAuthGrantResponse, error)
 
+	// DeleteOAuthGrantWorkspaceWithResponse request
+	DeleteOAuthGrantWorkspaceWithResponse(ctx context.Context, grantId string, workspaceId string, reqEditors ...RequestEditorFn) (*DeleteOAuthGrantWorkspaceResponse, error)
+
+	// ListObjectChangesWithResponse request
+	ListObjectChangesWithResponse(ctx context.Context, params *ListObjectChangesParams, reqEditors ...RequestEditorFn) (*ListObjectChangesResponse, error)
+
 	// ListObjectsWithResponse request
 	ListObjectsWithResponse(ctx context.Context, params *ListObjectsParams, reqEditors ...RequestEditorFn) (*ListObjectsResponse, error)
 
@@ -25071,6 +27948,17 @@ type ClientWithResponsesInterface interface {
 
 	// GetObjectCreatorWithResponse request
 	GetObjectCreatorWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*GetObjectCreatorResponse, error)
+
+	// DeleteObjectMediaMetadataWithResponse request
+	DeleteObjectMediaMetadataWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*DeleteObjectMediaMetadataResponse, error)
+
+	// GetObjectMediaMetadataWithResponse request
+	GetObjectMediaMetadataWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*GetObjectMediaMetadataResponse, error)
+
+	// ReplaceObjectMediaMetadataWithBodyWithResponse request with any body
+	ReplaceObjectMediaMetadataWithBodyWithResponse(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReplaceObjectMediaMetadataResponse, error)
+
+	ReplaceObjectMediaMetadataWithResponse(ctx context.Context, id string, body ReplaceObjectMediaMetadataJSONRequestBody, reqEditors ...RequestEditorFn) (*ReplaceObjectMediaMetadataResponse, error)
 
 	// TransferObjectWithBodyWithResponse request with any body
 	TransferObjectWithBodyWithResponse(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*TransferObjectResponse, error)
@@ -25325,6 +28213,14 @@ type ClientWithResponsesInterface interface {
 
 	UpdateSiteRegistrationWithResponse(ctx context.Context, body UpdateSiteRegistrationJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateSiteRegistrationResponse, error)
 
+	// GetTorrentSettingsWithResponse request
+	GetTorrentSettingsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetTorrentSettingsResponse, error)
+
+	// ReplaceTorrentSettingsWithBodyWithResponse request with any body
+	ReplaceTorrentSettingsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReplaceTorrentSettingsResponse, error)
+
+	ReplaceTorrentSettingsWithResponse(ctx context.Context, body ReplaceTorrentSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*ReplaceTorrentSettingsResponse, error)
+
 	// UpdateSiteWebDavWithBodyWithResponse request with any body
 	UpdateSiteWebDavWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateSiteWebDavResponse, error)
 
@@ -25366,6 +28262,12 @@ type ClientWithResponsesInterface interface {
 	ImportStorageObjectsWithBodyWithResponse(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ImportStorageObjectsResponse, error)
 
 	ImportStorageObjectsWithResponse(ctx context.Context, id string, body ImportStorageObjectsJSONRequestBody, reqEditors ...RequestEditorFn) (*ImportStorageObjectsResponse, error)
+
+	// ListTorrentsWithResponse request
+	ListTorrentsWithResponse(ctx context.Context, params *ListTorrentsParams, reqEditors ...RequestEditorFn) (*ListTorrentsResponse, error)
+
+	// EvictTorrentWithResponse request
+	EvictTorrentWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*EvictTorrentResponse, error)
 
 	// ListUploadPoliciesWithResponse request
 	ListUploadPoliciesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListUploadPoliciesResponse, error)
@@ -25501,7 +28403,7 @@ type ClientWithResponsesInterface interface {
 	HeartbeatSyncDeviceWithResponse(ctx context.Context, id string, body HeartbeatSyncDeviceJSONRequestBody, reqEditors ...RequestEditorFn) (*HeartbeatSyncDeviceResponse, error)
 
 	// ListTeamsWithResponse request
-	ListTeamsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListTeamsResponse, error)
+	ListTeamsWithResponse(ctx context.Context, params *ListTeamsParams, reqEditors ...RequestEditorFn) (*ListTeamsResponse, error)
 
 	// GetTeamInviteLinkWithResponse request
 	GetTeamInviteLinkWithResponse(ctx context.Context, token string, reqEditors ...RequestEditorFn) (*GetTeamInviteLinkResponse, error)
@@ -25547,6 +28449,23 @@ type ClientWithResponsesInterface interface {
 
 	JoinTeamWithResponse(ctx context.Context, teamId string, body JoinTeamJSONRequestBody, reqEditors ...RequestEditorFn) (*JoinTeamResponse, error)
 
+	// ListWorkspaceTorrentsWithResponse request
+	ListWorkspaceTorrentsWithResponse(ctx context.Context, params *ListWorkspaceTorrentsParams, reqEditors ...RequestEditorFn) (*ListWorkspaceTorrentsResponse, error)
+
+	// DeleteWorkspaceTorrentWithResponse request
+	DeleteWorkspaceTorrentWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*DeleteWorkspaceTorrentResponse, error)
+
+	// GetWorkspaceTorrentWithResponse request
+	GetWorkspaceTorrentWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*GetWorkspaceTorrentResponse, error)
+
+	// CreateWorkspaceTorrentFileLinkWithResponse request
+	CreateWorkspaceTorrentFileLinkWithResponse(ctx context.Context, id string, fileId string, reqEditors ...RequestEditorFn) (*CreateWorkspaceTorrentFileLinkResponse, error)
+
+	// CreateWorkspaceTorrentTransferWithBodyWithResponse request with any body
+	CreateWorkspaceTorrentTransferWithBodyWithResponse(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateWorkspaceTorrentTransferResponse, error)
+
+	CreateWorkspaceTorrentTransferWithResponse(ctx context.Context, id string, body CreateWorkspaceTorrentTransferJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateWorkspaceTorrentTransferResponse, error)
+
 	// ListTrashObjectsWithResponse request
 	ListTrashObjectsWithResponse(ctx context.Context, params *ListTrashObjectsParams, reqEditors ...RequestEditorFn) (*ListTrashObjectsResponse, error)
 
@@ -25560,6 +28479,9 @@ type ClientWithResponsesInterface interface {
 	RestoreObjectWithBodyWithResponse(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RestoreObjectResponse, error)
 
 	RestoreObjectWithResponse(ctx context.Context, id string, body RestoreObjectJSONRequestBody, reqEditors ...RequestEditorFn) (*RestoreObjectResponse, error)
+
+	// ListUsersWithResponse request
+	ListUsersWithResponse(ctx context.Context, params *ListUsersParams, reqEditors ...RequestEditorFn) (*ListUsersResponse, error)
 
 	// DeleteMyAvatarWithResponse request
 	DeleteMyAvatarWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*DeleteMyAvatarResponse, error)
@@ -26183,6 +29105,38 @@ func (r RecordDownloaderHeartbeatResponse) ContentType() string {
 	return ""
 }
 
+type GetDownloaderSocketResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON401      *Error
+	JSON426      *Error
+	JSON501      *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r GetDownloaderSocketResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetDownloaderSocketResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetDownloaderSocketResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListDownloaderTasksResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -26303,6 +29257,38 @@ func (r UpdateDownloaderCreditBillingResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r UpdateDownloaderCreditBillingResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetDownloadProgressSocketResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON401      *Error
+	JSON426      *Error
+	JSON501      *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r GetDownloadProgressSocketResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetDownloadProgressSocketResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetDownloadProgressSocketResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -26572,6 +29558,75 @@ func (r SetDownloadTaskStatusResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r SetDownloadTaskStatusResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetDownloadTaskTorrentStreamResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *TorrentStreamState
+	JSON401      *Error
+	JSON403      *Error
+	JSON404      *Error
+	JSON409      *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r GetDownloadTaskTorrentStreamResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetDownloadTaskTorrentStreamResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetDownloadTaskTorrentStreamResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PutDownloadTaskTorrentStreamChunkResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *TorrentStreamChunk
+	JSON400      *Error
+	JSON401      *Error
+	JSON403      *Error
+	JSON404      *Error
+	JSON409      *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r PutDownloadTaskTorrentStreamChunkResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PutDownloadTaskTorrentStreamChunkResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PutDownloadTaskTorrentStreamChunkResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -26998,6 +30053,164 @@ func (r CreateMediaLibraryScanResponse) ContentType() string {
 	return ""
 }
 
+type ListMoviesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *MoviePage
+	JSON400      *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r ListMoviesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListMoviesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListMoviesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetMovieResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *Movie
+	JSON400      *Error
+	JSON404      *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r GetMovieResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetMovieResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetMovieResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListShowsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *ShowPage
+	JSON400      *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r ListShowsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListShowsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListShowsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetShowResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *Show
+	JSON400      *Error
+	JSON404      *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r GetShowResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetShowResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetShowResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListShowEpisodesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *EpisodePage
+	JSON400      *Error
+	JSON404      *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r ListShowEpisodesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListShowEpisodesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListShowEpisodesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListMusicAppCredentialsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -27224,10 +30437,11 @@ type GetOAuthConsentContextResponse struct {
 			AccessTokenSeconds  *int `json:"accessTokenSeconds,omitempty"`
 			RefreshTokenSeconds *int `json:"refreshTokenSeconds,omitempty"`
 		} `json:"grantLifetime"`
-		RedirectUri           string                                            `json:"redirectUri"`
-		RequestedWorkspaceIds []string                                          `json:"requestedWorkspaceIds"`
-		Scopes                []GetOAuthConsentContext200JSONResponseBodyScopes `json:"scopes"`
-		StandardScopes        []string                                          `json:"standardScopes"`
+		RedirectUri           string                                                      `json:"redirectUri"`
+		RequestedWorkspaceIds []string                                                    `json:"requestedWorkspaceIds"`
+		Scopes                []GetOAuthConsentContext200JSONResponseBodyScopes           `json:"scopes"`
+		StandardScopes        []string                                                    `json:"standardScopes"`
+		WorkspaceSelection    GetOAuthConsentContext200JSONResponseBodyWorkspaceSelection `json:"workspaceSelection"`
 		Workspaces            []struct {
 			Id   string  `json:"id"`
 			Name *string `json:"name"`
@@ -27300,15 +30514,16 @@ type ListOAuthGrantsResponse struct {
 	HTTPResponse *http.Response
 	JSON200      *struct {
 		Items []struct {
-			ClientId   string                                          `json:"clientId"`
-			ClientName string                                          `json:"clientName"`
-			CreatedAt  string                                          `json:"createdAt"`
-			Id         string                                          `json:"id"`
-			LastUsedAt *string                                         `json:"lastUsedAt"`
-			Scopes     []ListOAuthGrants200JSONResponseBodyItemsScopes `json:"scopes"`
-			Status     ListOAuthGrants200JSONResponseBodyItemsStatus   `json:"status"`
-			UserId     string                                          `json:"userId"`
-			Workspaces []struct {
+			CanRevokeWorkspaces *bool                                           `json:"canRevokeWorkspaces,omitempty"`
+			ClientId            string                                          `json:"clientId"`
+			ClientName          string                                          `json:"clientName"`
+			CreatedAt           string                                          `json:"createdAt"`
+			Id                  string                                          `json:"id"`
+			LastUsedAt          *string                                         `json:"lastUsedAt"`
+			Scopes              []ListOAuthGrants200JSONResponseBodyItemsScopes `json:"scopes"`
+			Status              ListOAuthGrants200JSONResponseBodyItemsStatus   `json:"status"`
+			UserId              string                                          `json:"userId"`
+			Workspaces          []struct {
 				Id   string  `json:"id"`
 				Name *string `json:"name"`
 			} `json:"workspaces"`
@@ -27364,6 +30579,78 @@ func (r RevokeOAuthGrantResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r RevokeOAuthGrantResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteOAuthGrantWorkspaceResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON404      *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteOAuthGrantWorkspaceResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteOAuthGrantWorkspaceResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteOAuthGrantWorkspaceResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListObjectChangesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Items []ObjectChange `json:"items"`
+
+		// NextCheckpoint Save for the next poll, or take before the initial full walk.
+		NextCheckpoint *string `json:"nextCheckpoint"`
+
+		// NextPageToken Continue this bounded replay window with pageToken.
+		NextPageToken *string `json:"nextPageToken"`
+	}
+	JSON400 *Error
+	JSON401 *Error
+	JSON403 *Error
+	JSON410 *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r ListObjectChangesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListObjectChangesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListObjectChangesResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -27507,6 +30794,7 @@ type DeleteObjectResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON400      *Error
+	JSON403      *Error
 	JSON404      *Error
 }
 
@@ -27593,6 +30881,7 @@ type UpdateObjectResponse struct {
 	JSON200      *Matter
 	JSON400      *Error
 	JSON404      *Error
+	JSON409      *Error
 }
 
 // Status returns HTTPResponse.Status
@@ -27625,6 +30914,7 @@ type CopyObjectResponse struct {
 	JSON201      *Matter
 	JSON400      *Error
 	JSON404      *Error
+	JSON409      *Error
 }
 
 // Status returns HTTPResponse.Status
@@ -27683,6 +30973,103 @@ func (r GetObjectCreatorResponse) ContentType() string {
 	return ""
 }
 
+type DeleteObjectMediaMetadataResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON403      *Error
+	JSON404      *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteObjectMediaMetadataResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteObjectMediaMetadataResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteObjectMediaMetadataResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetObjectMediaMetadataResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *MediaMetadata
+	JSON403      *Error
+	JSON404      *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r GetObjectMediaMetadataResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetObjectMediaMetadataResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetObjectMediaMetadataResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ReplaceObjectMediaMetadataResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *MediaMetadata
+	JSON403      *Error
+	JSON404      *Error
+	JSON409      *Error
+	JSON422      *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r ReplaceObjectMediaMetadataResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ReplaceObjectMediaMetadataResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ReplaceObjectMediaMetadataResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type TransferObjectResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -27690,6 +31077,7 @@ type TransferObjectResponse struct {
 	JSON400      *Error
 	JSON403      *Error
 	JSON404      *Error
+	JSON409      *Error
 	JSON422      *Error
 }
 
@@ -28031,6 +31419,7 @@ type SaveShareResponse struct {
 	JSON401      *Error
 	JSON403      *Error
 	JSON404      *Error
+	JSON409      *Error
 	JSON410      *Error
 	JSON422      *Error
 }
@@ -28745,6 +32134,7 @@ type ListSiteInvitationsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *SiteInvitationList
+	JSON400      *Error
 }
 
 // Status returns HTTPResponse.Status
@@ -28775,8 +32165,10 @@ type CreateSiteInvitationResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON201      *SiteInvitation
+	JSON400      *Error
 	JSON401      *Error
 	JSON409      *Error
+	JSON502      *Error
 }
 
 // Status returns HTTPResponse.Status
@@ -28841,6 +32233,7 @@ type ResendSiteInvitationResponse struct {
 	JSON200      *SiteInvitation
 	JSON400      *Error
 	JSON404      *Error
+	JSON502      *Error
 }
 
 // Status returns HTTPResponse.Status
@@ -28902,6 +32295,7 @@ type ListInviteCodesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *InviteCodeList
+	JSON400      *Error
 }
 
 // Status returns HTTPResponse.Status
@@ -29741,10 +33135,8 @@ func (r GetImageDomainProviderResponse) ContentType() string {
 type SaveImageDomainProviderResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
-	JSON200      *struct {
-		Success SaveImageDomainProvider200JSONResponseBodySuccess `json:"success"`
-	}
-	JSON400 *Error
+	JSON200      *ImageDomainProviderSaveResult
+	JSON400      *Error
 }
 
 // Status returns HTTPResponse.Status
@@ -29859,6 +33251,67 @@ func (r UpdateSiteRegistrationResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r UpdateSiteRegistrationResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetTorrentSettingsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *TorrentSettings
+}
+
+// Status returns HTTPResponse.Status
+func (r GetTorrentSettingsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetTorrentSettingsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetTorrentSettingsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ReplaceTorrentSettingsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *TorrentSettings
+	JSON400      *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r ReplaceTorrentSettingsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ReplaceTorrentSettingsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ReplaceTorrentSettingsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -30177,6 +33630,68 @@ func (r ImportStorageObjectsResponse) ContentType() string {
 	return ""
 }
 
+type ListTorrentsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *AdminTorrentPage
+	JSON400      *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r ListTorrentsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListTorrentsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListTorrentsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type EvictTorrentResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON404      *Error
+	JSON409      *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r EvictTorrentResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r EvictTorrentResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r EvictTorrentResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListUploadPoliciesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -30401,21 +33916,8 @@ func (r GetStorageUsageResponse) ContentType() string {
 type ListStorageUsageItemsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
-	JSON200      *struct {
-		Items []struct {
-			Id         string                                              `json:"id"`
-			Name       string                                              `json:"name"`
-			ParentPath string                                              `json:"parentPath"`
-			Path       string                                              `json:"path"`
-			Size       int                                                 `json:"size"`
-			Source     ListStorageUsageItems200JSONResponseBodyItemsSource `json:"source"`
-			Type       string                                              `json:"type"`
-			UpdatedAt  string                                              `json:"updatedAt"`
-		} `json:"items"`
-		Page     int `json:"page"`
-		PageSize int `json:"pageSize"`
-		Total    int `json:"total"`
-	}
+	JSON200      *StorageUsageItemPage
+	JSON400      *Error
 }
 
 // Status returns HTTPResponse.Status
@@ -31355,6 +34857,7 @@ type ListTeamsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *TeamList
+	JSON400      *Error
 }
 
 // Status returns HTTPResponse.Status
@@ -31447,6 +34950,7 @@ type ListTeamActivityResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ActivityPage
+	JSON400      *Error
 	JSON403      *Error
 }
 
@@ -31765,6 +35269,169 @@ func (r JoinTeamResponse) ContentType() string {
 	return ""
 }
 
+type ListWorkspaceTorrentsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *WorkspaceTorrentPage
+	JSON400      *Error
+	JSON402      *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r ListWorkspaceTorrentsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListWorkspaceTorrentsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListWorkspaceTorrentsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteWorkspaceTorrentResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON402      *Error
+	JSON404      *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteWorkspaceTorrentResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteWorkspaceTorrentResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteWorkspaceTorrentResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetWorkspaceTorrentResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *WorkspaceTorrentDetail
+	JSON402      *Error
+	JSON404      *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r GetWorkspaceTorrentResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetWorkspaceTorrentResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetWorkspaceTorrentResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateWorkspaceTorrentFileLinkResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *WorkspaceTorrentFileLink
+	JSON402      *Error
+	JSON404      *Error
+	JSON409      *Error
+	JSON422      *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateWorkspaceTorrentFileLinkResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateWorkspaceTorrentFileLinkResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateWorkspaceTorrentFileLinkResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateWorkspaceTorrentTransferResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *WorkspaceTorrentTransfer
+	JSON402      *Error
+	JSON404      *Error
+	JSON409      *Error
+	JSON422      *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateWorkspaceTorrentTransferResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateWorkspaceTorrentTransferResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateWorkspaceTorrentTransferResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListTrashObjectsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -31886,6 +35553,37 @@ func (r RestoreObjectResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r RestoreObjectResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListUsersResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *AdminUserPage
+	JSON400      *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r ListUsersResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListUsersResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListUsersResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -32362,6 +36060,15 @@ func (c *ClientWithResponses) RecordDownloaderHeartbeatWithResponse(ctx context.
 	return ParseRecordDownloaderHeartbeatResponse(rsp)
 }
 
+// GetDownloaderSocketWithResponse request returning *GetDownloaderSocketResponse
+func (c *ClientWithResponses) GetDownloaderSocketWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetDownloaderSocketResponse, error) {
+	rsp, err := c.GetDownloaderSocket(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetDownloaderSocketResponse(rsp)
+}
+
 // ListDownloaderTasksWithResponse request returning *ListDownloaderTasksResponse
 func (c *ClientWithResponses) ListDownloaderTasksWithResponse(ctx context.Context, params *ListDownloaderTasksParams, reqEditors ...RequestEditorFn) (*ListDownloaderTasksResponse, error) {
 	rsp, err := c.ListDownloaderTasks(ctx, params, reqEditors...)
@@ -32412,6 +36119,15 @@ func (c *ClientWithResponses) UpdateDownloaderCreditBillingWithResponse(ctx cont
 		return nil, err
 	}
 	return ParseUpdateDownloaderCreditBillingResponse(rsp)
+}
+
+// GetDownloadProgressSocketWithResponse request returning *GetDownloadProgressSocketResponse
+func (c *ClientWithResponses) GetDownloadProgressSocketWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetDownloadProgressSocketResponse, error) {
+	rsp, err := c.GetDownloadProgressSocket(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetDownloadProgressSocketResponse(rsp)
 }
 
 // ListDownloadTasksWithResponse request returning *ListDownloadTasksResponse
@@ -32516,6 +36232,24 @@ func (c *ClientWithResponses) SetDownloadTaskStatusWithResponse(ctx context.Cont
 		return nil, err
 	}
 	return ParseSetDownloadTaskStatusResponse(rsp)
+}
+
+// GetDownloadTaskTorrentStreamWithResponse request returning *GetDownloadTaskTorrentStreamResponse
+func (c *ClientWithResponses) GetDownloadTaskTorrentStreamWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*GetDownloadTaskTorrentStreamResponse, error) {
+	rsp, err := c.GetDownloadTaskTorrentStream(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetDownloadTaskTorrentStreamResponse(rsp)
+}
+
+// PutDownloadTaskTorrentStreamChunkWithBodyWithResponse request with arbitrary body returning *PutDownloadTaskTorrentStreamChunkResponse
+func (c *ClientWithResponses) PutDownloadTaskTorrentStreamChunkWithBodyWithResponse(ctx context.Context, id string, firstPiece int, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutDownloadTaskTorrentStreamChunkResponse, error) {
+	rsp, err := c.PutDownloadTaskTorrentStreamChunkWithBody(ctx, id, firstPiece, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutDownloadTaskTorrentStreamChunkResponse(rsp)
 }
 
 // StreamEventsWithResponse request returning *StreamEventsResponse
@@ -32659,6 +36393,51 @@ func (c *ClientWithResponses) CreateMediaLibraryScanWithResponse(ctx context.Con
 	return ParseCreateMediaLibraryScanResponse(rsp)
 }
 
+// ListMoviesWithResponse request returning *ListMoviesResponse
+func (c *ClientWithResponses) ListMoviesWithResponse(ctx context.Context, params *ListMoviesParams, reqEditors ...RequestEditorFn) (*ListMoviesResponse, error) {
+	rsp, err := c.ListMovies(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListMoviesResponse(rsp)
+}
+
+// GetMovieWithResponse request returning *GetMovieResponse
+func (c *ClientWithResponses) GetMovieWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*GetMovieResponse, error) {
+	rsp, err := c.GetMovie(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetMovieResponse(rsp)
+}
+
+// ListShowsWithResponse request returning *ListShowsResponse
+func (c *ClientWithResponses) ListShowsWithResponse(ctx context.Context, params *ListShowsParams, reqEditors ...RequestEditorFn) (*ListShowsResponse, error) {
+	rsp, err := c.ListShows(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListShowsResponse(rsp)
+}
+
+// GetShowWithResponse request returning *GetShowResponse
+func (c *ClientWithResponses) GetShowWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*GetShowResponse, error) {
+	rsp, err := c.GetShow(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetShowResponse(rsp)
+}
+
+// ListShowEpisodesWithResponse request returning *ListShowEpisodesResponse
+func (c *ClientWithResponses) ListShowEpisodesWithResponse(ctx context.Context, id string, params *ListShowEpisodesParams, reqEditors ...RequestEditorFn) (*ListShowEpisodesResponse, error) {
+	rsp, err := c.ListShowEpisodes(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListShowEpisodesResponse(rsp)
+}
+
 // ListMusicAppCredentialsWithResponse request returning *ListMusicAppCredentialsResponse
 func (c *ClientWithResponses) ListMusicAppCredentialsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListMusicAppCredentialsResponse, error) {
 	rsp, err := c.ListMusicAppCredentials(ctx, reqEditors...)
@@ -32774,6 +36553,24 @@ func (c *ClientWithResponses) RevokeOAuthGrantWithResponse(ctx context.Context, 
 	return ParseRevokeOAuthGrantResponse(rsp)
 }
 
+// DeleteOAuthGrantWorkspaceWithResponse request returning *DeleteOAuthGrantWorkspaceResponse
+func (c *ClientWithResponses) DeleteOAuthGrantWorkspaceWithResponse(ctx context.Context, grantId string, workspaceId string, reqEditors ...RequestEditorFn) (*DeleteOAuthGrantWorkspaceResponse, error) {
+	rsp, err := c.DeleteOAuthGrantWorkspace(ctx, grantId, workspaceId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteOAuthGrantWorkspaceResponse(rsp)
+}
+
+// ListObjectChangesWithResponse request returning *ListObjectChangesResponse
+func (c *ClientWithResponses) ListObjectChangesWithResponse(ctx context.Context, params *ListObjectChangesParams, reqEditors ...RequestEditorFn) (*ListObjectChangesResponse, error) {
+	rsp, err := c.ListObjectChanges(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListObjectChangesResponse(rsp)
+}
+
 // ListObjectsWithResponse request returning *ListObjectsResponse
 func (c *ClientWithResponses) ListObjectsWithResponse(ctx context.Context, params *ListObjectsParams, reqEditors ...RequestEditorFn) (*ListObjectsResponse, error) {
 	rsp, err := c.ListObjects(ctx, params, reqEditors...)
@@ -32859,6 +36656,41 @@ func (c *ClientWithResponses) GetObjectCreatorWithResponse(ctx context.Context, 
 		return nil, err
 	}
 	return ParseGetObjectCreatorResponse(rsp)
+}
+
+// DeleteObjectMediaMetadataWithResponse request returning *DeleteObjectMediaMetadataResponse
+func (c *ClientWithResponses) DeleteObjectMediaMetadataWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*DeleteObjectMediaMetadataResponse, error) {
+	rsp, err := c.DeleteObjectMediaMetadata(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteObjectMediaMetadataResponse(rsp)
+}
+
+// GetObjectMediaMetadataWithResponse request returning *GetObjectMediaMetadataResponse
+func (c *ClientWithResponses) GetObjectMediaMetadataWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*GetObjectMediaMetadataResponse, error) {
+	rsp, err := c.GetObjectMediaMetadata(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetObjectMediaMetadataResponse(rsp)
+}
+
+// ReplaceObjectMediaMetadataWithBodyWithResponse request with arbitrary body returning *ReplaceObjectMediaMetadataResponse
+func (c *ClientWithResponses) ReplaceObjectMediaMetadataWithBodyWithResponse(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReplaceObjectMediaMetadataResponse, error) {
+	rsp, err := c.ReplaceObjectMediaMetadataWithBody(ctx, id, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReplaceObjectMediaMetadataResponse(rsp)
+}
+
+func (c *ClientWithResponses) ReplaceObjectMediaMetadataWithResponse(ctx context.Context, id string, body ReplaceObjectMediaMetadataJSONRequestBody, reqEditors ...RequestEditorFn) (*ReplaceObjectMediaMetadataResponse, error) {
+	rsp, err := c.ReplaceObjectMediaMetadata(ctx, id, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReplaceObjectMediaMetadataResponse(rsp)
 }
 
 // TransferObjectWithBodyWithResponse request with arbitrary body returning *TransferObjectResponse
@@ -33666,6 +37498,32 @@ func (c *ClientWithResponses) UpdateSiteRegistrationWithResponse(ctx context.Con
 	return ParseUpdateSiteRegistrationResponse(rsp)
 }
 
+// GetTorrentSettingsWithResponse request returning *GetTorrentSettingsResponse
+func (c *ClientWithResponses) GetTorrentSettingsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetTorrentSettingsResponse, error) {
+	rsp, err := c.GetTorrentSettings(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetTorrentSettingsResponse(rsp)
+}
+
+// ReplaceTorrentSettingsWithBodyWithResponse request with arbitrary body returning *ReplaceTorrentSettingsResponse
+func (c *ClientWithResponses) ReplaceTorrentSettingsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReplaceTorrentSettingsResponse, error) {
+	rsp, err := c.ReplaceTorrentSettingsWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReplaceTorrentSettingsResponse(rsp)
+}
+
+func (c *ClientWithResponses) ReplaceTorrentSettingsWithResponse(ctx context.Context, body ReplaceTorrentSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*ReplaceTorrentSettingsResponse, error) {
+	rsp, err := c.ReplaceTorrentSettings(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReplaceTorrentSettingsResponse(rsp)
+}
+
 // UpdateSiteWebDavWithBodyWithResponse request with arbitrary body returning *UpdateSiteWebDavResponse
 func (c *ClientWithResponses) UpdateSiteWebDavWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateSiteWebDavResponse, error) {
 	rsp, err := c.UpdateSiteWebDavWithBody(ctx, contentType, body, reqEditors...)
@@ -33802,6 +37660,24 @@ func (c *ClientWithResponses) ImportStorageObjectsWithResponse(ctx context.Conte
 		return nil, err
 	}
 	return ParseImportStorageObjectsResponse(rsp)
+}
+
+// ListTorrentsWithResponse request returning *ListTorrentsResponse
+func (c *ClientWithResponses) ListTorrentsWithResponse(ctx context.Context, params *ListTorrentsParams, reqEditors ...RequestEditorFn) (*ListTorrentsResponse, error) {
+	rsp, err := c.ListTorrents(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListTorrentsResponse(rsp)
+}
+
+// EvictTorrentWithResponse request returning *EvictTorrentResponse
+func (c *ClientWithResponses) EvictTorrentWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*EvictTorrentResponse, error) {
+	rsp, err := c.EvictTorrent(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseEvictTorrentResponse(rsp)
 }
 
 // ListUploadPoliciesWithResponse request returning *ListUploadPoliciesResponse
@@ -34232,8 +38108,8 @@ func (c *ClientWithResponses) HeartbeatSyncDeviceWithResponse(ctx context.Contex
 }
 
 // ListTeamsWithResponse request returning *ListTeamsResponse
-func (c *ClientWithResponses) ListTeamsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListTeamsResponse, error) {
-	rsp, err := c.ListTeams(ctx, reqEditors...)
+func (c *ClientWithResponses) ListTeamsWithResponse(ctx context.Context, params *ListTeamsParams, reqEditors ...RequestEditorFn) (*ListTeamsResponse, error) {
+	rsp, err := c.ListTeams(ctx, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -34380,6 +38256,59 @@ func (c *ClientWithResponses) JoinTeamWithResponse(ctx context.Context, teamId s
 	return ParseJoinTeamResponse(rsp)
 }
 
+// ListWorkspaceTorrentsWithResponse request returning *ListWorkspaceTorrentsResponse
+func (c *ClientWithResponses) ListWorkspaceTorrentsWithResponse(ctx context.Context, params *ListWorkspaceTorrentsParams, reqEditors ...RequestEditorFn) (*ListWorkspaceTorrentsResponse, error) {
+	rsp, err := c.ListWorkspaceTorrents(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListWorkspaceTorrentsResponse(rsp)
+}
+
+// DeleteWorkspaceTorrentWithResponse request returning *DeleteWorkspaceTorrentResponse
+func (c *ClientWithResponses) DeleteWorkspaceTorrentWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*DeleteWorkspaceTorrentResponse, error) {
+	rsp, err := c.DeleteWorkspaceTorrent(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteWorkspaceTorrentResponse(rsp)
+}
+
+// GetWorkspaceTorrentWithResponse request returning *GetWorkspaceTorrentResponse
+func (c *ClientWithResponses) GetWorkspaceTorrentWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*GetWorkspaceTorrentResponse, error) {
+	rsp, err := c.GetWorkspaceTorrent(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetWorkspaceTorrentResponse(rsp)
+}
+
+// CreateWorkspaceTorrentFileLinkWithResponse request returning *CreateWorkspaceTorrentFileLinkResponse
+func (c *ClientWithResponses) CreateWorkspaceTorrentFileLinkWithResponse(ctx context.Context, id string, fileId string, reqEditors ...RequestEditorFn) (*CreateWorkspaceTorrentFileLinkResponse, error) {
+	rsp, err := c.CreateWorkspaceTorrentFileLink(ctx, id, fileId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateWorkspaceTorrentFileLinkResponse(rsp)
+}
+
+// CreateWorkspaceTorrentTransferWithBodyWithResponse request with arbitrary body returning *CreateWorkspaceTorrentTransferResponse
+func (c *ClientWithResponses) CreateWorkspaceTorrentTransferWithBodyWithResponse(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateWorkspaceTorrentTransferResponse, error) {
+	rsp, err := c.CreateWorkspaceTorrentTransferWithBody(ctx, id, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateWorkspaceTorrentTransferResponse(rsp)
+}
+
+func (c *ClientWithResponses) CreateWorkspaceTorrentTransferWithResponse(ctx context.Context, id string, body CreateWorkspaceTorrentTransferJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateWorkspaceTorrentTransferResponse, error) {
+	rsp, err := c.CreateWorkspaceTorrentTransfer(ctx, id, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateWorkspaceTorrentTransferResponse(rsp)
+}
+
 // ListTrashObjectsWithResponse request returning *ListTrashObjectsResponse
 func (c *ClientWithResponses) ListTrashObjectsWithResponse(ctx context.Context, params *ListTrashObjectsParams, reqEditors ...RequestEditorFn) (*ListTrashObjectsResponse, error) {
 	rsp, err := c.ListTrashObjects(ctx, params, reqEditors...)
@@ -34422,6 +38351,15 @@ func (c *ClientWithResponses) RestoreObjectWithResponse(ctx context.Context, id 
 		return nil, err
 	}
 	return ParseRestoreObjectResponse(rsp)
+}
+
+// ListUsersWithResponse request returning *ListUsersResponse
+func (c *ClientWithResponses) ListUsersWithResponse(ctx context.Context, params *ListUsersParams, reqEditors ...RequestEditorFn) (*ListUsersResponse, error) {
+	rsp, err := c.ListUsers(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListUsersResponse(rsp)
 }
 
 // DeleteMyAvatarWithResponse request returning *DeleteMyAvatarResponse
@@ -35202,6 +39140,46 @@ func ParseRecordDownloaderHeartbeatResponse(rsp *http.Response) (*RecordDownload
 	return response, nil
 }
 
+// ParseGetDownloaderSocketResponse parses an HTTP response from a GetDownloaderSocketWithResponse call
+func ParseGetDownloaderSocketResponse(rsp *http.Response) (*GetDownloaderSocketResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetDownloaderSocketResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 426:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON426 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 501:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON501 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListDownloaderTasksResponse parses an HTTP response from a ListDownloaderTasksWithResponse call
 func ParseListDownloaderTasksResponse(rsp *http.Response) (*ListDownloaderTasksResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -35342,6 +39320,46 @@ func ParseUpdateDownloaderCreditBillingResponse(rsp *http.Response) (*UpdateDown
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetDownloadProgressSocketResponse parses an HTTP response from a GetDownloadProgressSocketWithResponse call
+func ParseGetDownloadProgressSocketResponse(rsp *http.Response) (*GetDownloadProgressSocketResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetDownloadProgressSocketResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 426:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON426 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 501:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON501 = &dest
 
 	}
 
@@ -35725,6 +39743,121 @@ func ParseSetDownloadTaskStatusResponse(rsp *http.Response) (*SetDownloadTaskSta
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetDownloadTaskTorrentStreamResponse parses an HTTP response from a GetDownloadTaskTorrentStreamWithResponse call
+func ParseGetDownloadTaskTorrentStreamResponse(rsp *http.Response) (*GetDownloadTaskTorrentStreamResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetDownloadTaskTorrentStreamResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TorrentStreamState
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePutDownloadTaskTorrentStreamChunkResponse parses an HTTP response from a PutDownloadTaskTorrentStreamChunkWithResponse call
+func ParsePutDownloadTaskTorrentStreamChunkResponse(rsp *http.Response) (*PutDownloadTaskTorrentStreamChunkResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PutDownloadTaskTorrentStreamChunkResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest TorrentStreamChunk
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest Error
@@ -36307,6 +40440,192 @@ func ParseCreateMediaLibraryScanResponse(rsp *http.Response) (*CreateMediaLibrar
 	return response, nil
 }
 
+// ParseListMoviesResponse parses an HTTP response from a ListMoviesWithResponse call
+func ParseListMoviesResponse(rsp *http.Response) (*ListMoviesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListMoviesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest MoviePage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetMovieResponse parses an HTTP response from a GetMovieWithResponse call
+func ParseGetMovieResponse(rsp *http.Response) (*GetMovieResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetMovieResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Movie
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListShowsResponse parses an HTTP response from a ListShowsWithResponse call
+func ParseListShowsResponse(rsp *http.Response) (*ListShowsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListShowsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ShowPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetShowResponse parses an HTTP response from a GetShowWithResponse call
+func ParseGetShowResponse(rsp *http.Response) (*GetShowResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetShowResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Show
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListShowEpisodesResponse parses an HTTP response from a ListShowEpisodesWithResponse call
+func ParseListShowEpisodesResponse(rsp *http.Response) (*ListShowEpisodesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListShowEpisodesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest EpisodePage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListMusicAppCredentialsResponse parses an HTTP response from a ListMusicAppCredentialsWithResponse call
 func ParseListMusicAppCredentialsResponse(rsp *http.Response) (*ListMusicAppCredentialsResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -36523,10 +40842,11 @@ func ParseGetOAuthConsentContextResponse(rsp *http.Response) (*GetOAuthConsentCo
 				AccessTokenSeconds  *int `json:"accessTokenSeconds,omitempty"`
 				RefreshTokenSeconds *int `json:"refreshTokenSeconds,omitempty"`
 			} `json:"grantLifetime"`
-			RedirectUri           string                                            `json:"redirectUri"`
-			RequestedWorkspaceIds []string                                          `json:"requestedWorkspaceIds"`
-			Scopes                []GetOAuthConsentContext200JSONResponseBodyScopes `json:"scopes"`
-			StandardScopes        []string                                          `json:"standardScopes"`
+			RedirectUri           string                                                      `json:"redirectUri"`
+			RequestedWorkspaceIds []string                                                    `json:"requestedWorkspaceIds"`
+			Scopes                []GetOAuthConsentContext200JSONResponseBodyScopes           `json:"scopes"`
+			StandardScopes        []string                                                    `json:"standardScopes"`
+			WorkspaceSelection    GetOAuthConsentContext200JSONResponseBodyWorkspaceSelection `json:"workspaceSelection"`
 			Workspaces            []struct {
 				Id   string  `json:"id"`
 				Name *string `json:"name"`
@@ -36615,15 +40935,16 @@ func ParseListOAuthGrantsResponse(rsp *http.Response) (*ListOAuthGrantsResponse,
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
 			Items []struct {
-				ClientId   string                                          `json:"clientId"`
-				ClientName string                                          `json:"clientName"`
-				CreatedAt  string                                          `json:"createdAt"`
-				Id         string                                          `json:"id"`
-				LastUsedAt *string                                         `json:"lastUsedAt"`
-				Scopes     []ListOAuthGrants200JSONResponseBodyItemsScopes `json:"scopes"`
-				Status     ListOAuthGrants200JSONResponseBodyItemsStatus   `json:"status"`
-				UserId     string                                          `json:"userId"`
-				Workspaces []struct {
+				CanRevokeWorkspaces *bool                                           `json:"canRevokeWorkspaces,omitempty"`
+				ClientId            string                                          `json:"clientId"`
+				ClientName          string                                          `json:"clientName"`
+				CreatedAt           string                                          `json:"createdAt"`
+				Id                  string                                          `json:"id"`
+				LastUsedAt          *string                                         `json:"lastUsedAt"`
+				Scopes              []ListOAuthGrants200JSONResponseBodyItemsScopes `json:"scopes"`
+				Status              ListOAuthGrants200JSONResponseBodyItemsStatus   `json:"status"`
+				UserId              string                                          `json:"userId"`
+				Workspaces          []struct {
 					Id   string  `json:"id"`
 					Name *string `json:"name"`
 				} `json:"workspaces"`
@@ -36659,6 +40980,94 @@ func ParseRevokeOAuthGrantResponse(rsp *http.Response) (*RevokeOAuthGrantRespons
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteOAuthGrantWorkspaceResponse parses an HTTP response from a DeleteOAuthGrantWorkspaceWithResponse call
+func ParseDeleteOAuthGrantWorkspaceResponse(rsp *http.Response) (*DeleteOAuthGrantWorkspaceResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteOAuthGrantWorkspaceResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListObjectChangesResponse parses an HTTP response from a ListObjectChangesWithResponse call
+func ParseListObjectChangesResponse(rsp *http.Response) (*ListObjectChangesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListObjectChangesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Items []ObjectChange `json:"items"`
+
+			// NextCheckpoint Save for the next poll, or take before the initial full walk.
+			NextCheckpoint *string `json:"nextCheckpoint"`
+
+			// NextPageToken Continue this bounded replay window with pageToken.
+			NextPageToken *string `json:"nextPageToken"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 410:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON410 = &dest
 
 	}
 
@@ -36859,6 +41268,13 @@ func ParseDeleteObjectResponse(rsp *http.Response) (*DeleteObjectResponse, error
 		}
 		response.JSON400 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
 		var dest Error
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
@@ -36979,6 +41395,13 @@ func ParseUpdateObjectResponse(rsp *http.Response) (*UpdateObjectResponse, error
 		}
 		response.JSON404 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
 	}
 
 	return response, nil
@@ -37019,6 +41442,13 @@ func ParseCopyObjectResponse(rsp *http.Response) (*CopyObjectResponse, error) {
 		}
 		response.JSON404 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
 	}
 
 	return response, nil
@@ -37058,6 +41488,133 @@ func ParseGetObjectCreatorResponse(rsp *http.Response) (*GetObjectCreatorRespons
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteObjectMediaMetadataResponse parses an HTTP response from a DeleteObjectMediaMetadataWithResponse call
+func ParseDeleteObjectMediaMetadataResponse(rsp *http.Response) (*DeleteObjectMediaMetadataResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteObjectMediaMetadataResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetObjectMediaMetadataResponse parses an HTTP response from a GetObjectMediaMetadataWithResponse call
+func ParseGetObjectMediaMetadataResponse(rsp *http.Response) (*GetObjectMediaMetadataResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetObjectMediaMetadataResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest MediaMetadata
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseReplaceObjectMediaMetadataResponse parses an HTTP response from a ReplaceObjectMediaMetadataWithResponse call
+func ParseReplaceObjectMediaMetadataResponse(rsp *http.Response) (*ReplaceObjectMediaMetadataResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ReplaceObjectMediaMetadataResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest MediaMetadata
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
 
 	}
 
@@ -37105,6 +41662,13 @@ func ParseTransferObjectResponse(rsp *http.Response) (*TransferObjectResponse, e
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
 		var dest Error
@@ -37562,6 +42126,13 @@ func ParseSaveShareResponse(rsp *http.Response) (*SaveShareResponse, error) {
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 410:
 		var dest Error
@@ -38305,6 +42876,13 @@ func ParseListSiteInvitationsResponse(rsp *http.Response) (*ListSiteInvitationsR
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
 	}
 
 	return response, nil
@@ -38331,6 +42909,13 @@ func ParseCreateSiteInvitationResponse(rsp *http.Response) (*CreateSiteInvitatio
 		}
 		response.JSON201 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest Error
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
@@ -38344,6 +42929,13 @@ func ParseCreateSiteInvitationResponse(rsp *http.Response) (*CreateSiteInvitatio
 			return nil, err
 		}
 		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON502 = &dest
 
 	}
 
@@ -38425,6 +43017,13 @@ func ParseResendSiteInvitationResponse(rsp *http.Response) (*ResendSiteInvitatio
 		}
 		response.JSON404 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON502 = &dest
+
 	}
 
 	return response, nil
@@ -38483,6 +43082,13 @@ func ParseListInviteCodesResponse(rsp *http.Response) (*ListInviteCodesResponse,
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
 
 	}
 
@@ -39318,9 +43924,7 @@ func ParseSaveImageDomainProviderResponse(rsp *http.Response) (*SaveImageDomainP
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest struct {
-			Success SaveImageDomainProvider200JSONResponseBodySuccess `json:"success"`
-		}
+		var dest ImageDomainProviderSaveResult
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -39426,6 +44030,65 @@ func ParseUpdateSiteRegistrationResponse(rsp *http.Response) (*UpdateSiteRegistr
 			return nil, err
 		}
 		response.JSON402 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetTorrentSettingsResponse parses an HTTP response from a GetTorrentSettingsWithResponse call
+func ParseGetTorrentSettingsResponse(rsp *http.Response) (*GetTorrentSettingsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetTorrentSettingsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TorrentSettings
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseReplaceTorrentSettingsResponse parses an HTTP response from a ReplaceTorrentSettingsWithResponse call
+func ParseReplaceTorrentSettingsResponse(rsp *http.Response) (*ReplaceTorrentSettingsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ReplaceTorrentSettingsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TorrentSettings
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
 
 	}
 
@@ -39776,6 +44439,72 @@ func ParseImportStorageObjectsResponse(rsp *http.Response) (*ImportStorageObject
 	return response, nil
 }
 
+// ParseListTorrentsResponse parses an HTTP response from a ListTorrentsWithResponse call
+func ParseListTorrentsResponse(rsp *http.Response) (*ListTorrentsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListTorrentsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AdminTorrentPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseEvictTorrentResponse parses an HTTP response from a EvictTorrentWithResponse call
+func ParseEvictTorrentResponse(rsp *http.Response) (*EvictTorrentResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &EvictTorrentResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListUploadPoliciesResponse parses an HTTP response from a ListUploadPoliciesWithResponse call
 func ParseListUploadPoliciesResponse(rsp *http.Response) (*ListUploadPoliciesResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -40050,25 +44779,18 @@ func ParseListStorageUsageItemsResponse(rsp *http.Response) (*ListStorageUsageIt
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest struct {
-			Items []struct {
-				Id         string                                              `json:"id"`
-				Name       string                                              `json:"name"`
-				ParentPath string                                              `json:"parentPath"`
-				Path       string                                              `json:"path"`
-				Size       int                                                 `json:"size"`
-				Source     ListStorageUsageItems200JSONResponseBodyItemsSource `json:"source"`
-				Type       string                                              `json:"type"`
-				UpdatedAt  string                                              `json:"updatedAt"`
-			} `json:"items"`
-			Page     int `json:"page"`
-			PageSize int `json:"pageSize"`
-			Total    int `json:"total"`
-		}
+		var dest StorageUsageItemPage
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
 
 	}
 
@@ -41233,6 +45955,13 @@ func ParseListTeamsResponse(rsp *http.Response) (*ListTeamsResponse, error) {
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
 	}
 
 	return response, nil
@@ -41324,6 +46053,13 @@ func ParseListTeamActivityResponse(rsp *http.Response) (*ListTeamActivityRespons
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
 		var dest Error
@@ -41694,6 +46430,227 @@ func ParseJoinTeamResponse(rsp *http.Response) (*JoinTeamResponse, error) {
 	return response, nil
 }
 
+// ParseListWorkspaceTorrentsResponse parses an HTTP response from a ListWorkspaceTorrentsWithResponse call
+func ParseListWorkspaceTorrentsResponse(rsp *http.Response) (*ListWorkspaceTorrentsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListWorkspaceTorrentsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkspaceTorrentPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteWorkspaceTorrentResponse parses an HTTP response from a DeleteWorkspaceTorrentWithResponse call
+func ParseDeleteWorkspaceTorrentResponse(rsp *http.Response) (*DeleteWorkspaceTorrentResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteWorkspaceTorrentResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetWorkspaceTorrentResponse parses an HTTP response from a GetWorkspaceTorrentWithResponse call
+func ParseGetWorkspaceTorrentResponse(rsp *http.Response) (*GetWorkspaceTorrentResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetWorkspaceTorrentResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkspaceTorrentDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateWorkspaceTorrentFileLinkResponse parses an HTTP response from a CreateWorkspaceTorrentFileLinkWithResponse call
+func ParseCreateWorkspaceTorrentFileLinkResponse(rsp *http.Response) (*CreateWorkspaceTorrentFileLinkResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateWorkspaceTorrentFileLinkResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest WorkspaceTorrentFileLink
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateWorkspaceTorrentTransferResponse parses an HTTP response from a CreateWorkspaceTorrentTransferWithResponse call
+func ParseCreateWorkspaceTorrentTransferResponse(rsp *http.Response) (*CreateWorkspaceTorrentTransferResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateWorkspaceTorrentTransferResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest WorkspaceTorrentTransfer
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListTrashObjectsResponse parses an HTTP response from a ListTrashObjectsWithResponse call
 func ParseListTrashObjectsResponse(rsp *http.Response) (*ListTrashObjectsResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -41841,6 +46798,39 @@ func ParseRestoreObjectResponse(rsp *http.Response) (*RestoreObjectResponse, err
 			return nil, err
 		}
 		response.JSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListUsersResponse parses an HTTP response from a ListUsersWithResponse call
+func ParseListUsersResponse(rsp *http.Response) (*ListUsersResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListUsersResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AdminUserPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
 
 	}
 

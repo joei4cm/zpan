@@ -61,6 +61,18 @@ export const OAUTH_GRANT_SCOPE_METADATA = {
   [Scope.SYNC_DEVICES_DELETE]: scope('Revoke sync devices', '撤销同步设备'),
   [Scope.SYNC_CHANGES_READ]: scope('Pull sync object change cursor', '拉取同步对象变更游标'),
   [Scope.AUDIT_EVENTS_READ]: scope('Read audit events', '查看审计事件'),
+  [Scope.WORKSPACE_TORRENTS_READ]: scope(
+    "List the workspace's torrents and play their files",
+    '查看工作空间的种子并播放其中的文件',
+  ),
+  [Scope.WORKSPACE_TORRENTS_DELETE]: scope(
+    "Remove torrents from the workspace's list",
+    '从工作空间的种子列表中移除种子',
+  ),
+  [Scope.TORRENTS_READ]: scope('List torrents on the instance', '查看实例上的种子'),
+  [Scope.TORRENTS_DELETE]: scope('Evict torrents', '清除种子'),
+  [Scope.TORRENT_SETTINGS_READ]: scope('Read torrent retention and capacity', '查看种子保留期和容量'),
+  [Scope.TORRENT_SETTINGS_UPDATE]: scope('Change torrent retention and capacity', '更改种子保留期和容量'),
   [Scope.AUTH_PROVIDERS_READ]: scope('List and inspect authentication providers', '列出和查看认证提供商'),
   [Scope.AUTH_PROVIDERS_UPDATE]: scope('Update authentication providers', '更新认证提供商'),
   [Scope.AUTH_PROVIDERS_DELETE]: scope('Delete authentication providers', '删除认证提供商'),

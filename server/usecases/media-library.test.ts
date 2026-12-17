@@ -12,7 +12,7 @@ const requester = {
 function makeDeps(library: MediaLibraryState | null) {
   const deps = {
     mediaLibraries: { get: vi.fn(async () => library), delete: vi.fn(async () => false) },
-    backgroundJobs: { create: vi.fn() },
+    backgroundJobs: { createMany: vi.fn() },
     jobQueue: { dispatch: vi.fn() },
   }
   return { deps, typed: deps as unknown as Deps }
@@ -25,6 +25,7 @@ const library: MediaLibraryState = {
   folder: null,
   fingerprint: null,
   lastScannedAt: null,
+  writtenIndex: null,
   scanning: false,
   createdByUserId: 'user-1',
   createdBy: requester.createdBy,
@@ -48,7 +49,7 @@ describe('scanMediaLibrary', () => {
       httpStatus,
       meta: reason ? { reason } : {},
     })
-    expect(deps.backgroundJobs.create).not.toHaveBeenCalled()
+    expect(deps.backgroundJobs.createMany).not.toHaveBeenCalled()
   })
 })
 

@@ -13,11 +13,13 @@ import type { BackgroundJobRequest, CreateBackgroundJobRequest } from '@shared/s
 import { backgroundJobRequestSchema } from '@shared/schemas'
 import type { BackgroundJob } from '@shared/types'
 import { enqueueArchiveJob, processArchiveJob } from './archive-processing'
+import { dispatchBackgroundJob } from './background-job-dispatch'
 // create dispatches on top of enqueueArchiveJob, which reaches across the archive
 // ports, so it forwards the whole Deps; the reads need only the narrow ports.
 import type { Deps } from './deps'
 import { processMediaLibraryScan } from './media-library-scan'
 import type { ActorIdentity, BackgroundJobMessage, ListBackgroundJobsOptions } from './ports'
+import { processTorrentVerify } from './torrents/verify'
 
 type JobType = BackgroundJobRequest['type']
 type JobProcessor<T extends JobType> = (
@@ -29,6 +31,7 @@ const JOB_PROCESSORS: { [T in JobType]: JobProcessor<T> } = {
   archive_compress: processArchiveJob,
   archive_extract: processArchiveJob,
   media_library_scan: processMediaLibraryScan,
+  torrent_verify: processTorrentVerify,
 }
 
 export async function runBackgroundJob(deps: Deps, message: BackgroundJobMessage): Promise<void> {
@@ -66,7 +69,7 @@ export async function createBackgroundJob(
 ): Promise<BackgroundJob> {
   const { orgId, userId, createdBy, request } = params
   const job = await enqueueArchiveJob(deps, { orgId, userId, request })
-  await deps.jobQueue.dispatch({ orgId, userId, createdBy, request, jobId: job.id })
+  await dispatchBackgroundJob(deps, { orgId, userId, createdBy, request, jobId: job.id })
   return job
 }
 
@@ -79,7 +82,7 @@ export async function retryBackgroundJob(
   const job = await deps.backgroundJobs.retry(orgId, id)
   const request = backgroundJobRequestSchema.safeParse(job.metadata)
   if (request.success) {
-    await deps.jobQueue.dispatch({ orgId, userId: job.userId, createdBy, request: request.data, jobId: job.id })
+    await dispatchBackgroundJob(deps, { orgId, userId: job.userId, createdBy, request: request.data, jobId: job.id })
   }
   return job
 }

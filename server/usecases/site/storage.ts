@@ -21,6 +21,7 @@ import {
   conflict,
   featureBlocked,
   type LicenseBindingRepo,
+  msg,
   type StorageRecord,
   type StorageRepo,
   storageNotFound,
@@ -151,7 +152,10 @@ export async function deleteStorage(deps: StorageDeps, params: { id: string }): 
       const names = referencing.map((policy) => policy.name).join(', ')
       return {
         ok: false,
-        error: conflict(`Storage is referenced by upload policies: ${names}`, 'storage_referenced_by_upload_policy'),
+        error: conflict(
+          msg('Storage is referenced by upload policies: {names}', { names }),
+          'storage_referenced_by_upload_policy',
+        ),
       }
     }
   }

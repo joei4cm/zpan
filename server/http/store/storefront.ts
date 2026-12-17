@@ -1,4 +1,4 @@
-import { OpenAPIHono, z } from '@hono/zod-openapi'
+import { z } from '@hono/zod-openapi'
 import { AuthorizationScope } from '@shared/authorization'
 import {
   capacityPurchaseDeliveredResultSchema,
@@ -8,12 +8,12 @@ import {
   redeemGiftCardInputSchema,
   x402PaymentRequiredSchema,
 } from '@shared/schemas'
-import type { Env } from '../../middleware/platform'
 import { requireFeature } from '../../middleware/require-feature'
 import { badGateway, badRequest, forbidden } from '../../usecases/ports'
 import { usesLocalCommerce } from '../../usecases/store/local-commerce'
 import {
   cancelOrder,
+  cloudFailure,
   continueOrderPayment,
   createBillingPortalSession,
   createCheckout,
@@ -27,8 +27,10 @@ import {
   listTargets,
   purchaseCapacity,
   redeemGiftCard,
+  storeNotBound,
 } from '../../usecases/store/store'
 import { authRoute, errorResponse, jsonBody, jsonContent } from '../openapi'
+import { createRouter } from '../router'
 import { cloudStoreOrdersQuerySchema, getCloudBaseUrl, getStripeConfig } from './helpers'
 import { getCloudOrders, getInstanceOrigin } from './shared'
 
@@ -317,7 +319,7 @@ const cancelOrderRoute = authRoute(
   },
 )
 
-const app = new OpenAPIHono<Env>()
+const app = createRouter()
 
 export const cloudStore = app
   .openapi(packagesRoute, async (c) => {
@@ -412,7 +414,7 @@ export const cloudStore = app
   })
   .openapi(ordersRoute, async (c) => {
     const ready = await getStoreReadiness(c.get('deps'))
-    if (!ready.ready) throw forbidden(ready.error)
+    if (!ready.ready) throw storeNotBound(ready.error)
     const targetOrgId = c.get('orgId')
     if (!targetOrgId) throw badRequest('No active organization')
     const query = c.req.valid('query')
@@ -422,12 +424,12 @@ export const cloudStore = app
       return c.json(result.value, 200)
     }
     const result = await getCloudOrders(c, { limit: query.limit, offset: query.offset, customerId: targetOrgId })
-    if ('error' in result) throw badGateway(result.error)
+    if ('error' in result) throw cloudFailure(result.error)
     return c.json(result, 200)
   })
   .openapi(continuePaymentRoute, async (c) => {
     const ready = await getStoreReadiness(c.get('deps'))
-    if (!ready.ready) throw forbidden(ready.error)
+    if (!ready.ready) throw storeNotBound(ready.error)
     const targetOrgId = c.get('orgId')
     if (!targetOrgId) throw badRequest('No active organization')
     const result = await continueOrderPayment(c.get('deps'), getCloudBaseUrl(c), {
@@ -441,7 +443,7 @@ export const cloudStore = app
   })
   .openapi(cancelOrderRoute, async (c) => {
     const ready = await getStoreReadiness(c.get('deps'))
-    if (!ready.ready) throw forbidden(ready.error)
+    if (!ready.ready) throw storeNotBound(ready.error)
     const targetOrgId = c.get('orgId')
     if (!targetOrgId) throw badRequest('No active organization')
     const result = await cancelOrder(c.get('deps'), getCloudBaseUrl(c), {

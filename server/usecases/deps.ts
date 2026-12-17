@@ -16,8 +16,10 @@ import type {
   ChangelogProvider,
   CloudStoreRepo,
   CloudTrafficReportRepo,
+  DeletedOrganizationRepo,
   DownloaderBootstrapCredentialRepo,
   DownloaderRepo,
+  DownloadHubGateway,
   DownloadTaskRepo,
   DownloadTokenGateway,
   EmailGateway,
@@ -36,9 +38,11 @@ import type {
   MusicAppCredentialRepo,
   NotificationRepo,
   OAuthGateway,
+  ObjectChangeRepo,
   ObjectUploadSessionRepo,
   OrgRepo,
   OutboundWebhookRepo,
+  PieceHasherGateway,
   ProfileRepo,
   QuotaRepo,
   RemoteDownloadUsageRepo,
@@ -51,14 +55,18 @@ import type {
   StorageUsageBreakdownRepo,
   StorageUsageRepo,
   StripeGateway,
+  StremThruLinkRepo,
   SyncRepo,
   SystemOptionsRepo,
   TeamInviteRepo,
   TeamRepo,
+  TorrentRepo,
+  TorrentStreamRepo,
   UploadPolicyRepo,
   UserAdminRepo,
   WebDavPathRepo,
   WebDavStateRepo,
+  WorkspaceTorrentRepo,
   X402CapacityPurchaseRepo,
   ZipGateway,
   ZipPlanRepo,
@@ -80,7 +88,9 @@ export interface Deps {
   changelog: ChangelogProvider
   cloudStore: CloudStoreRepo
   cloudTrafficReports: CloudTrafficReportRepo
+  deletedOrganizations: DeletedOrganizationRepo
   downloaders: DownloaderRepo
+  downloadHub: DownloadHubGateway
   downloaderBootstrapCredentials: DownloaderBootstrapCredentialRepo
   downloadTasks: DownloadTaskRepo
   downloadTokens: DownloadTokenGateway
@@ -100,12 +110,14 @@ export interface Deps {
   musicCredentials: MusicAppCredentialRepo
   notifications: NotificationRepo
   objectUploadSessions: ObjectUploadSessionRepo
+  pieceHasher: PieceHasherGateway
   org: OrgRepo
   outboundWebhooks: OutboundWebhookRepo
   profiles: ProfileRepo
   quota: QuotaRepo
   remoteDownloadUsage: RemoteDownloadUsageRepo
   resourceChanges: ResourceChangeRepo
+  objectChanges: ObjectChangeRepo
   s3: S3Gateway
   shareNotifications: ShareNotificationRepo
   share: ShareRepo
@@ -119,6 +131,10 @@ export interface Deps {
   uploadPolicies: UploadPolicyRepo
   teams: TeamRepo
   teamInvites: TeamInviteRepo
+  torrents: TorrentRepo
+  workspaceTorrents: WorkspaceTorrentRepo
+  stremthruLinks: StremThruLinkRepo
+  torrentStream: TorrentStreamRepo
   userAdmin: UserAdminRepo
   webdavPath: WebDavPathRepo
   webdavState: WebDavStateRepo

@@ -1,21 +1,18 @@
-import { OpenAPIHono, z } from '@hono/zod-openapi'
+import { z } from '@hono/zod-openapi'
 import { AuthorizationScope } from '@shared/authorization'
 import type { Context } from 'hono'
 import { ZPAN_CLOUD_URL_DEFAULT } from '../../../shared/constants'
 import type { BindingState } from '../../../shared/types'
 import { originFromRequestUrl } from '../../domain/site-public-origin'
-import { licenseRequestHost } from '../../middleware/license-host'
+import { requestLanguage } from '../../middleware/error-handler'
+import { licenseRequestHost, loadRequestBindingState } from '../../middleware/license-host'
 import type { Env } from '../../middleware/platform'
+import { localizeMessage, textMessage } from '../../usecases/ports'
 import { runtimeInfo } from '../../usecases/site/instance-info'
-import {
-  initiatePairing,
-  loadBindingState,
-  pollPairing,
-  triggerRefresh,
-  unbindLicense,
-} from '../../usecases/site/licensing'
+import { initiatePairing, pollPairing, triggerRefresh, unbindLicense } from '../../usecases/site/licensing'
 import { getSitePublicOrigin } from '../../usecases/site/public-origin'
 import { authRoute, errorResponse, jsonContent } from '../openapi'
+import { createRouter } from '../router'
 
 function getCloudBaseUrl(c: Context<Env>): string {
   return c.get('platform').getEnv('ZPAN_CLOUD_URL') ?? ZPAN_CLOUD_URL_DEFAULT
@@ -150,14 +147,13 @@ const unbindRoute = authRoute(
 
 async function loadCurrentBinding(c: Context<Env>) {
   const cloudBaseUrl = getCloudBaseUrl(c)
-  const currentHost = await licenseRequestHost(c)
   return {
-    ...(await loadBindingState(c.get('deps'), { currentHost, cloudBaseUrl })),
+    ...(await loadRequestBindingState(c, cloudBaseUrl)),
     cloud_dashboard_url: cloudDashboardUrl(cloudBaseUrl),
   } satisfies BindingState
 }
 
-export const licensing = new OpenAPIHono<Env>().openapi(entitlementsRoute, async (c) => {
+export const licensing = createRouter().openapi(entitlementsRoute, async (c) => {
   const state = await loadCurrentBinding(c)
   return c.json(
     {
@@ -170,10 +166,18 @@ export const licensing = new OpenAPIHono<Env>().openapi(entitlementsRoute, async
   )
 })
 
-const adminApp = new OpenAPIHono<Env>()
+const adminApp = createRouter()
 
 export const licensingAdmin = adminApp
-  .openapi(bindingRoute, async (c) => c.json(await loadCurrentBinding(c), 200))
+  .openapi(bindingRoute, async (c) => {
+    const state = await loadCurrentBinding(c)
+    // The refresh error is a product message, shown in the request's language.
+    c.header('Vary', 'Accept-Language', { append: true })
+    const lastRefreshError = state.last_refresh_error
+      ? localizeMessage(textMessage(state.last_refresh_error), requestLanguage(c.req.raw))
+      : undefined
+    return c.json({ ...state, last_refresh_error: lastRefreshError }, 200)
+  })
   .openapi(initiatePairingRoute, async (c) => {
     const pairing = await initiatePairing(c.get('deps'), {
       baseUrl: getCloudBaseUrl(c),

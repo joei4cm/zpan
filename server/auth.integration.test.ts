@@ -4,7 +4,7 @@ import { BASE62_PATTERN } from '@shared/ids'
 import { WORKSPACE_AUTHORIZATION_DETAIL_TYPE } from '@shared/oauth'
 import { isPersonalOrgLike } from '@shared/org-slugs'
 import { deriveDpopAth } from 'better-auth/oauth2'
-import { eq, sql } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { exportJWK, generateKeyPair, SignJWT } from 'jose'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createInviteRepo } from './adapters/repos/invite.js'
@@ -242,6 +242,7 @@ describe('registration gate — closed mode', () => {
       .where(eq(authSchema.user.email, 'first@example.com'))
       .limit(1)
     const invitation = await createSiteInvitationRepo(ctx.db).createSiteInvitation(admin.id, 'invited@example.com')
+    if (typeof invitation === 'string') throw new Error(invitation)
 
     const res = await signUp(ctx, 'invited@example.com', { siteInvitationToken: invitation.token })
 
@@ -258,6 +259,7 @@ describe('registration gate — closed mode', () => {
       .where(eq(authSchema.user.email, 'first@example.com'))
       .limit(1)
     const invitation = await createSiteInvitationRepo(ctx.db).createSiteInvitation(admin.id, 'invited@example.com')
+    if (typeof invitation === 'string') throw new Error(invitation)
 
     const res = await signUp(ctx, 'invited@example.com', { siteInvitationToken: invitation.token })
     const body = (await res.json()) as { user: { id: string } }
@@ -281,6 +283,7 @@ describe('registration gate — closed mode', () => {
       .where(eq(authSchema.user.email, 'first@example.com'))
       .limit(1)
     const invitation = await createSiteInvitationRepo(ctx.db).createSiteInvitation(admin.id, 'invited@example.com')
+    if (typeof invitation === 'string') throw new Error(invitation)
 
     const res = await signUp(ctx, 'other@example.com', { siteInvitationToken: invitation.token })
 
@@ -397,43 +400,6 @@ describe('isEmailConfigured — via emailVerification conditional', () => {
     })
     // The endpoint returns 200 regardless; the callback silently returns early
     expect(res.status).toBe(200)
-  })
-})
-
-describe('Better Auth account issuer (deprecated column, no longer referenced)', () => {
-  it.each([
-    ['backfilled by 0089', 'local:credential'],
-    ['never backfilled', ''],
-  ])('signs in a legacy credential account whose issuer was %s', async (_label, issuer) => {
-    const ctx = await createTestApp()
-    const email = `legacy-${issuer || 'empty'}@example.com`.replace(/:/g, '-')
-    await signUp(ctx, email)
-    const user = await ctx.db.query.user.findFirst({ where: eq(authSchema.user.email, email) })
-    ctx.db.run(sql`UPDATE account SET issuer = ${issuer} WHERE user_id = ${user!.id}`)
-
-    const res = await ctx.app.request('/api/auth/sign-in/email', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password: 'password123456' }),
-    })
-    expect(res.status).toBe(200)
-  })
-
-  it('signs up and signs in once the issuer column is dropped', async () => {
-    const ctx = await createTestApp()
-    ctx.db.run(sql`ALTER TABLE account DROP COLUMN issuer`)
-    const email = 'no-issuer-column@example.com'
-    await signUp(ctx, email)
-
-    const res = await ctx.app.request('/api/auth/sign-in/email', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password: 'password123456' }),
-    })
-    expect(res.status).toBe(200)
-    const user = await ctx.db.query.user.findFirst({ where: eq(authSchema.user.email, email) })
-    const account = await ctx.db.query.account.findFirst({ where: eq(authSchema.account.userId, user!.id) })
-    expect(account).toMatchObject({ providerId: 'credential' })
   })
 })
 
@@ -1725,7 +1691,7 @@ describe('OAuth consent guards', () => {
       method: 'POST',
       headers: { Authorization: basic, 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
-        token: `${exchanged.access_token.slice(0, -1)}x`,
+        token: tamperSignature(exchanged.access_token),
         token_type_hint: 'access_token',
       }).toString(),
     })
@@ -2314,3 +2280,11 @@ describe('origin check — loopback and LAN origins are trusted without config',
     expect(res.status).toBe(403)
   })
 })
+
+// Changes a character well inside the JWS signature. The last base64url character of a
+// 64-byte signature carries 4 ignored bits, so tampering it can leave the token valid.
+function tamperSignature(token: string): string {
+  const index = token.length - 10
+  const replacement = token[index] === 'A' ? 'B' : 'A'
+  return `${token.slice(0, index)}${replacement}${token.slice(index + 1)}`
+}

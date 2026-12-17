@@ -13,6 +13,7 @@ import {
   type StoreOrder,
   type StoreProduct,
   type StripeGateway,
+  textMessage,
 } from '../ports'
 
 export type LocalCommerceDeps = {
@@ -180,7 +181,7 @@ async function openStripeCheckout(
       customerId = customer.id
       await deps.localStore.upsertCustomer(order.orgId, customerId)
     } catch (error) {
-      return { ok: false, error: badGateway((error as Error).message) }
+      return { ok: false, error: badGateway(textMessage((error as Error).message)) }
     }
   }
   if (order.stripeSessionId) {
@@ -219,7 +220,7 @@ async function openStripeCheckout(
     await deps.localStore.updateOrder(order.id, { stripeSessionId: session.id, stripeCustomerId: customerId })
     return { ok: true, value: { orderId: order.id, url: session.url, paymentId: session.id } }
   } catch (error) {
-    return { ok: false, error: badGateway((error as Error).message) }
+    return { ok: false, error: badGateway(textMessage((error as Error).message)) }
   }
 }
 
@@ -405,7 +406,7 @@ export async function createLocalBillingPortalSession(
     })
     return { ok: true, value: { url: session.url, stripeSubscriptionId: '' } }
   } catch (error) {
-    return { ok: false, error: badGateway((error as Error).message) }
+    return { ok: false, error: badGateway(textMessage((error as Error).message)) }
   }
 }
 
@@ -501,7 +502,7 @@ export async function processStripeWebhook(
       payloadHash,
     })
   } catch (error) {
-    return { ok: false, error: badRequest((error as Error).message, 'WEBHOOK_CONFLICT') }
+    return { ok: false, error: badRequest(textMessage((error as Error).message), 'WEBHOOK_CONFLICT') }
   }
   if (claim.duplicate) return { ok: true, duplicate: true, eventId: event.id }
 
@@ -608,7 +609,7 @@ export async function processStripeWebhook(
     return { ok: true, duplicate: true, eventId: event.id }
   } catch (error) {
     await deps.localStore.markStripeWebhookEvent(claim.id, 'failed', (error as Error).message).catch(() => undefined)
-    return { ok: false, error: badGateway((error as Error).message) }
+    return { ok: false, error: badGateway(textMessage((error as Error).message)) }
   }
 }
 

@@ -11,6 +11,7 @@ import { createStorageUsageRepo } from '../adapters/repos/storage-usage.js'
 import { cloudTrafficReports, downloadTasks, orgQuotaEntitlements, orgQuotas } from '../db/schema.js'
 import { currentTrafficPeriod } from '../domain/quota.js'
 import { adminHeaders, authedHeaders, createTestApp, seedBusinessLicense, seedProLicense } from '../test/setup.js'
+import { mintSiblingTaskUploadToken, mintTaskUploadContext } from '../test/task-upload.js'
 import { type ConfirmUploadOptions, confirmUpload as confirmUploadUsecase } from '../usecases/object.js'
 import type {
   ActorIdentity,
@@ -368,6 +369,26 @@ describe('Objects API', () => {
     expect(body.items.map((item) => item.id)).toEqual(['ReportsFolder'])
   })
 
+  it('GET /api/objects with a search covers every folder of the active space [spec: header-search/files-active-space]', async () => {
+    const { app, db } = await createTestApp()
+    const headers = await authedHeaders(app)
+    await insertStorage(db)
+    const orgId = await getOrgId(db)
+
+    await insertFolder(db, orgId, { id: 'WorkFolder', name: 'work' })
+    await insertFolder(db, orgId, { id: 'NestedFolder', name: 'Quarterly Reports', parent: 'work' })
+    await insertFile(db, orgId, { id: 'DeepFile', name: 'q3-REPORT.pdf', parent: 'work/Quarterly Reports' })
+    await insertFile(db, orgId, { id: 'RootFile', name: 'notes.txt' })
+    await insertFile(db, orgId, { id: 'TrashedFile', name: 'old report.pdf', trashedAt: Date.now() })
+    await insertFile(db, 'another-space', { id: 'ForeignFile', name: 'their report.pdf' })
+
+    const res = await app.request('/api/objects?path=elsewhere&search=report', { headers })
+    expect(res.status).toBe(200)
+    const body = (await res.json()) as { items: Array<{ id: string; parent: string }> }
+    expect(body.items.map((item) => item.id).sort()).toEqual(['DeepFile', 'NestedFolder'])
+    expect(body.items.find((item) => item.id === 'DeepFile')?.parent).toBe('work/Quarterly Reports')
+  })
+
   it('POST /api/objects creates a folder [spec: objects/create-folder]', async () => {
     const { app, db } = await createTestApp()
     const headers = await authedHeaders(app)
@@ -723,6 +744,36 @@ describe('Objects API', () => {
     const body = (await res.json()) as { items: Array<{ id: string }> }
     expect(body.items).toHaveLength(1)
     expect(body.items.map((item) => item.id)).toEqual(['album'])
+  })
+
+  it('lists a file trashed before its folder on its own and restores it to the root [spec: objects/list-trashed-earlier-child]', async () => {
+    const { app, db } = await createTestApp()
+    const headers = await authedHeaders(app)
+    await insertStorage(db)
+    const orgId = await getOrgId(db)
+    await insertFolder(db, orgId, { id: 'alpha', name: 'alpha' })
+    await insertFile(db, orgId, { id: 'report', name: 'report.txt', parent: 'alpha' })
+    await insertFile(db, orgId, { id: 'kept', name: 'report (1).txt', parent: 'alpha' })
+
+    expect((await app.request('/api/objects/report', { method: 'DELETE', headers })).status).toBe(204)
+    expect((await app.request('/api/objects/alpha', { method: 'DELETE', headers })).status).toBe(204)
+
+    const listed = (await (await app.request('/api/trash/objects', { headers })).json()) as {
+      items: Array<{ id: string }>
+    }
+    expect(listed.items.map((item) => item.id)).toEqual(['alpha', 'report'])
+
+    const res = await app.request('/api/trash/objects/report/restorations', {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ id: 'report', parent: '', name: 'report.txt' })
+    const after = (await (await app.request('/api/trash/objects', { headers })).json()) as {
+      items: Array<{ id: string }>
+    }
+    expect(after.items.map((item) => item.id)).toEqual(['alpha'])
   })
 
   it('DELETE /api/trash/objects/:id permanently purges a trashed folder [spec: objects/purge-folder]', async () => {
@@ -1430,6 +1481,7 @@ describe('Objects API — name conflict (409 responses)', () => {
     await insertStorage(db)
     const orgId = await getOrgId(db)
     await insertFile(db, orgId, { id: 'm1', name: 'file.txt' })
+    await insertFolder(db, orgId, { id: 'Destm2', name: 'Dest' })
     await insertFile(db, orgId, { id: 'm2', name: 'file.txt', parent: 'Dest' })
 
     const res = await app.request('/api/objects/m1', {
@@ -1449,6 +1501,7 @@ describe('Objects API — name conflict (409 responses)', () => {
     await insertStorage(db)
     const orgId = await getOrgId(db)
     await insertFile(db, orgId, { id: 'm1', name: 'file.txt' })
+    await insertFolder(db, orgId, { id: 'Destm2', name: 'Dest' })
     await insertFile(db, orgId, { id: 'm2', name: 'file.txt', parent: 'Dest' })
 
     const res = await app.request('/api/objects/m1', {
@@ -1488,6 +1541,95 @@ describe('Objects API — name conflict (409 responses)', () => {
     expect(res.status).toBe(409)
     const body = (await res.json()) as { error: { details: Array<{ reason: string }> } }
     expect(body.error.details[0].reason).toBe('NAME_CONFLICT')
+  })
+
+  // Another writer creating the same name between our pre-check and our write:
+  // the trigger plays that writer, so the race happens on every run. Its row
+  // rolls back with the failed write, so there is no winner left to name.
+  async function raceSameName(db: TestDbForMatter, orgId: string, event: string, name: string, parent: string) {
+    await db.run(
+      sql.raw(`
+      CREATE TRIGGER race_same_name BEFORE ${event} ON matters
+      WHEN NEW.name = '${name}' AND NEW.status = 'active' AND NEW.id <> 'winner'
+      BEGIN
+        INSERT INTO matters (id, org_id, alias, name, type, size, dirtype, parent, object, storage_id, status, created_at, updated_at)
+        VALUES ('winner', '${orgId}', 'winner-alias', NEW.name, NEW.type, 0, NEW.dirtype, '${parent}', '', NEW.storage_id, 'active', NEW.created_at, NEW.updated_at);
+      END`),
+    )
+  }
+
+  async function expectNameConflict(res: Response, conflictingId?: string) {
+    expect(res.status).toBe(409)
+    const body = (await res.json()) as {
+      error: { details: Array<{ reason: string; metadata: Record<string, string> }> }
+    }
+    expect(body.error.details[0].reason).toBe('NAME_CONFLICT')
+    expect(body.error.details[0].metadata.conflictingId).toBe(conflictingId)
+    expect(body.error.details[0].metadata.conflictingName).toBeTruthy()
+  }
+
+  it('concurrent POST /api/objects for the same new folder answers one 201 and one 409 [spec: objects/create-conflict]', async () => {
+    const { app, db } = await createTestApp()
+    const headers = await authedHeaders(app)
+    await insertStorage(db)
+    const orgId = await getOrgId(db)
+    await insertFolder(db, orgId, { id: 'TVFolder', name: 'TV' })
+    const create = () =>
+      app.request('/api/objects', {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Fleabag (2016)', type: 'folder', dirtype: 1, parent: 'TV', onConflict: 'fail' }),
+      })
+
+    const responses = await Promise.all([create(), create()])
+
+    expect(responses.map((r) => r.status).sort()).toEqual([201, 409])
+    const created = (await responses.find((r) => r.status === 201)?.json()) as { id: string }
+    await expectNameConflict(responses.find((r) => r.status === 409) as Response, created.id)
+  })
+
+  for (const onConflict of ['fail', 'rename', 'replace']) {
+    it(`POST /api/objects that loses a folder-name race answers 409, not 500 (onConflict: ${onConflict})`, async () => {
+      const { app, db } = await createTestApp()
+      const headers = await authedHeaders(app)
+      await insertStorage(db)
+      const orgId = await getOrgId(db)
+      await insertFolder(db, orgId, { id: 'TVFolder', name: 'TV' })
+      await raceSameName(db, orgId, 'INSERT', 'Fleabag (2016)', 'TV')
+
+      const res = await app.request('/api/objects', {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Fleabag (2016)', type: 'folder', dirtype: 1, parent: 'TV', onConflict }),
+      })
+
+      await expectNameConflict(res)
+      const rows = await listMatters(db, orgId, { parent: 'TV', pageSize: 50 })
+      expect(rows.items).toEqual([])
+    })
+  }
+
+  it('POST .../completions that loses a same-name race answers 409, not 500', async () => {
+    const { app, db } = await createTestApp()
+    const headers = await authedHeaders(app)
+    await insertStorage(db)
+    const orgId = await getOrgId(db)
+    const createRes = await app.request('/api/objects', {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'season01-poster.jpg', type: 'image/jpeg', size: 10, parent: '', dirtype: 0 }),
+    })
+    const created = (await createRes.json()) as { id: string; upload: { sessionId: string } }
+    await raceSameName(db, orgId, 'UPDATE OF status', 'season01-poster.jpg', '')
+
+    const res = await app.request(`/api/objects/${created.id}/uploads/${created.upload.sessionId}/completions`, {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ parts: [{ partNumber: 1, etag: 'abc' }] }),
+    })
+
+    await expectNameConflict(res)
+    expect((await getMatter(db, created.id, orgId))?.status).toBe('draft')
   })
 
   it('POST /api/trash/objects/:id/restorations returns 409 when restore name is already taken [spec: objects/restore-conflict]', async () => {
@@ -1535,6 +1677,7 @@ describe('Objects API — name conflict (409 responses)', () => {
     await insertStorage(db)
     const orgId = await getOrgId(db)
     await insertFile(db, orgId, { id: 'src1', name: 'doc.txt' })
+    await insertFolder(db, orgId, { id: 'Destdst1', name: 'Dest' })
     await insertFile(db, orgId, { id: 'dst1', name: 'doc.txt', parent: 'Dest' })
 
     const res = await app.request('/api/objects/src1/copies', {
@@ -1554,6 +1697,7 @@ describe('Objects API — name conflict (409 responses)', () => {
     await insertStorage(db)
     const orgId = await getOrgId(db)
     await insertFile(db, orgId, { id: 'src2', name: 'photo.jpg' })
+    await insertFolder(db, orgId, { id: 'Destdst2', name: 'Dest' })
     await insertFile(db, orgId, { id: 'dst2', name: 'photo.jpg', parent: 'Dest' })
 
     const res = await app.request('/api/objects/src2/copies', {
@@ -1787,6 +1931,118 @@ describe('POST /api/objects/:id/transfers', () => {
     expect(res.status).toBe(201)
     const body = (await res.json()) as { saved: Array<{ name: string }> }
     expect(body.saved.map((m) => m.name)).toEqual(expect.arrayContaining(['Album', 'pic.png']))
+  })
+
+  describe('media metadata [spec: file-metadata/transfer]', () => {
+    async function setMetadata(db: Awaited<ReturnType<typeof createTestApp>>['db'], id: string, media: unknown) {
+      await db.run(sql`UPDATE matters SET metadata = ${JSON.stringify({ media })} WHERE id = ${id}`)
+    }
+
+    async function liveMatters(db: Awaited<ReturnType<typeof createTestApp>>['db'], orgId: string) {
+      const rows = await db.all<{ id: string; name: string; metadata: string | null }>(
+        sql`SELECT id, name, metadata FROM matters WHERE org_id = ${orgId} AND status = 'active'`,
+      )
+      const byName = new Map(rows.map((r) => [r.name, { id: r.id, media: r.metadata && JSON.parse(r.metadata).media }]))
+      return (name: string) => {
+        const row = byName.get(name)
+        if (!row) throw new Error(`${name} is not in ${orgId}`)
+        return row
+      }
+    }
+
+    // The Movies and TV Shows pages read the session's active workspace.
+    async function openSpace(app: TestApp, headers: Record<string, string>, orgId: string) {
+      const res = await app.request('/api/auth/organization/set-active', {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ organizationId: orgId }),
+      })
+      const cookies = res.headers.getSetCookie()
+      if (cookies.length > 0) headers.Cookie = cookies.map((cookie) => cookie.split(';')[0]).join('; ')
+    }
+
+    async function setupSpaces(teamId: string) {
+      const { app, db } = await createTestApp()
+      const headers = await authedHeaders(app)
+      await insertStorage(db)
+      const orgId = await getOrgId(db)
+      const userId = await getUserIdByEmail(db, 'test@example.com')
+      await insertTeamOrg(db, teamId)
+      await insertMember(db, teamId, userId, 'owner')
+      await insertStorageEntitlement(db, teamId, 10_000_000)
+      return { app, db, headers, orgId }
+    }
+
+    const tmdbMovie = { kind: 'movie', tmdb: { id: 27205, type: 'movie' }, title: 'Inception' }
+
+    it('moves a scraped movie folder with its metadata pointing at the moved images', async () => {
+      const { app, db, headers, orgId } = await setupSpaces('Teammovie')
+      await insertFolder(db, orgId, { id: 'Mfolder', name: 'Inception (2010)' })
+      await insertFile(db, orgId, { id: 'Mvideo', name: 'Inception.mkv', parent: 'Inception (2010)' })
+      await insertFile(db, orgId, { id: 'Mposter', name: 'Inception-poster.jpg', parent: 'Inception (2010)' })
+      await insertFile(db, orgId, { id: 'Mfanart', name: 'Inception-fanart.jpg', parent: 'Inception (2010)' })
+      await setMetadata(db, 'Mvideo', { ...tmdbMovie, poster: 'Mposter', fanart: 'Mfanart' })
+
+      const res = await transferRequest(app, headers, 'Mfolder', { targetOrgId: 'Teammovie', mode: 'move' })
+      expect(res.status).toBe(201)
+      expect(((await res.json()) as { sourceDeleted: boolean }).sourceDeleted).toBe(true)
+
+      const target = await liveMatters(db, 'Teammovie')
+      expect(target('Inception.mkv').media).toEqual({
+        ...tmdbMovie,
+        poster: target('Inception-poster.jpg').id,
+        fanart: target('Inception-fanart.jpg').id,
+      })
+      await openSpace(app, headers, 'Teammovie')
+      const movies = await app.request('/api/media/movies', { headers })
+      expect(movies.status).toBe(200)
+      const page = (await movies.json()) as { items: Array<{ id: string; media: { poster?: string } }> }
+      expect(page.items.map((item) => [item.id, item.media.poster])).toEqual([
+        [target('Inception.mkv').id, target('Inception-poster.jpg').id],
+      ])
+    })
+
+    it('moves a scraped show with its show and episode images remapped', async () => {
+      const { app, db, headers, orgId } = await setupSpaces('Teamshow')
+      const show = { kind: 'tvshow', tmdb: { id: 1399, type: 'tv' }, title: 'Show' }
+      const episode = { kind: 'episode', tmdb: { id: 1399, type: 'tv' }, season: 1, episode: 1 }
+      await insertFolder(db, orgId, { id: 'Sfolder', name: 'Show (2011)' })
+      await insertFile(db, orgId, { id: 'Sposter', name: 'poster.jpg', parent: 'Show (2011)' })
+      await insertFile(db, orgId, { id: 'Sfanart', name: 'fanart.jpg', parent: 'Show (2011)' })
+      await insertFolder(db, orgId, { id: 'Sseason', name: 'Season 01', parent: 'Show (2011)' })
+      await insertFile(db, orgId, { id: 'Sep', name: 'S01E01.mkv', parent: 'Show (2011)/Season 01' })
+      await insertFile(db, orgId, { id: 'Sthumb', name: 'S01E01-thumb.jpg', parent: 'Show (2011)/Season 01' })
+      await setMetadata(db, 'Sfolder', { ...show, poster: 'Sposter', fanart: 'Sfanart' })
+      await setMetadata(db, 'Sep', { ...episode, still: 'Sthumb' })
+
+      const res = await transferRequest(app, headers, 'Sfolder', { targetOrgId: 'Teamshow', mode: 'move' })
+      expect(res.status).toBe(201)
+
+      const target = await liveMatters(db, 'Teamshow')
+      expect(target('Show (2011)').media).toEqual({
+        ...show,
+        poster: target('poster.jpg').id,
+        fanart: target('fanart.jpg').id,
+      })
+      expect(target('S01E01.mkv').media).toEqual({ ...episode, still: target('S01E01-thumb.jpg').id })
+      await openSpace(app, headers, 'Teamshow')
+      const shows = await app.request('/api/media/shows', { headers })
+      const page = (await shows.json()) as { items: Array<{ id: string }> }
+      expect(page.items.map((item) => item.id)).toEqual([target('Show (2011)').id])
+    })
+
+    it('drops image references to sidecars that did not travel with the video', async () => {
+      const { app, db, headers, orgId } = await setupSpaces('Teamalone')
+      await insertFile(db, orgId, { id: 'Avideo', name: 'Inception.mkv' })
+      await insertFile(db, orgId, { id: 'Aposter', name: 'Inception-poster.jpg' })
+      await setMetadata(db, 'Avideo', { ...tmdbMovie, poster: 'Aposter', fanart: 'Aposter' })
+
+      const res = await transferRequest(app, headers, 'Avideo', { targetOrgId: 'Teamalone', mode: 'copy' })
+      expect(res.status).toBe(201)
+
+      const target = await liveMatters(db, 'Teamalone')
+      expect(target('Inception.mkv').media).toEqual(tmdbMovie)
+    })
   })
 
   it('rejects transfer into a team the user is not a member of [spec: objects/transfer-permission]', async () => {
@@ -2064,7 +2320,7 @@ describe('Objects API — quota enforcement', () => {
     )
   }
 
-  it('surfaces capacity-offer lookup failures instead of reporting quota exhaustion', async () => {
+  it('answers the standard quota error when the capacity-offer lookup fails [spec: objects/create-capacity-lookup-failed]', async () => {
     const { app, db } = await createTestApp({ ZPAN_CLOUD_URL: 'https://cloud.example' })
     await seedBusinessLicense(db, 'https://cloud.example')
     const headers = await authedHeaders(app)
@@ -2073,8 +2329,11 @@ describe('Objects API — quota enforcement', () => {
     await setOrgQuota(db, orgId, 100, 90)
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => Response.json({ error: { code: 'cloud_unavailable' } }, { status: 503 })),
+      vi.fn(async () => {
+        throw new TypeError('Network connection lost.')
+      }),
     )
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     const res = await app.request('/api/objects', {
       method: 'POST',
@@ -2088,13 +2347,15 @@ describe('Objects API — quota enforcement', () => {
       }),
     })
 
-    expect(res.status).toBe(502)
+    expect(res.status).toBe(422)
     await expect(res.json()).resolves.toMatchObject({
       error: {
-        message: 'cloud_unavailable',
-        details: [{ reason: 'UNAVAILABLE' }],
+        message: 'Quota exceeded',
+        details: [{ reason: 'QUOTA_EXCEEDED' }],
       },
     })
+    expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('Network connection lost.'))
+    consoleError.mockRestore()
   })
 
   // ─── POST /api/objects/copy — quota enforcement ──────────────────────────
@@ -2165,6 +2426,7 @@ describe('Objects API — quota enforcement', () => {
       const orgId = await getOrgId(db)
       await setOrgQuota(db, orgId, 1000, 100)
       await insertFile(db, orgId, { id: 'Mcopys3fail', name: 'fail.txt', size: 200 })
+      await insertFolder(db, orgId, { id: 'Archivefolder', name: 'Archive' })
       vi.mocked(S3Service.prototype.copyObject).mockRejectedValueOnce(new Error('copy failed'))
 
       const res = await app.request('/api/objects/Mcopys3fail/copies', {
@@ -2546,7 +2808,12 @@ describe('Objects API — quota enforcement', () => {
 
       expect(res.status).toBe(402)
       await expect(res.json()).resolves.toMatchObject({
-        error: 'CAPACITY_REQUIRED',
+        error: {
+          code: 402,
+          message: 'This workspace does not have enough storage for this file. Upgrade its storage to continue.',
+          status: 'RESOURCE_EXHAUSTED',
+          details: [{ reason: 'CAPACITY_REQUIRED', domain: 'zpan.dev' }],
+        },
         requestHash: expect.stringMatching(/^[0-9a-f]{64}$/),
         requestedBytes: 11,
         usedBytes: 90,
@@ -2562,6 +2829,32 @@ describe('Objects API — quota enforcement', () => {
           },
         ],
       })
+    })
+
+    it('answers the capacity offer in the request language [spec: objects/create-capacity-offer]', async () => {
+      const { app, db } = await createTestApp()
+      await seedProLicense(db)
+      const headers = await authedHeaders(app)
+      await insertStorage(db)
+      const orgId = await getOrgId(db)
+      await setOrgQuota(db, orgId, 0, 90)
+      await addStorageEntitlement(db, orgId, 100)
+      stubCapacityStoreWithOffer()
+
+      const res = await createDraftResponse(
+        app,
+        { ...headers, 'Accept-Language': 'zh-CN' },
+        { name: 'upgrade.txt', size: 11 },
+      )
+
+      expect(res.status).toBe(402)
+      const body = (await res.json()) as {
+        error: { message: string; details: { reason: string }[] }
+        offers: unknown[]
+      }
+      expect(body.error.message).toBe('此空间的存储空间不足，无法上传该文件。升级存储后即可继续。')
+      expect(body.error.details[0].reason).toBe('CAPACITY_REQUIRED')
+      expect(body.offers).toHaveLength(1)
     })
 
     it('rejects upload preparation when no capacity offer can satisfy the request [spec: objects/create-capacity-unavailable]', async () => {
@@ -2900,90 +3193,6 @@ async function createUserApiKey(
   return result.key
 }
 
-const downloaderHeartbeat = {
-  version: '1.0.0',
-  hostname: 'host',
-  platform: 'linux',
-  arch: 'x64',
-  engine: 'aria2',
-  capabilities: ['http', 'magnet', 'torrent'],
-  maxConcurrentTasks: 2,
-  currentTasks: 0,
-  downloadBps: 0,
-  uploadBps: 0,
-  freeDiskBytes: 1024 * 1024 * 1024,
-}
-
-// Registers a downloader, creates a task, lets heartbeat claim it, and returns
-// the upload token plus the task's target folder. The token authenticates as a
-// `download-task-upload` principal scoped to that task/folder.
-async function mintTaskUploadContext(
-  app: TestApp,
-  db: TestDb,
-  opts: { targetFolder: string },
-): Promise<{ uploadToken: string; targetFolder: string; orgId: string }> {
-  const admin = await adminHeaders(app)
-  const codeRes = await app.request('/api/auth/device/code', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ client_id: 'zpan-cli', scope: 'downloader:register' }),
-  })
-  const code = (await codeRes.json()) as { device_code: string; user_code: string }
-  await app.request(`/api/auth/device?user_code=${encodeURIComponent(code.user_code)}`, { headers: admin })
-  await app.request('/api/auth/device/approve', {
-    method: 'POST',
-    headers: { ...admin, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ userCode: code.user_code }),
-  })
-  const tokenRes = await app.request('/api/auth/device/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
-      device_code: code.device_code,
-      client_id: 'zpan-cli',
-    }),
-  })
-  const cliToken = (await tokenRes.json()) as { access_token: string }
-  const downloaderHeaders = { Authorization: `Bearer ${cliToken.access_token}`, 'Content-Type': 'application/json' }
-  const createDownloaderRes = await app.request('/api/downloads/downloaders', {
-    method: 'POST',
-    headers: downloaderHeaders,
-    body: JSON.stringify({ name: 'object-error-downloader', heartbeat: downloaderHeartbeat }),
-  })
-  const downloader = (await createDownloaderRes.json()) as { token: string }
-  await app.request('/api/downloads/downloaders/me/heartbeats', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${downloader.token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...downloaderHeartbeat, currentTasks: 0 }),
-  })
-
-  const user = await adminHeaders(app)
-  const createTaskRes = await app.request('/api/downloads/tasks', {
-    method: 'POST',
-    headers: { ...user, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      source: { type: 'http', uri: 'https://example.com/file.txt' },
-      targetFolder: opts.targetFolder,
-      name: 'file.txt',
-    }),
-  })
-  expect(createTaskRes.status).toBe(201)
-
-  const assignedRes = await app.request('/api/downloads/downloaders/me/heartbeats', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${downloader.token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...downloaderHeartbeat, currentTasks: 0 }),
-  })
-  const assigned = (await assignedRes.json()) as {
-    assignments: Array<{ status: { assignment?: { uploadToken?: string } } }>
-  }
-  const uploadToken = assigned.assignments[0]?.status.assignment?.uploadToken
-  if (!uploadToken) throw new Error('upload_token_missing')
-  const orgRows = await db.all<{ orgId: string }>(sql`SELECT org_id AS orgId FROM download_tasks LIMIT 1`)
-  return { uploadToken, targetFolder: opts.targetFolder, orgId: orgRows[0].orgId }
-}
-
 describe('Objects API — error branches', () => {
   it('accepts a download-task-upload token scoped to a Unicode target folder', async () => {
     const { app, db } = await createTestApp({ DOWNLOAD_TOKEN_SECRET: 'test-download-token-secret' })
@@ -3177,6 +3386,169 @@ describe('Objects API — error branches', () => {
     expect(res.status).toBe(403)
   })
 
+  it('lets a download-task-upload token delete a file its own task created [spec: download-tasks/failed-upload-cleanup]', async () => {
+    const { app, db } = await createTestApp({ DOWNLOAD_TOKEN_SECRET: 'test-download-token-secret' })
+    await insertStorage(db)
+    const { uploadToken } = await mintTaskUploadContext(app, db, { targetFolder: 'Remote' })
+    const taskHeaders = { Authorization: `Bearer ${uploadToken}` }
+    const id = await _uploadFile(app, taskHeaders, { name: 'partial.srt', parent: 'Remote' })
+
+    const res = await app.request(`/api/objects/${id}`, { method: 'DELETE', headers: taskHeaders })
+    expect(res.status).toBe(204)
+
+    // The partial file is gone from the drive and from the trash: the task never
+    // handed it to the user, so nothing is left for them to clean up.
+    const admin = await adminHeaders(app)
+    expect((await app.request(`/api/objects/${id}`, { headers: admin })).status).toBe(404)
+    const trash = (await (await app.request('/api/trash/objects', { headers: admin })).json()) as {
+      items: Array<{ id: string }>
+    }
+    expect(trash.items.map((item) => item.id)).not.toContain(id)
+  })
+
+  it('rejects a download-task-upload token deleting a file another task created [spec: download-tasks/task-token-delete-scope]', async () => {
+    const { app, db } = await createTestApp({ DOWNLOAD_TOKEN_SECRET: 'test-download-token-secret' })
+    await insertStorage(db)
+    const first = await mintTaskUploadContext(app, db, { targetFolder: 'Remote' })
+    // The second task runs on the same downloader, so only the task tells them apart.
+    const second = await mintSiblingTaskUploadToken(app, first)
+    const id = await _uploadFile(
+      app,
+      { Authorization: `Bearer ${first.uploadToken}` },
+      {
+        name: 'first-task.mkv',
+        parent: 'Remote',
+      },
+    )
+
+    const res = await app.request(`/api/objects/${id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${second.uploadToken}` },
+    })
+    expect(res.status).toBe(403)
+    const admin = await adminHeaders(app)
+    expect((await app.request(`/api/objects/${id}`, { headers: admin })).status).toBe(200)
+  })
+
+  describe('cancelling an uploading task [spec: download-tasks/canceled-upload-cleanup]', () => {
+    async function uploadedTask() {
+      const { app, db } = await createTestApp({ DOWNLOAD_TOKEN_SECRET: 'test-download-token-secret' })
+      await insertStorage(db)
+      const context = await mintTaskUploadContext(app, db, { targetFolder: 'Remote' })
+      const sibling = await mintSiblingTaskUploadToken(app, context)
+      const taskHeaders = { Authorization: `Bearer ${context.uploadToken}` }
+      const folderRes = await app.request('/api/objects', {
+        method: 'POST',
+        headers: { ...taskHeaders, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Sintel', type: 'folder', dirtype: 1, parent: 'Remote' }),
+      })
+      expect(folderRes.status).toBe(201)
+      const folder = (await folderRes.json()) as { id: string }
+      const own = await _uploadFile(app, taskHeaders, { name: 'a.mkv', parent: 'Remote/Sintel' })
+      const siblingFile = await _uploadFile(
+        app,
+        { Authorization: `Bearer ${sibling.uploadToken}` },
+        { name: 'b.mkv', parent: 'Remote' },
+      )
+      const admin = await adminHeaders(app)
+      const userFile = await _uploadFile(app, admin, { name: 'mine.txt', parent: 'Remote' })
+
+      const cancelRes = await app.request(`/api/downloads/tasks/${context.taskId}/status`, {
+        method: 'PUT',
+        headers: { ...admin, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'canceled' }),
+      })
+      expect(cancelRes.status).toBe(200)
+      await expect(cancelRes.json()).resolves.toMatchObject({ status: { state: 'canceling' } })
+      return { app, db, admin, context, folder: folder.id, own, siblingFile, userFile }
+    }
+
+    async function expectOnlyTaskFilesGone(t: Awaited<ReturnType<typeof uploadedTask>>) {
+      expect((await t.app.request(`/api/objects/${t.own}`, { headers: t.admin })).status).toBe(404)
+      const trash = (await (await t.app.request('/api/trash/objects', { headers: t.admin })).json()) as {
+        items: Array<{ id: string }>
+      }
+      expect(trash.items.map((item) => item.id)).not.toContain(t.own)
+      for (const kept of [t.siblingFile, t.userFile, t.folder]) {
+        expect((await t.app.request(`/api/objects/${kept}`, { headers: t.admin })).status).toBe(200)
+      }
+    }
+
+    it('removes the files the task created once its downloader acks the cancel', async () => {
+      const t = await uploadedTask()
+
+      const ackRes = await t.app.request(`/api/downloads/tasks/${t.context.taskId}`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${t.context.downloaderToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'canceled' }),
+      })
+      expect(ackRes.status).toBe(200)
+      await expect(ackRes.json()).resolves.toMatchObject({ status: { state: 'canceled' } })
+
+      await expectOnlyTaskFilesGone(t)
+    })
+
+    it('removes the files the task created when the stale-downloader sweep settles the cancel', async () => {
+      const t = await uploadedTask()
+      const staleHeartbeatAt = Date.now() - 120_000
+      await t.db.run(sql`
+        UPDATE downloaders SET last_heartbeat_at = ${staleHeartbeatAt}, status = 'offline', updated_at = ${staleHeartbeatAt}
+      `)
+      expect((await t.app.request('/api/downloads/downloaders', { headers: t.admin })).status).toBe(200)
+      const taskRes = await t.app.request(`/api/downloads/tasks/${t.context.taskId}`, { headers: t.admin })
+      await expect(taskRes.json()).resolves.toMatchObject({ status: { state: 'canceled' } })
+
+      await expectOnlyTaskFilesGone(t)
+    })
+
+    it('leaves the canceled task token no rights [spec: download-tasks/canceled-token-no-rights]', async () => {
+      const t = await uploadedTask()
+      const taskHeaders = { Authorization: `Bearer ${t.context.uploadToken}` }
+
+      expect((await t.app.request(`/api/objects/${t.own}`, { method: 'DELETE', headers: taskHeaders })).status).toBe(
+        401,
+      )
+      const createRes = await t.app.request('/api/objects', {
+        method: 'POST',
+        headers: { ...taskHeaders, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'late.mkv', type: 'video/x-matroska', size: 1, parent: 'Remote' }),
+      })
+      expect(createRes.status).toBe(401)
+    })
+  })
+
+  it('answers 404 when a download-task-upload token deletes an unknown object', async () => {
+    const { app, db } = await createTestApp({ DOWNLOAD_TOKEN_SECRET: 'test-download-token-secret' })
+    await insertStorage(db)
+    const { uploadToken } = await mintTaskUploadContext(app, db, { targetFolder: 'Remote' })
+
+    const res = await app.request('/api/objects/Mmissing', {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${uploadToken}` },
+    })
+    expect(res.status).toBe(404)
+  })
+
+  it('rejects a download-task-upload token deleting a folder its own task created', async () => {
+    const { app, db } = await createTestApp({ DOWNLOAD_TOKEN_SECRET: 'test-download-token-secret' })
+    await insertStorage(db)
+    const { uploadToken } = await mintTaskUploadContext(app, db, { targetFolder: 'Remote' })
+    const createRes = await app.request('/api/objects', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${uploadToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Sintel', type: 'folder', dirtype: 1, parent: 'Remote' }),
+    })
+    expect(createRes.status).toBe(201)
+    const folder = (await createRes.json()) as { id: string }
+
+    // Another task may have joined the folder, so a task token never removes one.
+    const res = await app.request(`/api/objects/${folder.id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${uploadToken}` },
+    })
+    expect(res.status).toBe(403)
+  })
+
   it('rejects a download-task-upload completion outside the task target folder', async () => {
     const { app, db } = await createTestApp({ DOWNLOAD_TOKEN_SECRET: 'test-download-token-secret' })
     await insertStorage(db)
@@ -3316,5 +3688,285 @@ describe('Objects API — error branches', () => {
     })
     expect(second.status).toBe(204)
     void db
+  })
+})
+
+describe('Objects API — writes need a live parent folder [spec: objects/parent-must-exist]', () => {
+  async function setup() {
+    const ctx = await createTestApp()
+    const headers = { ...(await authedHeaders(ctx.app)), 'Content-Type': 'application/json' }
+    await insertStorage(ctx.db)
+    const orgId = await getOrgId(ctx.db)
+    await insertFolder(ctx.db, orgId, { id: 'Docs', name: 'Docs' })
+    return { ...ctx, headers, orgId }
+  }
+
+  async function expectParentNotFound(res: Response) {
+    expect(res.status).toBe(409)
+    const body = (await res.json()) as { error: { message: string; details?: Array<{ reason: string }> } }
+    expect(body.error.details?.[0]?.reason).toBe('PARENT_FOLDER_NOT_FOUND')
+    expect(body.error.message).toBe('The destination folder does not exist')
+  }
+
+  async function countRows(db: TestDbForMatter, orgId: string): Promise<number> {
+    const rows = await db.all<{ n: number }>(sql`SELECT COUNT(*) AS n FROM matters WHERE org_id = ${orgId}`)
+    return Number(rows[0]?.n ?? 0)
+  }
+
+  it('refuses a folder created in a folder that does not exist', async () => {
+    const { app, db, headers, orgId } = await setup()
+    const before = await countRows(db, orgId)
+
+    const res = await app.request('/api/objects', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ name: 'child', type: 'folder', dirtype: 1, parent: 'Docs/ghost' }),
+    })
+
+    await expectParentNotFound(res)
+    expect(await countRows(db, orgId)).toBe(before)
+  })
+
+  it('refuses a file upload into a folder that does not exist, leaving no draft and no quota used', async () => {
+    const { app, db, headers, orgId } = await setup()
+    const before = await countRows(db, orgId)
+    const usedBefore = (await getOrgQuota(db, orgId))?.used ?? 0
+
+    const res = await app.request('/api/objects', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        name: 'orphan.bin',
+        type: 'application/octet-stream',
+        size: 300_000,
+        dirtype: 0,
+        parent: 'Docs/ghost2',
+      }),
+    })
+
+    await expectParentNotFound(res)
+    expect(await countRows(db, orgId)).toBe(before)
+    expect((await getOrgQuota(db, orgId))?.used ?? 0).toBe(usedBefore)
+  })
+
+  it('answers in Chinese when the request asks for it', async () => {
+    const { app, headers } = await setup()
+    const res = await app.request('/api/objects', {
+      method: 'POST',
+      headers: { ...headers, 'Accept-Language': 'zh-CN' },
+      body: JSON.stringify({ name: 'child', type: 'folder', dirtype: 1, parent: 'ghost' }),
+    })
+    expect(res.status).toBe(409)
+    const body = (await res.json()) as { error: { message: string } }
+    expect(body.error.message).toBe('目标文件夹不存在')
+  })
+
+  it('refuses a parent that differs from the live folder only in case', async () => {
+    const { app, headers } = await setup()
+    const res = await app.request('/api/objects', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ name: 'child', type: 'folder', dirtype: 1, parent: 'docs' }),
+    })
+    await expectParentNotFound(res)
+  })
+
+  it('refuses a parent that is a file or a trashed folder', async () => {
+    const { app, db, headers, orgId } = await setup()
+    await insertFile(db, orgId, { id: 'Plain', name: 'plain.txt' })
+    await insertFolder(db, orgId, { id: 'Gone', name: 'Gone', trashedAt: Date.now() })
+
+    for (const parent of ['plain.txt', 'Gone']) {
+      const res = await app.request('/api/objects', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ name: 'child', type: 'folder', dirtype: 1, parent }),
+      })
+      await expectParentNotFound(res)
+    }
+  })
+
+  it('still creates into the root and into a nested live folder', async () => {
+    const { app, db, headers, orgId } = await setup()
+    await insertFolder(db, orgId, { id: 'Inner', name: 'Inner', parent: 'Docs' })
+
+    for (const parent of ['', 'Docs', 'Docs/Inner']) {
+      const res = await app.request('/api/objects', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ name: 'child', type: 'folder', dirtype: 1, parent }),
+      })
+      expect(res.status).toBe(201)
+    }
+  })
+
+  it('refuses a move into a folder that does not exist and leaves the object in place', async () => {
+    const { app, db, headers, orgId } = await setup()
+    await insertFile(db, orgId, { id: 'Mover', name: 'move.txt', parent: 'Docs' })
+
+    const res = await app.request('/api/objects/Mover', {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ parent: 'Docs/ghost' }),
+    })
+
+    await expectParentNotFound(res)
+    expect((await getMatter(db, 'Mover', orgId))?.parent).toBe('Docs')
+  })
+
+  it('still renames an object whose own folder is missing', async () => {
+    const { app, db, headers, orgId } = await setup()
+    await insertFile(db, orgId, { id: 'Stray', name: 'stray.txt', parent: 'ghost' })
+
+    const res = await app.request('/api/objects/Stray', {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ name: 'renamed.txt' }),
+    })
+
+    expect(res.status).toBe(200)
+  })
+
+  it('refuses a copy into a folder that does not exist', async () => {
+    const { app, db, headers, orgId } = await setup()
+    await insertFile(db, orgId, { id: 'Copied', name: 'copy.txt', parent: 'Docs' })
+    const before = await countRows(db, orgId)
+
+    const res = await app.request('/api/objects/Copied/copies', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ parent: 'Docs/ghost' }),
+    })
+
+    await expectParentNotFound(res)
+    expect(await countRows(db, orgId)).toBe(before)
+  })
+
+  it('refuses a transfer into a folder that does not exist in the target space', async () => {
+    const { app, db, headers, orgId } = await setup()
+    const userId = await getUserIdByEmail(db, 'test@example.com')
+    await insertTeamOrg(db, 'Teamghost')
+    await insertMember(db, 'Teamghost', userId, 'editor')
+    await insertStorageEntitlement(db, 'Teamghost', 10_000_000)
+    await insertFile(db, orgId, { id: 'Shipped', name: 'ship.txt' })
+
+    const res = await transferRequest(app, headers, 'Shipped', {
+      targetOrgId: 'Teamghost',
+      targetParent: 'ghost',
+      mode: 'move',
+    })
+
+    await expectParentNotFound(res)
+    expect(await countRows(db, 'Teamghost')).toBe(0)
+    expect(await getMatter(db, 'Shipped', orgId)).not.toBeNull()
+  })
+})
+
+describe('Objects API — a name is one path segment [spec: objects/name-one-segment]', () => {
+  async function setup() {
+    const ctx = await createTestApp()
+    const headers = { ...(await authedHeaders(ctx.app)), 'Content-Type': 'application/json' }
+    await insertStorage(ctx.db)
+    const orgId = await getOrgId(ctx.db)
+    return { ...ctx, headers, orgId }
+  }
+
+  async function expectNameRefused(res: Response, message: string) {
+    expect(res.status).toBe(400)
+    const body = (await res.json()) as {
+      error: { message: string; details?: Array<{ metadata?: { field?: string } }> }
+    }
+    expect(body.error.message).toBe(message)
+    expect(body.error.details?.some((d) => d.metadata?.field === 'name')).toBe(true)
+  }
+
+  async function countRows(db: TestDbForMatter, orgId: string): Promise<number> {
+    const rows = await db.all<{ n: number }>(sql`SELECT COUNT(*) AS n FROM matters WHERE org_id = ${orgId}`)
+    return Number(rows[0]?.n ?? 0)
+  }
+
+  for (const name of ['a/b', 'a\\b']) {
+    it(`refuses a folder named ${JSON.stringify(name)}`, async () => {
+      const { app, db, headers, orgId } = await setup()
+      const res = await app.request('/api/objects', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ name, type: 'folder', dirtype: 1, parent: '' }),
+      })
+      await expectNameRefused(res, 'A name cannot contain / or \\')
+      expect(await countRows(db, orgId)).toBe(0)
+    })
+  }
+
+  for (const name of ['.', '..']) {
+    it(`refuses a folder named ${JSON.stringify(name)}`, async () => {
+      const { app, db, headers, orgId } = await setup()
+      const res = await app.request('/api/objects', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ name, type: 'folder', dirtype: 1, parent: '' }),
+      })
+      await expectNameRefused(res, 'A name cannot be . or ..')
+      expect(await countRows(db, orgId)).toBe(0)
+    })
+  }
+
+  it('refuses a file upload whose name holds a slash, leaving no draft', async () => {
+    const { app, db, headers, orgId } = await setup()
+    const res = await app.request('/api/objects', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ name: 'p/q.txt', type: 'text/plain', size: 12, dirtype: 0, parent: '' }),
+    })
+    await expectNameRefused(res, 'A name cannot contain / or \\')
+    expect(await countRows(db, orgId)).toBe(0)
+  })
+
+  it('refuses a rename to a name holding a slash, leaving the old name', async () => {
+    const { app, db, headers, orgId } = await setup()
+    await insertFile(db, orgId, { id: 'Renamed', name: 'q.txt' })
+    const res = await app.request('/api/objects/Renamed', {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ name: 'p/q.txt' }),
+    })
+    await expectNameRefused(res, 'A name cannot contain / or \\')
+    expect((await getMatter(db, 'Renamed', orgId))?.name).toBe('q.txt')
+  })
+
+  it('refuses a rename to .., leaving the old name', async () => {
+    const { app, db, headers, orgId } = await setup()
+    await insertFolder(db, orgId, { id: 'Dotted', name: 'Docs' })
+    const res = await app.request('/api/objects/Dotted', {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ name: '..' }),
+    })
+    await expectNameRefused(res, 'A name cannot be . or ..')
+    expect((await getMatter(db, 'Dotted', orgId))?.name).toBe('Docs')
+  })
+
+  it("says so in the request's language", async () => {
+    const { app, headers } = await setup()
+    const res = await app.request('/api/objects', {
+      method: 'POST',
+      headers: { ...headers, 'Accept-Language': 'zh-CN' },
+      body: JSON.stringify({ name: 'a/b', type: 'folder', dirtype: 1, parent: '' }),
+    })
+    expect(res.status).toBe(400)
+    const body = (await res.json()) as { error: { message: string } }
+    expect(body.error.message).toBe('名称不能包含 / 或 \\')
+  })
+
+  it('still accepts names that only look like dots', async () => {
+    const { app, headers } = await setup()
+    for (const name of ['...', '.env']) {
+      const res = await app.request('/api/objects', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ name, type: 'folder', dirtype: 1, parent: '' }),
+      })
+      expect(res.status).toBe(201)
+    }
   })
 })

@@ -13,11 +13,13 @@
 // frame it), and the handler wraps it in a Response.
 
 import { DirType, ObjectStatus } from '@shared/constants'
+import { isTorrentKey } from '../domain/torrents'
 import { joinMatterPath } from '../domain/webdav'
 import { assertObjectKeyOwner, buildObjectKey, fileExt } from '../lib/path-template'
 import type { Database } from '../platform/interface'
 import type { Deps } from './deps'
 import { assertFolderNotUsedByDownload } from './downloads/download-folders'
+import { chargedStorageId, duplicateMatterObject, releaseMatterObject } from './matter-objects'
 import {
   type ActorIdentity,
   type ApiKeyAuth,
@@ -320,17 +322,27 @@ export async function putWebDavFile(
   params.onTiming?.('storage', performance.now() - startedAt)
   if (!storage) return { ok: false, reason: 'no_storage' }
 
+  // A file that references a torrent's bytes (bt/) gets an object of its own;
+  // bt/ objects are never overwritten (ADR 0019).
+  const references = !!target.matter && isTorrentKey(target.matter.object)
   const objectKey =
-    target.matter?.object && contentLength !== null
+    target.matter?.object && contentLength !== null && !references
       ? target.matter.object
       : buildObjectKey({ uid: userId, orgId, rawExt: fileExt(fileName) })
 
   const knownSizeDelta =
     contentLength === null ? 0 : target.matter ? contentLength - (target.matter.size ?? 0) : contentLength
 
+  // The org's quota counted the referenced file, but the storage did not: the
+  // storage gains every byte of the new object.
   const persisted = await withStorageUsageReservation(
     deps,
-    { orgId, storageId: storage.id, bytes: Math.max(0, knownSizeDelta) },
+    {
+      orgId,
+      storageId: storage.id,
+      bytes: Math.max(0, knownSizeDelta),
+      ...(references && contentLength !== null ? { storageBytes: contentLength } : {}),
+    },
     async (ctx) => {
       startedAt = performance.now()
       const uploadedSize = await deps.s3.putObject(storage, objectKey, body, contentType, contentLength ?? undefined)
@@ -341,8 +353,14 @@ export async function putWebDavFile(
         ctx.onRollback(() => deps.s3.deleteObject(storage, objectKey))
       }
 
-      if (contentLength === null && sizeDelta > 0) {
-        return withStorageUsageReservation(deps, { orgId, storageId: storage.id, bytes: sizeDelta }, () =>
+      if (contentLength === null && (sizeDelta > 0 || references)) {
+        const reservation = {
+          orgId,
+          storageId: storage.id,
+          bytes: sizeDelta,
+          ...(references ? { storageBytes: uploadedSize } : {}),
+        }
+        return withStorageUsageReservation(deps, reservation, () =>
           timedPersist(params.onTiming, () =>
             persistWebDavUpload(deps, {
               orgId,
@@ -376,6 +394,9 @@ export async function putWebDavFile(
       return result
     },
   )
+  // The storage never counted the referenced object, so its usage is recounted
+  // with the new object's bytes.
+  if (references) await deps.storageUsage.reconcile(orgId, [storage.id])
   return {
     ok: true,
     status: persisted.status,
@@ -412,7 +433,7 @@ async function persistWebDavUpload(
   const { orgId, target, fileName, parent, storage, objectKey, contentType, uploadedSize } = params
   if (target.matter) {
     await deps.matter.applyUpload(orgId, target.matter, { type: contentType, size: uploadedSize, object: objectKey })
-    if (objectKey !== target.matter.object) await deps.s3.deleteObject(storage, target.matter.object)
+    if (objectKey !== target.matter.object) await releaseMatterObject(deps.s3, storage, target.matter.object)
     return { status: 204, matterId: target.matter.id, bytes: uploadedSize }
   }
 
@@ -538,12 +559,19 @@ export async function copyWebDavFile(
     if (replaced) await assertFolderNotUsedByDownload(deps, { orgId: params.orgId, folder: replaced })
   }
 
-  return withStorageUsageReservation(deps, { orgId, storageId: sourceMatter.storageId, bytes }, async (ctx) => {
+  return withStorageUsageReservation(deps, { orgId, storageId: chargedStorageId(sourceMatter), bytes }, async (ctx) => {
     let newObject = ''
     if (sourceMatter.object && storage) {
-      newObject = buildObjectKey({ uid: userId, orgId, rawExt: fileExt(params.targetName) })
-      await deps.s3.copyObject(storage, sourceMatter.object, storage, newObject)
-      ctx.onRollback(() => deps.s3.deleteObject(storage, newObject))
+      const duplicate = await duplicateMatterObject(deps.s3, {
+        sourceStorage: storage,
+        sourceKey: sourceMatter.object,
+        targetStorage: storage,
+        uid: userId,
+        orgId,
+        name: params.targetName,
+      })
+      newObject = duplicate.key
+      ctx.onRollback(() => releaseMatterObject(deps.s3, storage, newObject))
     }
 
     if (params.replacedMatterId) {
@@ -614,7 +642,7 @@ export async function copyWebDavCollection(
         : []
   const reservationInputs = ordered
     .filter((item) => item.dirtype === DirType.FILE && item.object && (item.size ?? 0) > 0)
-    .map((item) => ({ orgId, storageId: item.storageId, bytes: item.size ?? 0 }))
+    .map((item) => ({ orgId, storageId: chargedStorageId(item), bytes: item.size ?? 0 }))
 
   let missingStorage = false
   try {
@@ -629,9 +657,17 @@ export async function copyWebDavCollection(
             missingStorage = true
             return null
           }
-          objectKey = buildObjectKey({ uid: userId, orgId, rawExt: fileExt(item.name) })
-          await deps.s3.copyObject(storage, item.object, storage, objectKey)
-          ctx.onRollback(() => deps.s3.deleteObject(storage, objectKey))
+          const duplicate = await duplicateMatterObject(deps.s3, {
+            sourceStorage: storage,
+            sourceKey: item.object,
+            targetStorage: storage,
+            uid: userId,
+            orgId,
+            name: item.name,
+          })
+          const copiedKey = duplicate.key
+          objectKey = copiedKey
+          ctx.onRollback(() => releaseMatterObject(deps.s3, storage, copiedKey))
         }
         preparedCopies.push({ item, targetParent, objectKey })
       }

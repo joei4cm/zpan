@@ -8,7 +8,7 @@ import { S3Service } from '../adapters/gateways/s3'
 import { MEDIA_LIBRARY_INDEX_MIME, mediaLibraryFeedItems } from '../domain/media-library'
 import type { Deps } from './deps'
 import { processMediaLibraryScan } from './media-library-scan'
-import type { Matter, MediaLibraryFileCursor, MediaLibraryState } from './ports'
+import type { MediaLibraryFileCursor, MediaLibraryState, MediaLibraryVideo } from './ports'
 
 setFlagsFromString('--expose-gc')
 const gc = runInNewContext('gc') as () => void
@@ -24,6 +24,7 @@ const library: MediaLibraryState = {
   folder: { path: 'Movies', name: 'Movies', trashed: false },
   fingerprint: null,
   lastScannedAt: null,
+  writtenIndex: null,
   scanning: true,
   createdByUserId: 'user-1',
   createdBy: { type: 'user', ref: 'user-1', issuer: null },
@@ -33,7 +34,7 @@ const library: MediaLibraryState = {
 
 // File i sits on shelf floor(i / 1000); names sort in index order, so the
 // cursor alone says where the next page starts.
-function video(i: number): Matter {
+function video(i: number): MediaLibraryVideo {
   return {
     id: `video-${i}`,
     orgId: 'org-1',
@@ -43,7 +44,8 @@ function video(i: number): Matter {
     size: 1_000_000 + i,
     dirtype: DirType.FILE,
     updatedAt: generatedAt,
-  } as Matter
+    tmdb: null,
+  } as MediaLibraryVideo
 }
 
 function indexAfter(cursor: MediaLibraryFileCursor | null): number {
@@ -103,6 +105,7 @@ describe('media library scan memory', () => {
     })
     const deps = {
       backgroundJobs: {
+        get: vi.fn(async () => ({ status: 'queued' }) as BackgroundJob),
         update: vi.fn(async (_orgId: string, _id: string, input: Record<string, unknown>) => {
           if (input.progress && !input.status) events.push('renew')
           updates.push(input)
@@ -114,6 +117,8 @@ describe('media library scan memory', () => {
         listByOrg: vi.fn(async () => [library]),
         fingerprint: vi.fn(async () => '1:1:1:1'),
         recordScan: vi.fn(async () => {}),
+        // Not a vi.fn: recorded calls would keep every page's video stems alive.
+        listSubtitleFiles: async () => [],
         async listVideoFilesPage(
           _orgId: string,
           _path: string,

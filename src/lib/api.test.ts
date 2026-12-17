@@ -1,11 +1,13 @@
 // Tests for src/lib/api.ts — covers all public API helper functions
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import i18n, { i18nReady } from '@/i18n'
 import {
   ApiError,
   abortObjectUpload,
   buildShareObjectUrl,
   cancelBackgroundJob,
   cancelCloudOrder,
+  clearMediaMatch,
   clearSessionCache,
   completeObjectUpload,
   confirmIhostImage,
@@ -29,8 +31,10 @@ import {
   createShare,
   createSiteInvitation,
   createStorage,
+  createStremThruApiKey,
   createUploadPolicy,
   createWebDavAppPassword,
+  createWorkspaceTorrentFileLink,
   deleteAnnouncement,
   deleteAuthProvider,
   deleteAvatar,
@@ -44,10 +48,14 @@ import {
   deleteOutboundWebhookEndpoint,
   deleteStorage,
   deleteTeamLogo,
+  deleteWorkspaceTorrent,
   deleteUploadPolicy,
   disableLocalStoreGiftCard,
   disconnectCloud,
+  downloadTasksLiveUrl,
   enableIhostFeature,
+  evictTorrent,
+  findFolderByPath,
   generateInviteCodes,
   getActiveBackgroundJobCount,
   getAdminDashboardGrowthStats,
@@ -69,6 +77,8 @@ import {
   getLicenseEntitlements,
   getLicensingStatus,
   getLocalStoreStripeConfig,
+  getMediaMatch,
+  getMovie,
   getOAuthConsentContext,
   getObject,
   getObjectCreator,
@@ -77,17 +87,20 @@ import {
   getSession,
   getShare,
   getShareReadme,
+  getShow,
   getSiteConfig,
   getSiteInvitation,
   getSiteSettings,
   getStorage,
   getStorageUsage,
   getTeam,
+  getTorrentSettings,
   getTrashObject,
   getUnreadCount,
   getUploadPolicy,
   getUserQuota,
   getUserQuotaById,
+  getWorkspaceTorrent,
   grantOrgEntitlement,
   grantUserEntitlement,
   importStorageObjects,
@@ -112,6 +125,7 @@ import {
   listMediaLibraries,
   listLocalStoreGiftCards,
   listLocalStoreProducts,
+  listMovies,
   listNotifications,
   listOAuthGrants,
   listObjectsByPath,
@@ -122,14 +136,19 @@ import {
   listReceivedShares,
   listShareObjects,
   listShares,
+  listShowEpisodes,
+  listShows,
   listSiteInvitations,
   listStorages,
   listStorageUsageItems,
   listTeamActivities,
   listTeams,
+  listTorrents,
   listTrash,
   listUploadPolicies,
   listUserEntitlements,
+  listUsers,
+  listWorkspaceTorrents,
   markAllNotificationsRead,
   markNotificationRead,
   patchStorage,
@@ -140,8 +159,10 @@ import {
   redeemCloudGiftCard,
   refreshLicense,
   replaceStorage,
+  replaceTorrentSettings,
   resendSiteInvitation,
   resetBrandingField,
+  resolveSharePreviewUrl,
   restoreObject,
   retryBackgroundJob,
   revokeIhostApiKey,
@@ -150,6 +171,7 @@ import {
   revokeRemoteDownloadApiKey,
   revokeShare,
   revokeSiteInvitation,
+  revokeStremThruApiKey,
   revokeUserEntitlement,
   revokeWebDavAppPassword,
   rotateOutboundWebhookSecret,
@@ -159,9 +181,11 @@ import {
   saveImageDomainProvider,
   saveLocalStoreStripeConfig,
   saveShareToDrive,
+  saveWorkspaceTorrentToDrive,
   scanMediaLibrary,
   sendDownloaderHeartbeat,
   serverEventsUrl,
+  setMediaMatch,
   setSharePrivacy,
   submitOAuthConsent,
   testEmail,
@@ -203,6 +227,11 @@ function makeResponse(body: unknown, ok = true, status = 200): Response {
   } as unknown as Response
 }
 
+beforeAll(async () => {
+  await i18nReady
+  await i18n.changeLanguage('en')
+})
+
 describe('api', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn())
@@ -211,6 +240,82 @@ describe('api', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals()
+  })
+
+  describe('findFolderByPath', () => {
+    it('looks the last segment up in its parent with GET /api/objects', async () => {
+      const folder = { id: 'f1', name: 'ghost', parent: 'Docs', dirtype: 1 }
+      const fetchMock = vi.mocked(fetch)
+      fetchMock.mockResolvedValueOnce(makeResponse({ items: [folder], nextPageToken: null }))
+
+      await expect(findFolderByPath('Docs/ghost')).resolves.toEqual(folder)
+
+      const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+      expect(url).toContain('/api/objects?')
+      expect(url).toContain('path=Docs')
+      expect(url).toContain('name=ghost')
+      expect(url).toContain('pageSize=1')
+      expect(init.method ?? 'GET').toBe('GET')
+    })
+
+    it('looks a top-level folder up in the root', async () => {
+      const fetchMock = vi.mocked(fetch)
+      fetchMock.mockResolvedValueOnce(makeResponse({ items: [], nextPageToken: null }))
+
+      await expect(findFolderByPath('ghost')).resolves.toBeNull()
+
+      const [url] = fetchMock.mock.calls[0] as [string, RequestInit]
+      expect(url).toContain('path=&')
+      expect(url).toContain('name=ghost')
+    })
+
+    it('does not count a file, or a folder whose name differs in case', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(
+        makeResponse({ items: [{ id: 'x', name: 'ghost', parent: '', dirtype: 0 }], nextPageToken: null }),
+      )
+      await expect(findFolderByPath('ghost')).resolves.toBeNull()
+
+      vi.mocked(fetch).mockResolvedValueOnce(
+        makeResponse({ items: [{ id: 'y', name: 'Ghost', parent: '', dirtype: 1 }], nextPageToken: null }),
+      )
+      await expect(findFolderByPath('ghost')).resolves.toBeNull()
+    })
+
+    it('throws ApiError when the lookup fails', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: 'forbidden' }, false, 403))
+      await expect(findFolderByPath('ghost')).rejects.toBeInstanceOf(ApiError)
+    })
+  })
+
+  describe('media match [spec: media-catalog/edit-match]', () => {
+    const media = { kind: 'movie' as const, tmdb: { id: 1, type: 'movie' as const }, title: 'A' }
+
+    it('reads the match, and null when the object has none', async () => {
+      const fetchMock = vi.mocked(fetch)
+      fetchMock.mockResolvedValueOnce(makeResponse(media))
+      await expect(getMediaMatch('obj-1')).resolves.toEqual(media)
+      expect(String(fetchMock.mock.calls[0][0])).toContain('/api/objects/obj-1/metadata/media')
+
+      fetchMock.mockResolvedValueOnce(makeResponse({ error: { message: 'Media match not found' } }, false, 404))
+      await expect(getMediaMatch('obj-1')).resolves.toBeNull()
+
+      fetchMock.mockResolvedValueOnce(makeResponse({ error: { message: 'Forbidden' } }, false, 403))
+      await expect(getMediaMatch('obj-1')).rejects.toMatchObject({ status: 403 })
+    })
+
+    it('replaces and clears the match', async () => {
+      const fetchMock = vi.mocked(fetch)
+      fetchMock.mockResolvedValueOnce(makeResponse(media))
+      await expect(setMediaMatch('obj-1', media)).resolves.toEqual(media)
+      const [, put] = fetchMock.mock.calls[0] as [string, RequestInit]
+      expect(put.method).toBe('PUT')
+      expect(JSON.parse(String(put.body))).toEqual(media)
+
+      fetchMock.mockResolvedValueOnce(makeResponse(null, true, 204))
+      await clearMediaMatch('obj-1')
+      const [, del] = fetchMock.mock.calls[1] as [string, RequestInit]
+      expect(del.method).toBe('DELETE')
+    })
   })
 
   describe('listObjectsByPath (defaults and unwrap edge cases)', () => {
@@ -305,6 +410,40 @@ describe('api', () => {
     })
   })
 
+  describe('resolveSharePreviewUrl', () => {
+    it('asks for a preview grant, not a counted download', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ downloadUrl: 'https://s3/photo.png?sig=1' }))
+
+      await expect(resolveSharePreviewUrl('sTok', 'ref1')).resolves.toBe('https://s3/photo.png?sig=1')
+
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toBe('/api/shares/sTok/objects/ref1?purpose=preview&downloadUrl=1')
+      expect(init.credentials).toBe('include')
+    })
+
+    it('throws the server reason when the preview is refused', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(
+        makeResponse(
+          {
+            error: {
+              code: 429,
+              message: 'Preview limit reached. Download the file to view it.',
+              status: 'RESOURCE_EXHAUSTED',
+              details: [{ reason: 'PREVIEW_LIMIT_REACHED' }],
+            },
+          },
+          false,
+          429,
+        ),
+      )
+
+      await expect(resolveSharePreviewUrl('sTok', 'ref1')).rejects.toMatchObject({
+        status: 429,
+        reason: 'PREVIEW_LIMIT_REACHED',
+      })
+    })
+  })
+
   describe('getObjectCreator', () => {
     it('fetches the object creator subresource', async () => {
       const creator = {
@@ -332,15 +471,33 @@ describe('api', () => {
 
   describe('site invitations api', () => {
     it('lists site invitations with pagination', async () => {
-      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ items: [], total: 0 }))
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ items: [], nextPageToken: null }))
 
-      await listSiteInvitations(2, 10)
+      await listSiteInvitations({ pageToken: 'tok-2', pageSize: 10 })
 
       const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
       expect(url).toContain('/api/site/invitations?')
-      expect(url).toContain('page=2')
+      expect(url).toContain('pageToken=tok-2')
       expect(url).toContain('pageSize=10')
+      expect(url).not.toContain('page=')
       expect(init.method).toBe('GET')
+    })
+
+    it('defaults the site invitation page size and omits the page token', async () => {
+      const page = { items: [], nextPageToken: 'next' }
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(page))
+
+      await expect(listSiteInvitations()).resolves.toEqual(page)
+
+      const [url] = vi.mocked(fetch).mock.calls[0] as [string]
+      expect(url).toContain('pageSize=20')
+      expect(url).not.toContain('pageToken')
+    })
+
+    it('throws ApiError for a failed site invitation list', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: 'forbidden' }, false, 403))
+
+      await expect(listSiteInvitations()).rejects.toBeInstanceOf(ApiError)
     })
 
     it('creates a site invitation', async () => {
@@ -768,6 +925,42 @@ describe('api', () => {
       expect(headers.get('Content-Type')).toContain('application/json')
     })
 
+    it('surfaces the server message for a capacity offer, not the reason code', async () => {
+      const message = 'This workspace does not have enough storage for this file. Upgrade its storage to continue.'
+      vi.mocked(fetch).mockResolvedValueOnce(
+        makeResponse(
+          {
+            error: {
+              code: 402,
+              message,
+              status: 'RESOURCE_EXHAUSTED',
+              details: [
+                {
+                  '@type': 'type.googleapis.com/google.rpc.ErrorInfo',
+                  reason: 'CAPACITY_REQUIRED',
+                  domain: 'zpan.dev',
+                },
+              ],
+            },
+            requestHash: 'a'.repeat(64),
+            requestedBytes: 11,
+            usedBytes: 90,
+            quotaBytes: 100,
+            offers: [],
+          },
+          false,
+          402,
+        ),
+      )
+
+      const err = await createObject({ name: 'big.bin', size: 11, parent: '', dirtype: 0 }).catch((e) => e)
+
+      expect(err).toBeInstanceOf(ApiError)
+      expect(err.status).toBe(402)
+      expect(err.message).toBe(message)
+      expect(err.reason).toBe('CAPACITY_REQUIRED')
+    })
+
     it('omits an optional content type', async () => {
       vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ id: 'new1', name: 'unknown.bin' }))
 
@@ -1086,6 +1279,25 @@ describe('api', () => {
       xhr.status = 403
       xhr.onload?.()
       await expect(promise).rejects.toThrow('Upload failed')
+    })
+
+    it('rejects on a network error', async () => {
+      const promise = uploadToS3('https://s3/presigned', new File(['x'], 'x.bin'))
+      MockXMLHttpRequest.instances[0].onerror?.()
+      await expect(promise).rejects.toThrow('Upload failed')
+    })
+
+    it('reports a failed S3 upload in the chosen language [spec: language/error-fallbacks]', async () => {
+      await i18n.changeLanguage('zh')
+      try {
+        const promise = uploadToS3('https://s3/presigned', new File(['x'], 'x.bin'))
+        const xhr = MockXMLHttpRequest.instances[0]
+        xhr.status = 403
+        xhr.onload?.()
+        await expect(promise).rejects.toThrow('上传失败')
+      } finally {
+        await i18n.changeLanguage('en')
+      }
     })
 
     it('reports upload progress', async () => {
@@ -1539,6 +1751,12 @@ describe('api', () => {
       expect(serverEventsUrl().pathname).toBe('/api/events')
     })
 
+    it('builds the live download progress socket URL from RPC client', () => {
+      const url = downloadTasksLiveUrl()
+      expect(url.pathname).toBe('/api/downloads/progress-socket')
+      expect(url.protocol).toBe(window.location.protocol === 'https:' ? 'wss:' : 'ws:')
+    })
+
     it('lists admin downloaders', async () => {
       const payload = { items: [{ id: 'downloader-1', name: 'vps-1' }], total: 1 }
       vi.mocked(fetch).mockResolvedValueOnce(makeResponse(payload))
@@ -1763,6 +1981,147 @@ describe('api', () => {
         status: 409,
         message: 'Background job cannot be retried',
       })
+    })
+  })
+
+  describe('movies', () => {
+    const movie = {
+      id: 'video-1',
+      path: 'Movies/Big Buck Bunny (2008)/bbb.mkv',
+      media: { kind: 'movie', tmdb: { id: 10378, type: 'movie' }, title: 'Big Buck Bunny', year: 2008 },
+      posterUrl: 'https://images.example.com/poster.jpg',
+    }
+
+    it('lists a page of movies', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ items: [movie], nextPageToken: 'next' }))
+
+      await expect(listMovies({ pageToken: 'page-2', pageSize: 12 })).resolves.toEqual({
+        items: [movie],
+        nextPageToken: 'next',
+      })
+
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toContain('/api/media/movies?')
+      expect(url).toContain('pageSize=12')
+      expect(url).toContain('pageToken=page-2')
+      expect(init.method).toBe('GET')
+    })
+
+    it('asks for 24 movies by default', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ items: [], nextPageToken: null }))
+
+      await listMovies()
+
+      const [url] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toContain('pageSize=24')
+      expect(url).not.toContain('pageToken')
+    })
+
+    it('searches movies by title', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ items: [movie], nextPageToken: null }))
+
+      await listMovies({ search: 'bunny' })
+
+      const [url] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toContain('search=bunny')
+    })
+
+    it('gets one movie', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(movie))
+
+      await expect(getMovie('video-1')).resolves.toEqual(movie)
+
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toContain('/api/media/movies/video-1')
+      expect(init.method).toBe('GET')
+    })
+
+    it('throws ApiError when a movie is not found', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: { message: 'Movie not found' } }, false, 404))
+
+      await expect(getMovie('missing')).rejects.toMatchObject({ name: 'ApiError', status: 404 })
+    })
+
+    it('throws ApiError when listing movies fails', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: { message: 'Forbidden' } }, false, 403))
+
+      await expect(listMovies()).rejects.toBeInstanceOf(ApiError)
+    })
+  })
+
+  describe('tv shows', () => {
+    const show = {
+      id: 'show-1',
+      path: 'TV/Breaking Bad (2008)',
+      media: { kind: 'tvshow', tmdb: { id: 1396, type: 'tv' }, title: 'Breaking Bad', year: 2008 },
+      posterUrl: 'https://images.example.com/poster.jpg',
+    }
+    const episode = {
+      id: 'video-1',
+      path: 'TV/Breaking Bad (2008)/Season 01/e.mkv',
+      media: { kind: 'episode', tmdb: { id: 1396, type: 'tv' }, season: 1, episode: 2, title: 'Two' },
+      stillUrl: 'https://images.example.com/still.jpg',
+    }
+
+    it('lists a page of shows, 24 by default', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ items: [show], nextPageToken: 'next' }))
+      await expect(listShows({ pageToken: 'page-2', pageSize: 12 })).resolves.toEqual({
+        items: [show],
+        nextPageToken: 'next',
+      })
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toContain('/api/media/shows?')
+      expect(url).toContain('pageSize=12')
+      expect(url).toContain('pageToken=page-2')
+      expect(init.method).toBe('GET')
+
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ items: [], nextPageToken: null }))
+      await listShows()
+      const [defaultUrl] = vi.mocked(fetch).mock.calls[1] as [string, RequestInit]
+      expect(defaultUrl).toContain('pageSize=24')
+      expect(defaultUrl).not.toContain('pageToken')
+      expect(defaultUrl).not.toContain('search')
+
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ items: [], nextPageToken: null }))
+      await listShows({ search: 'breaking' })
+      const [searchUrl] = vi.mocked(fetch).mock.calls[2] as [string, RequestInit]
+      expect(searchUrl).toContain('search=breaking')
+    })
+
+    it('gets one show', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(show))
+      await expect(getShow('show-1')).resolves.toEqual(show)
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toContain('/api/media/shows/show-1')
+      expect(init.method).toBe('GET')
+    })
+
+    it("lists a page of a show's episodes, 50 by default", async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ items: [episode], nextPageToken: null }))
+      await expect(listShowEpisodes('show-1', { pageToken: 'p2', pageSize: 10 })).resolves.toEqual({
+        items: [episode],
+        nextPageToken: null,
+      })
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toContain('/api/media/shows/show-1/episodes?')
+      expect(url).toContain('pageSize=10')
+      expect(url).toContain('pageToken=p2')
+      expect(init.method).toBe('GET')
+
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ items: [], nextPageToken: null }))
+      await listShowEpisodes('show-1')
+      const [defaultUrl] = vi.mocked(fetch).mock.calls[1] as [string, RequestInit]
+      expect(defaultUrl).toContain('pageSize=50')
+      expect(defaultUrl).not.toContain('pageToken')
+    })
+
+    it('throws ApiError when a show request fails', async () => {
+      for (let i = 0; i < 3; i++) {
+        vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: { message: 'Not found' } }, false, 404))
+      }
+      await expect(listShows()).rejects.toBeInstanceOf(ApiError)
+      await expect(getShow('x')).rejects.toBeInstanceOf(ApiError)
+      await expect(listShowEpisodes('x')).rejects.toBeInstanceOf(ApiError)
     })
   })
 
@@ -2384,14 +2743,33 @@ describe('api', () => {
 
   describe('teams', () => {
     it('lists teams', async () => {
-      const payload = { items: [{ id: 'team-1', name: 'Alpha' }], total: 1 }
+      const payload = { items: [{ id: 'team-1', name: 'Alpha' }], nextPageToken: 'next' }
       vi.mocked(fetch).mockResolvedValueOnce(makeResponse(payload))
 
       const result = await listTeams()
 
       expect(result).toEqual(payload)
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toContain('/api/teams?')
+      expect(url).toContain('pageSize=20')
+      expect(url).not.toContain('pageToken')
+      expect(init.method).toBe('GET')
+    })
+
+    it('lists a later page of teams with the page token and size', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ items: [], nextPageToken: null }))
+
+      await listTeams({ pageToken: 'tok-2', pageSize: 50 })
+
       const [url] = vi.mocked(fetch).mock.calls[0] as [string]
-      expect(url).toContain('/api/teams')
+      expect(url).toContain('pageToken=tok-2')
+      expect(url).toContain('pageSize=50')
+    })
+
+    it('throws ApiError when listing teams fails', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: 'forbidden' }, false, 403))
+
+      await expect(listTeams()).rejects.toBeInstanceOf(ApiError)
     })
 
     it('gets a team detail', async () => {
@@ -2536,15 +2914,30 @@ describe('api', () => {
     })
 
     it('lists category items with the expected query', async () => {
-      const page = { items: [], total: 0, page: 2, pageSize: 10 }
+      const page = { items: [], nextPageToken: null }
       vi.mocked(fetch).mockResolvedValueOnce(makeResponse(page))
-      await expect(listStorageUsageItems('trash', 2, 10, 'name', 'asc')).resolves.toEqual(page)
-      const [url] = vi.mocked(fetch).mock.calls[0] as [string]
+      await expect(
+        listStorageUsageItems('trash', { pageToken: 'tok-2', pageSize: 10, sortBy: 'name', sortDir: 'asc' }),
+      ).resolves.toEqual(page)
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
       expect(url).toContain('/api/storage/items')
       expect(url).toContain('category=trash')
-      expect(url).toContain('page=2')
+      expect(url).toContain('pageToken=tok-2')
+      expect(url).toContain('pageSize=10')
+      expect(url).not.toContain('page=')
       expect(url).toContain('sortBy=name')
       expect(url).toContain('sortDir=asc')
+      expect(init.method).toBe('GET')
+    })
+
+    it('defaults category items to the first page sorted by size descending', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ items: [], nextPageToken: null }))
+      await listStorageUsageItems('photos')
+      const [url] = vi.mocked(fetch).mock.calls[0] as [string]
+      expect(url).toContain('pageSize=20')
+      expect(url).toContain('sortBy=size')
+      expect(url).toContain('sortDir=desc')
+      expect(url).not.toContain('pageToken')
     })
 
     it('throws ApiError for usage and item failures', async () => {
@@ -2752,7 +3145,7 @@ describe('api', () => {
       )
 
       const promise = getSession()
-      const assertion = expect(promise).rejects.toThrow('Session request timed out')
+      const assertion = expect(promise).rejects.toThrow('The request timed out. Try again.')
       await vi.advanceTimersByTimeAsync(10_000)
 
       await assertion
@@ -3607,6 +4000,214 @@ describe('api', () => {
     })
   })
 
+  describe('listTorrents', () => {
+    const torrent = {
+      id: 't-1',
+      infoHash: 'a1'.repeat(20),
+      name: 'Movie',
+      totalSize: 300,
+      fileCount: 2,
+      status: 'ready',
+      verified: 'full',
+      holders: 1,
+      lastAccessedAt: '2026-01-01T00:00:00.000Z',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      sourceDownloader: { id: 'd-1', name: 'NAS' },
+    }
+
+    it('calls GET /api/site/torrents with the cursor and returns the page', async () => {
+      const payload = { items: [torrent], nextPageToken: 'next' }
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(payload))
+
+      const result = await listTorrents({ pageToken: 'tok-2', pageSize: 10 })
+
+      expect(result).toEqual(payload)
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toContain('/api/site/torrents')
+      expect(url).toContain('pageSize=10')
+      expect(url).toContain('pageToken=tok-2')
+      expect(init.method ?? 'GET').toBe('GET')
+    })
+
+    it('throws ApiError with status 402 when the feature is unavailable', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: 'feature_not_available' }, false, 402))
+
+      await expect(listTorrents()).rejects.toMatchObject({ status: 402 })
+    })
+  })
+
+  describe('evictTorrent', () => {
+    it('calls DELETE /api/site/torrents/:id', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(null, true, 204))
+
+      await expect(evictTorrent('t-1')).resolves.toBeUndefined()
+
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toContain('/api/site/torrents/t-1')
+      expect(init.method).toBe('DELETE')
+    })
+
+    it('throws ApiError on 409 when the torrent is held', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(
+        makeResponse({ error: { code: 409, message: 'held', status: 'ABORTED' } }, false, 409),
+      )
+
+      await expect(evictTorrent('t-1')).rejects.toBeInstanceOf(ApiError)
+    })
+  })
+
+  describe('Workspace Torrents', () => {
+    const entry = {
+      id: 'e-1',
+      infoHash: 'a1'.repeat(20),
+      name: 'Movie',
+      size: 300,
+      fileCount: 1,
+      status: 'ready',
+      error: null,
+      source: 'stremthru',
+      sourceUri: 'magnet:?xt=urn:btih:a1',
+      playable: true,
+      taskId: null,
+      lastPlayedAt: null,
+      createdAt: '2026-01-01T00:00:00.000Z',
+    }
+
+    it('listWorkspaceTorrents calls GET /api/torrents with the cursor', async () => {
+      const payload = { items: [entry], nextPageToken: null }
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(payload))
+
+      await expect(listWorkspaceTorrents({ pageToken: 'tok', pageSize: 20 })).resolves.toEqual(payload)
+
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toContain('/api/torrents?')
+      expect(url).toContain('pageSize=20')
+      expect(url).toContain('pageToken=tok')
+      expect(init.method ?? 'GET').toBe('GET')
+    })
+
+    it('listWorkspaceTorrents throws ApiError when the feature is unavailable', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: 'feature_not_available' }, false, 402))
+
+      await expect(listWorkspaceTorrents()).rejects.toBeInstanceOf(ApiError)
+    })
+
+    it('getWorkspaceTorrent calls GET /api/torrents/:id and returns the tree', async () => {
+      const detail = {
+        ...entry,
+        files: [{ id: 'f-1', index: 0, path: 'Movie.mkv', size: 300, mime: 'video/x-matroska' }],
+      }
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(detail))
+
+      await expect(getWorkspaceTorrent('e-1')).resolves.toEqual(detail)
+
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toContain('/api/torrents/e-1')
+      expect(init.method ?? 'GET').toBe('GET')
+    })
+
+    it('getWorkspaceTorrent throws ApiError on 404', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(
+        makeResponse({ error: { code: 404, message: 'Torrent not found' } }, false, 404),
+      )
+
+      await expect(getWorkspaceTorrent('nope')).rejects.toMatchObject({ status: 404 })
+    })
+
+    it('createWorkspaceTorrentFileLink calls POST /api/torrents/:id/files/:fileId/links', async () => {
+      const link = { url: 'https://bucket/signed', expiresAt: '2026-01-01T12:00:00.000Z' }
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(link, true, 201))
+
+      await expect(createWorkspaceTorrentFileLink('e-1', 'f-1')).resolves.toEqual(link)
+
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toContain('/api/torrents/e-1/files/f-1/links')
+      expect(init.method).toBe('POST')
+    })
+
+    it('createWorkspaceTorrentFileLink throws ApiError when the torrent is not ready', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: { code: 409, message: 'not ready' } }, false, 409))
+
+      await expect(createWorkspaceTorrentFileLink('e-1', 'f-1')).rejects.toBeInstanceOf(ApiError)
+    })
+
+    it('deleteWorkspaceTorrent calls DELETE /api/torrents/:id', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(null, true, 204))
+
+      await expect(deleteWorkspaceTorrent('e-1')).resolves.toBeUndefined()
+
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toContain('/api/torrents/e-1')
+      expect(init.method).toBe('DELETE')
+    })
+
+    it('deleteWorkspaceTorrent throws ApiError on 404', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: { code: 404, message: 'gone' } }, false, 404))
+
+      await expect(deleteWorkspaceTorrent('e-1')).rejects.toBeInstanceOf(ApiError)
+    })
+
+    it('saveWorkspaceTorrentToDrive calls POST /api/torrents/:id/transfers with the folder', async () => {
+      const saved = { files: [{ id: 'm-1', name: 'Movie.mkv', parent: 'Movies' }] }
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(saved, true, 201))
+
+      await expect(saveWorkspaceTorrentToDrive('e-1', 'Movies')).resolves.toEqual(saved)
+
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toContain('/api/torrents/e-1/transfers')
+      expect(init.method).toBe('POST')
+      expect(JSON.parse(init.body as string)).toEqual({ folder: 'Movies' })
+    })
+
+    it('saveWorkspaceTorrentToDrive throws ApiError when the quota is exceeded', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(
+        makeResponse({ error: { code: 422, message: 'Quota exceeded' } }, false, 422),
+      )
+
+      await expect(saveWorkspaceTorrentToDrive('e-1', '')).rejects.toMatchObject({ status: 422 })
+    })
+  })
+
+  describe('getTorrentSettings', () => {
+    it('calls GET /api/site/settings/torrents and returns the settings', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ retentionDays: 30, capacityBytes: null }))
+
+      const result = await getTorrentSettings()
+
+      expect(result).toEqual({ retentionDays: 30, capacityBytes: null })
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toContain('/api/site/settings/torrents')
+      expect(init.method ?? 'GET').toBe('GET')
+    })
+
+    it('throws ApiError on 403', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: 'Forbidden' }, false, 403))
+
+      await expect(getTorrentSettings()).rejects.toBeInstanceOf(ApiError)
+    })
+  })
+
+  describe('replaceTorrentSettings', () => {
+    it('calls PUT /api/site/settings/torrents with the settings', async () => {
+      const settings = { retentionDays: 7, capacityBytes: 1024 ** 4 }
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(settings))
+
+      const result = await replaceTorrentSettings(settings)
+
+      expect(result).toEqual(settings)
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toContain('/api/site/settings/torrents')
+      expect(init.method).toBe('PUT')
+      expect(JSON.parse(init.body as string)).toEqual(settings)
+    })
+
+    it('throws ApiError on 400', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: 'Invalid' }, false, 400))
+
+      await expect(replaceTorrentSettings({ retentionDays: 0, capacityBytes: null })).rejects.toBeInstanceOf(ApiError)
+    })
+  })
+
   describe('enableIhostFeature', () => {
     it('calls PUT /api/image-hosting/config with enabled: true and returns config', async () => {
       const payload = {
@@ -3897,6 +4498,17 @@ describe('api', () => {
       expect(init.method).toBe('POST')
     })
 
+    it('asks for errors in the UI language and keeps its own headers', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(createdKey))
+
+      await createIhostApiKey('org-1', 'Test Key')
+
+      const [, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      const headers = new Headers(init.headers)
+      expect(headers.get('Accept-Language')).toBe('en')
+      expect(headers.get('Content-Type')).toBe('application/json')
+    })
+
     it('sends organizationId and name (permissions set by server defaults)', async () => {
       vi.mocked(fetch).mockResolvedValueOnce(makeResponse(createdKey))
 
@@ -4046,6 +4658,58 @@ describe('api', () => {
       expect(url).toBe('/api/auth/api-key/delete')
       expect(init.method).toBe('POST')
       expect(JSON.parse(init.body as string)).toEqual({ configId: 'remote-download', keyId: 'remote-key-1' })
+    })
+  })
+
+  describe('StremThru API keys', () => {
+    const sampleKey = {
+      id: 'stremthru-key-1',
+      configId: 'stremthru',
+      name: 'MediaFusion',
+      start: 'zpan',
+      prefix: null,
+      createdAt: '2024-01-01T00:00:00.000Z',
+      lastRequest: null,
+      permissions: { stremthru: ['store'] },
+      metadata: { scope: { mode: 'workspace', orgId: 'org-1' } },
+      referenceId: 'user-1',
+      enabled: true,
+    }
+
+    it('creates a workspace-bound StremThru API key with configId', async () => {
+      const created = { ...sampleKey, key: 'stremthru-secret' }
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(created))
+
+      const result = await createStremThruApiKey('org-1', 'MediaFusion')
+
+      expect(result).toEqual(created)
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toBe('/api/auth/api-key/create')
+      expect(init.method).toBe('POST')
+      expect(JSON.parse(init.body as string)).toEqual({
+        configId: 'stremthru',
+        name: 'MediaFusion',
+        organizationId: 'org-1',
+      })
+    })
+
+    it('revokes a StremThru API key with configId', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ success: true }))
+
+      const result = await revokeStremThruApiKey('stremthru-key-1')
+
+      expect(result).toEqual({ success: true })
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toBe('/api/auth/api-key/delete')
+      expect(init.method).toBe('POST')
+      expect(JSON.parse(init.body as string)).toEqual({ configId: 'stremthru', keyId: 'stremthru-key-1' })
+    })
+
+    it('throws ApiError when creating or revoking fails', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ message: 'Forbidden' }, false, 403))
+      await expect(createStremThruApiKey('org-1', 'MediaFusion')).rejects.toBeInstanceOf(ApiError)
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ message: 'Not found' }, false, 404))
+      await expect(revokeStremThruApiKey('missing')).rejects.toBeInstanceOf(ApiError)
     })
   })
 
@@ -4533,6 +5197,29 @@ describe('api', () => {
   })
 
   describe('saveBranding', () => {
+    it('sends each chosen style level as its theme_<option> field', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({}))
+
+      await saveBranding({ theme_style: { radius: 'compact', button: 'pill', depth: 'raised' } })
+
+      const [, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      const form = init.body as FormData
+      expect(form.get('theme_radius')).toBe('compact')
+      expect(form.get('theme_button')).toBe('pill')
+      expect(form.get('theme_depth')).toBe('raised')
+    })
+
+    it('leaves out the style options it is not given', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({}))
+
+      await saveBranding({ theme_style: { depth: 'flat' } })
+
+      const form = (vi.mocked(fetch).mock.calls[0] as [string, RequestInit])[1].body as FormData
+      expect(form.get('theme_depth')).toBe('flat')
+      expect(form.has('theme_radius')).toBe(false)
+      expect(form.has('theme_button')).toBe(false)
+    })
+
     it('sends PUT /api/site/settings/branding as multipart', async () => {
       const payload = {
         logo_url: null,
@@ -4549,6 +5236,7 @@ describe('api', () => {
       expect(url).toContain('/api/site/settings/branding')
       expect(init.method).toBe('PUT')
       expect(init.body).toBeInstanceOf(FormData)
+      expect(init.headers).toEqual({ 'Accept-Language': 'en' })
     })
 
     it('includes theme fields in FormData when provided', async () => {
@@ -4623,9 +5311,7 @@ describe('api', () => {
     })
 
     it('throws ApiError on 422 validation failure', async () => {
-      vi.mocked(fetch).mockResolvedValueOnce(
-        makeResponse({ error: 'theme_primary_color must be a CSS hex color' }, false, 422),
-      )
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: 'Enter a hex color, such as #1a73e8' }, false, 422))
 
       await expect(
         saveBranding({
@@ -4904,30 +5590,34 @@ describe('api', () => {
     }
 
     it('calls correct URL with defaults', async () => {
-      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ items: [], total: 0, page: 1, pageSize: 20 }))
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ items: [], nextPageToken: null }))
 
       await listAdminAuditLogs()
 
       const [url] = vi.mocked(fetch).mock.calls[0] as [string]
       expect(url).toContain('/api/site/audit-events')
-      expect(url).toContain('page=1')
       expect(url).toContain('pageSize=20')
+      expect(url).not.toContain('pageToken')
+      expect(url).not.toContain('page=')
     })
 
     it('includes optional filters in query', async () => {
-      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ items: [], total: 0, page: 1, pageSize: 20 }))
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ items: [], nextPageToken: null }))
 
-      await listAdminAuditLogs(2, 10, {
-        orgId: 'org-1',
-        userId: 'user-1',
-        action: 'upload',
-        targetType: 'file',
-        createdFrom: '2026-01-01T00:00:00.000Z',
-        createdTo: '2026-02-01T00:00:00.000Z',
-      })
+      await listAdminAuditLogs(
+        { pageToken: 'tok-2', pageSize: 10 },
+        {
+          orgId: 'org-1',
+          userId: 'user-1',
+          action: 'upload',
+          targetType: 'file',
+          createdFrom: '2026-01-01T00:00:00.000Z',
+          createdTo: '2026-02-01T00:00:00.000Z',
+        },
+      )
 
       const [url] = vi.mocked(fetch).mock.calls[0] as [string]
-      expect(url).toContain('page=2')
+      expect(url).toContain('pageToken=tok-2')
       expect(url).toContain('pageSize=10')
       expect(url).toContain('orgId=org-1')
       expect(url).toContain('userId=user-1')
@@ -4938,7 +5628,7 @@ describe('api', () => {
     })
 
     it('returns parsed paginated response', async () => {
-      const payload = { items: [auditEvent], total: 1, page: 1, pageSize: 20 }
+      const payload = { items: [auditEvent], nextPageToken: 'next' }
       vi.mocked(fetch).mockResolvedValueOnce(makeResponse(payload))
 
       const result = await listAdminAuditLogs()
@@ -5053,15 +5743,33 @@ describe('api', () => {
 
   describe('invite codes api', () => {
     it('lists invite codes with pagination', async () => {
-      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ items: [], total: 0 }))
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ items: [], nextPageToken: null }))
 
-      await listInviteCodes(3, 25)
+      await listInviteCodes({ pageToken: 'tok-3', pageSize: 25 })
 
       const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
       expect(url).toContain('/api/site/invite-codes?')
-      expect(url).toContain('page=3')
+      expect(url).toContain('pageToken=tok-3')
       expect(url).toContain('pageSize=25')
+      expect(url).not.toContain('page=')
       expect(init.method).toBe('GET')
+    })
+
+    it('defaults the invite code page size and omits the page token', async () => {
+      const page = { items: [], nextPageToken: 'next' }
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(page))
+
+      await expect(listInviteCodes()).resolves.toEqual(page)
+
+      const [url] = vi.mocked(fetch).mock.calls[0] as [string]
+      expect(url).toContain('pageSize=20')
+      expect(url).not.toContain('pageToken')
+    })
+
+    it('throws ApiError for a failed invite code list', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: 'forbidden' }, false, 403))
+
+      await expect(listInviteCodes()).rejects.toBeInstanceOf(ApiError)
     })
 
     it('generates invite codes with count only', async () => {
@@ -5101,17 +5809,62 @@ describe('api', () => {
     })
   })
 
+  describe('listUsers', () => {
+    it('lists users with the page token, page size, and trimmed search', async () => {
+      const page = { items: [], nextPageToken: 'next' }
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(page))
+
+      await expect(listUsers({ pageToken: 'tok-2', pageSize: 10, search: '  ann  ' })).resolves.toEqual(page)
+
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toContain('/api/users?')
+      expect(url).toContain('pageToken=tok-2')
+      expect(url).toContain('pageSize=10')
+      expect(url).toContain('q=ann')
+      expect(url).not.toContain('page=')
+      expect(init.method).toBe('GET')
+    })
+
+    it('defaults the page size and omits a blank search and the page token', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ items: [], nextPageToken: null }))
+
+      await listUsers({ search: '   ' })
+
+      const [url] = vi.mocked(fetch).mock.calls[0] as [string]
+      expect(url).toContain('pageSize=20')
+      expect(url).not.toContain('q=')
+      expect(url).not.toContain('pageToken')
+    })
+
+    it('throws ApiError on failure', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: 'forbidden' }, false, 403))
+
+      await expect(listUsers()).rejects.toBeInstanceOf(ApiError)
+    })
+  })
+
   describe('listTeamActivities', () => {
     it('fetches team activity with pagination', async () => {
-      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ items: [], total: 0, page: 1, pageSize: 20 }))
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ items: [], nextPageToken: null }))
 
-      await listTeamActivities('team-1', 2, 15)
+      await listTeamActivities('team-1', { pageToken: 'tok-2', pageSize: 15 })
 
       const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
       expect(url).toContain('/api/teams/team-1/activity?')
-      expect(url).toContain('page=2')
+      expect(url).toContain('pageToken=tok-2')
       expect(url).toContain('pageSize=15')
+      expect(url).not.toContain('page=')
       expect(init.method).toBe('GET')
+    })
+
+    it('defaults the team activity page size and omits the page token', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ items: [], nextPageToken: null }))
+
+      await listTeamActivities('team-1')
+
+      const [url] = vi.mocked(fetch).mock.calls[0] as [string]
+      expect(url).toContain('pageSize=20')
+      expect(url).not.toContain('pageToken')
     })
 
     it('throws ApiError on failure', async () => {

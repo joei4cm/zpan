@@ -21,7 +21,9 @@ pnpm dev:node         # Node.js mode with HMR (SQLite, reads .dev.vars)
 
 ## Quality Gates
 
-Every commit and PR must pass these checks. Husky enforces them on pre-commit.
+CI runs every check below on each PR. The pre-commit hook runs the lint and typecheck
+checks but no tests, so while iterating run only the tests your change affects
+(`bstack-lint --affected` lists them) and leave the full suites to CI.
 
 ```sh
 pnpm lint             # Biome — lint + format check
@@ -31,13 +33,21 @@ pnpm test:cf          # Integration tests (Cloudflare Workers runtime)
 pnpm e2e              # Playwright E2E tests
 ```
 
+The downloader in `cmd/` has its own Go gates, which CI runs from `cmd/`:
+
+```sh
+gofmt -l .            # Formatting; lists files that need gofmt -w
+go fix -diff ./...    # Modernizations for the Go version in go.mod; apply with go fix ./...
+bash scripts/test-coverage.sh   # Tests with the coverage threshold
+```
+
 ### Test boundaries
 
 - Backend unit tests use `*.test.ts`, run in Node, and must not create a database-backed application.
 - Frontend unit and component tests use `*.test.ts(x)` and run in jsdom.
 - Backend repository, HTTP, and application integration tests use `*.integration.test.ts`; CI runs HTTP/application and datastore/adapter boundaries independently.
 - `*.cf-test.ts` is reserved for behavior that specifically needs D1, Workers bindings, or the Workers runtime.
-- Pull requests run only `@critical` browser journeys against the local Cloudflare runtime. The complete multi-viewport browser suite runs nightly.
+- Pull requests run the whole desktop browser suite against the local Cloudflare runtime, in four shards, so a PR that breaks the E2E spec of a flow it changes cannot merge green. Tablet and mobile viewports run nightly.
 - Tests must replace S3 and ZPan Cloud with local fakes; CI must not depend on staging services or credentials.
 
 ## Adding a Feature
@@ -73,10 +83,21 @@ Before merging, the reviewer **must** verify in the preview environment and post
 
 A code-review-only approval (reading the diff without visiting the preview) is **not sufficient** to merge.
 
+### Background jobs
+
+Previews run no background jobs: they consume no Queue messages ([Preview limitations](docs/previews.md#preview-limitations)), so `[previews.vars]` in `wrangler.toml` sets `ZPAN_ARCHIVE_JOBS_ENABLED = "false"`. The API then refuses to create jobs, and the file manager hides the archive and media library actions. A change to a job type registered in `JOB_PROCESSORS` (`server/usecases/background-job.ts`) — `archive_compress`, `archive_extract`, `media_library_scan`, `torrent_verify` — is proved on the Workers runtime through the E2E harness instead. The harness runs the app on the local Workers runtime with its queue consumer, a fake ZPan Cloud, and an S3 mock:
+
+```sh
+E2E_RUNTIME=cf pnpm e2e <spec>.spec.ts --project=desktop   # archive jobs: pnpm e2e:archive:cf
+```
+
+The spec drives the job from the UI to its finished result; when no spec covers the job, the PR adds one. Consumer behavior a browser cannot observe goes in a `*.cf-test.ts`. The verification comment states that previews cannot run the job, and gives the command, the spec, and its result, as [#589](https://github.com/saltbo/zpan/pull/589) did. The rest of the change is still verified on the preview.
+
 ### Preview environment details
 
-- All PRs share one staging D1 database (`zpan-db-staging`) — data persists across deployments
+- All PRs share one staging D1 database (`zpan-db-preview`) — data persists across deployments
 - A dev storage backend is pre-configured, so file upload works out of the box
+- The staging test license unlocks Pro features on every preview without a manual refresh: a preview reports its host to staging Cloud on its first licensing read, and renews the shared certificate when it has expired. Within a minute of another preview's refresh it waits for the next minute, so reload Admin → Licensing if it shows no unlocked features
 - If you need a clean state, coordinate with maintainers
 
 ### Staging test accounts
@@ -106,9 +127,26 @@ pnpm seed:preview-admin
 ```
 
 The command reads `DEV_ADMIN_PASSWORD` from the shell environment or the gitignored local `.dev.vars` file, then targets
-`zpan-db-staging` with `--config wrangler.preview-migrations.json --remote` and upserts only `admin@zpan.space`.
+`zpan-db-preview` with `--config wrangler.preview-migrations.json --remote` and upserts only `admin@zpan.space`.
 To rotate the shared preview password intentionally, run the same command with the new non-production
 `DEV_ADMIN_PASSWORD` value and update the private maintainer credential source in the same change.
+
+### Media data
+
+The reviewer account holds a scraped movie (*Big Buck Bunny*) and a TV show with episodes (*ZPan Preview Series*),
+each with poster and fanart, under `Preview Media`. Check a Movies or TV change against them on the preview: the
+Movies and TV Shows pages, the movie sheet, and the show page with its seasons. They carry a downloader's scraped
+metadata and its sidecar images, which an editor's manual match cannot make, so if they are missing, recreate them
+through a preview:
+
+```sh
+pnpm seed:preview-media --url https://<branch>-zpan.saltbo.workers.dev
+```
+
+The command acts as a temporary downloader approved by `admin@zpan.space` (`DEV_ADMIN_PASSWORD`, as above), uploads
+the files and sets their metadata through the task upload token, and then deletes the downloader. It refuses any
+host other than a branch preview or `localhost`, and does nothing when the items are already there. The video
+files are placeholders, so playback is not testable with them.
 
 ## Database Migrations
 
@@ -131,34 +169,9 @@ pnpm db:reset:d1             # Reset D1 local database (.wrangler)
 
 Migration files live in `migrations/` at project root. Always commit them.
 
-### Storage usage backfill
+Create every migration with `pnpm db:generate`, never by writing the `.sql` file or its `migrations/meta/_journal.json` entry by hand. The migrator orders migrations by the journal's `when` timestamp, so a hand-written entry with a guessed timestamp can sort before migrations a database has already applied. That database then skips it silently, while CI, which starts empty, still passes. If drizzle-kit fails for lack of a TTY, pass `--name` or set `CI=true` instead.
 
-After applying the migration that creates `storage_usage_breakdowns`, run the storage usage backfill once. The command is a dry run unless `--apply` is present.
-
-```sh
-pnpm storage:backfill -- --d1 zpan-db --remote
-pnpm storage:backfill -- --d1 zpan-db --remote --apply
-
-pnpm storage:backfill -- --sqlite .local/node/zpan.db
-pnpm storage:backfill -- --sqlite .local/node/zpan.db --apply
-```
-
-The backfill recalculates all eight storage categories from `matters` and `image_hostings`. It is an operator command, not part of the application runtime or deployment lifecycle.
-
-### Storage enabled/status backfill
-
-After applying migrations 0066 through 0069, convert legacy storage status values into
-the `enabled` flag and the `unknown`/`healthy`/`unhealthy` health model:
-
-```sh
-pnpm storage-status:backfill -- --d1 zpan-db --remote
-pnpm storage-status:backfill -- --d1 zpan-db --remote --apply
-
-pnpm storage-status:backfill -- --sqlite .local/node/zpan.db
-pnpm storage-status:backfill -- --sqlite .local/node/zpan.db --apply
-```
-
-Run this once before deploying the application version that reads health status.
+Data that an upgrade has to repair is fixed by a migration too, created with `pnpm db:generate --custom`, so every runtime applies it on upgrade. Do not leave it to a script an operator has to run.
 
 ### Turso (libSQL) migrate path
 
@@ -176,7 +189,7 @@ For local libSQL files the token can be omitted:
 TURSO_DATABASE_URL=file:./zpan.db pnpm db:migrate:node
 ```
 
-Migrations run automatically at Docker container startup when `TURSO_DATABASE_URL` is set. See [docs/deploy/docker.md](docs/deploy/docker.md) for the full Docker + Turso setup.
+Migrations run automatically at Docker container startup when `TURSO_DATABASE_URL` is set. The [Docker guide](https://zpan.space/docs/deployment/docker/) covers the full Docker and Turso setup.
 
 ## Deployment
 
@@ -196,7 +209,7 @@ zpan/
 ├── shared/               # Shared types, Zod schemas, constants
 ├── workers/              # Cloudflare Workers entry
 ├── spec/                 # Gherkin behavior specs traced to tests
-├── docs/design/          # Technical designs and implementation proposals
+├── docs/adr/             # Architecture decision records
 ├── skills/               # Source for Agent Skills distributed by ZPan
 ├── public/.well-known/agent-skills/ # Generated Skill discovery index and archives
 ├── migrations/           # D1/SQLite migrations (drizzle-kit generated, wrangler managed)
@@ -206,9 +219,9 @@ zpan/
 
 ### Specs, designs, and Agent Skills
 
-Keep behavior specifications in `spec/*.feature` and technical designs in
-`docs/design/*.md`, using kebab-case filenames. Do not create a parallel `specs/`
-directory. See [spec/README.md](spec/README.md) for scenario and test traceability.
+Product behavior lives only in `spec/*.feature`; see [spec/README.md](spec/README.md)
+for scenario and test traceability. Why the project is built the way it is lives in
+`docs/adr/`. Proposals and unbuilt plans are GitHub issues, not Markdown files.
 
 `skills/<skill-name>/` contains the canonical source for Agent Skills published
 by ZPan, including `SKILL.md` and optional agent metadata. These are product
@@ -250,7 +263,7 @@ Stop local servers before clearing `.wrangler/state/`, then run `pnpm db:migrate
 
 ### Local Pro testing
 
-License keys are hardcoded (see [docs/design/license-key-trust.md](docs/design/license-key-trust.md));
+License keys are hardcoded (see [ADR 17](docs/adr/0017-license-keys-are-hardcoded-with-fixed-scopes.md));
 there is no setting to trust another key. To test Pro/Business features locally,
 run a local ZPan Cloud that signs with the builtin **dev** key:
 

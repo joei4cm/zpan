@@ -31,6 +31,10 @@
   <a href="README.pt-BR.md">Português (BR)</a>
 </p>
 
+<p align="center">
+  🎁 为 ZPan 贡献代码或保持 star，即可<strong>免费获得 ZPan Pro</strong>。<a href="https://zpan.space/zh-cn/docs/reference/earn-pro/">了解详情</a>。
+</p>
+
 ## ZPan 是什么？
 
 ZPan 是一个构建在 S3-compatible 存储之上的轻量级文件托管平台。文件通过预签名 URL 从客户端直接上传到 S3，完全绕过服务器带宽。服务器作为控制平面，负责认证、元数据、分享、配额、团队、WebDAV、工具集成以及管理操作。
@@ -108,15 +112,15 @@ ZPan 并不打算成为：
 1. **Fork** 本仓库
 2. 在你的 fork 中，进入 **Settings → Secrets and variables → Actions** 并添加：
    - `CLOUDFLARE_ACCOUNT_ID` — 可在 [Cloudflare 控制台](https://dash.cloudflare.com/) 侧边栏找到
-   - `CLOUDFLARE_API_TOKEN` — 在[这里](https://dash.cloudflare.com/profile/api-tokens)创建一个，并赋予 **Workers Scripts:Edit**、**D1:Edit** 和 **R2 Storage:Edit** 权限（R2 权限用于自动创建头像/Logo 存储桶）
+   - `CLOUDFLARE_API_TOKEN` — 在[这里](https://dash.cloudflare.com/profile/api-tokens)创建一个，并赋予 **Workers Scripts:Edit**、**D1:Edit**、**Workers KV Storage:Edit** 和 **R2 Storage:Edit** 权限（R2 权限用于自动创建头像/Logo 存储桶）
    - 可选本地商店：在 **管理后台 → 存储套餐** 配置 Stripe，或设置 `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET`（部署工作流可同步到 Worker secrets；环境变量优先于后台配置）。Stripe webhook 指向 `https://<你的 Worker>/api/store/webhook`。
 3. 进入 **Actions** 标签页，选择 **Deploy to Cloudflare Workers**，然后点击 **Run workflow**
 
 完成初始设置后，每次你将 fork 与最新版本同步时，该工作流都会自动运行。
 
-工作流 **不会** 创建用户文件桶。注册完第一个管理员后，到 **Admin → Storages** 添加 Cloudflare R2（或其 S3 兼容存储）。GitHub 里的 `CLOUDFLARE_API_TOKEN` 只用于部署；Storages 需要单独的 R2 **S3 API Token**（Access Key + Secret）。若要用 Cloudflare 托管的域名访问 ZPan，给 Worker 绑定 Custom Domain，并更新 `BETTER_AUTH_URL` 与桶 CORS。详见 [Cloudflare Workers 与 R2](deploy-cloudflare.zh-CN.md)。
+部署令牌仅供 GitHub Actions 和 Wrangler 使用。图片自定义域名和专用 WebDAV 主机名需要额外权限，详见 [Cloudflare Workers 指南](https://zpan.space/docs/deployment/cloudflare/)。
 
-WebDAV 独立域名：先在管理后台启用 WebDAV，并按需配置自定义域名，再为 API Token 增加 **Transform Rules:Edit** 权限。域名留空时，若主站 Worker Custom Domain 为 `files.example.com`，部署流程会自动绑定并验证 `dav.files.example.com`，管理根路径到 `/dav` 的 rewrite，并记录可用状态。其他部署方式可在手动配置 DNS/代理后，通过**管理后台 → 设置 → WebDAV**完成验证。验证成功前，ZPan 会继续公布原有 `/dav/` 入口。详见 [WebDAV 自定义域名](../webdav-custom-domain.md)。
+工作流 **不会** 创建用户文件桶。注册完第一个管理员后，到 **Admin → Storages** 添加 Cloudflare R2（或其 S3 兼容存储）。Storages 需要单独的 R2 **S3 API Token**。Fork 说明见 [Cloudflare Workers 与 R2](deploy-cloudflare.zh-CN.md)。
 
 ### AWS Lambda
 
@@ -128,7 +132,7 @@ WebDAV 独立域名：先在管理后台启用 WebDAV，并按需配置自定义
    - `AWS_ACCESS_KEY_ID`、`AWS_SECRET_ACCESS_KEY`、`AWS_REGION`
 3. 进入 **Actions** 标签页，选择 **Deploy to AWS Lambda**，然后点击 **Run workflow**
 
-完整的设置说明和 IAM 权限详见 [docs/deploy/aws-lambda.md](../deploy/aws-lambda.md)。
+IAM 权限和完整的设置说明请参阅 [AWS Lambda 指南](https://zpan.space/docs/deployment/aws-lambda/)。
 
 ### Docker
 
@@ -158,11 +162,15 @@ docker compose -f docker-compose.rustfs.yml up -d
 
 > **重要：** 存储端点必须能从**客户端浏览器**访问，因为文件通过预签名 URL 直接上传到 S3。本地开发使用 `http://localhost:9000`，生产环境则使用你服务器的公网 URL。
 
+Vercel、Netlify、Azure Functions 和 Google Cloud Run 同样受支持。每种运行时都有完整指南，见 [zpan.space](https://zpan.space/docs/)。
+
 ## 文档
 
-- [Cloudflare Workers 与 R2](deploy-cloudflare.zh-CN.md) — 文件存储、配额、自定义域名
-- [路线图](../../V2_ROADMAP.md)
-- [贡献指南](../../CONTRIBUTING.md)
+用户、管理员和部署指南见 [zpan.space/docs](https://zpan.space/docs/)。
+
+Fork 的 Cloudflare R2 说明见 [Cloudflare Workers 与 R2](deploy-cloudflare.zh-CN.md)。
+
+接下来计划做什么，见[路线图](../../ROADMAP.md)。
 
 ## v1
 

@@ -1,6 +1,7 @@
 import { type AuthorizationScope, isAuthorizationScope } from '@shared/authorization'
-import { parseWorkspaceAuthorizationDetails } from '@shared/schemas'
-import { and, eq, gt, inArray, isNull, lt, or } from 'drizzle-orm'
+import { isOAuthBrokerClient, OAUTH_STANDARD_SCOPES, WORKSPACE_AUTHORIZATION_DETAIL_TYPE } from '@shared/oauth'
+import { parseWorkspaceConnectionDetails } from '@shared/schemas'
+import { and, eq, exists, gt, inArray, isNull, lt, or, type SQL, sql } from 'drizzle-orm'
 import { decodeJwt } from 'jose'
 import {
   oauthAccessToken,
@@ -8,11 +9,14 @@ import {
   oauthConsent,
   oauthJwtRevocation,
   oauthRefreshToken,
+  verification,
 } from '../../db/auth-schema'
-import { executeWriteTransaction } from '../../db/transaction'
+import { executeWriteTransaction, executeWriteTransactionWithResults } from '../../db/transaction'
+import type { Database } from '../../platform/interface'
 import type { OAuthClient, OAuthGateway } from '../../usecases/ports'
 
 const GRANT_USAGE_WRITE_INTERVAL_MS = 5 * 60 * 1000
+const standardScopes: ReadonlySet<string> = new Set(OAUTH_STANDARD_SCOPES)
 
 export function createOAuthGateway(): OAuthGateway {
   return {
@@ -25,6 +29,7 @@ export function createOAuthGateway(): OAuthGateway {
           redirectUris: oauthClient.redirectUris,
           responseTypes: oauthClient.responseTypes,
           scopes: oauthClient.scopes,
+          grantTypes: oauthClient.grantTypes,
           referenceId: oauthClient.referenceId,
         })
         .from(oauthClient)
@@ -38,6 +43,7 @@ export function createOAuthGateway(): OAuthGateway {
         redirectUris: parseStringArray(row.redirectUris),
         responseTypes: parseStringArray(row.responseTypes),
         scopes: parseStringArray(row.scopes),
+        grantTypes: parseStringArray(row.grantTypes),
       } satisfies OAuthClient
     },
 
@@ -118,22 +124,13 @@ export function createOAuthGateway(): OAuthGateway {
     },
 
     async recordGrantUsage(db, input) {
-      const grants = await db
-        .select({
-          id: oauthConsent.id,
-          authorizationDetails: oauthConsent.authorizationDetails,
-        })
-        .from(oauthConsent)
-        .where(and(eq(oauthConsent.clientId, input.clientId), eq(oauthConsent.userId, input.userId)))
-      const grantIds = grants
-        .filter((grant) => workspaceIdsFromAuthorizationDetails(grant.authorizationDetails).includes(input.workspaceId))
-        .map((grant) => grant.id)
+      const grantIds = await activeWorkspaceGrantIds(db, input)
       if (grantIds.length === 0) return false
 
       const staleBefore = new Date(input.now.getTime() - GRANT_USAGE_WRITE_INTERVAL_MS)
       await db
         .update(oauthConsent)
-        .set({ lastUsedAt: input.now })
+        .set({ lastUsedAt: input.now, updatedAt: sql`${oauthConsent.updatedAt}` })
         .where(
           and(
             inArray(oauthConsent.id, grantIds),
@@ -149,6 +146,7 @@ export function createOAuthGateway(): OAuthGateway {
           id: oauthConsent.id,
           clientId: oauthConsent.clientId,
           clientName: oauthClient.name,
+          grantTypes: oauthClient.grantTypes,
           userId: oauthConsent.userId,
           authorizationDetails: oauthConsent.authorizationDetails,
           scopes: oauthConsent.scopes,
@@ -161,7 +159,10 @@ export function createOAuthGateway(): OAuthGateway {
       return rows.flatMap((row) => {
         if (!row.userId) return []
         const workspaceIds = workspaceIdsFromAuthorizationDetails(row.authorizationDetails)
-        if (workspaceIds.length === 0) return []
+        const scopes = parseStringArray(row.scopes)
+        if (workspaceIds.length === 0 && (scopes.length === 0 || !scopes.every((scope) => standardScopes.has(scope)))) {
+          return []
+        }
         return [
           {
             id: row.id,
@@ -169,7 +170,10 @@ export function createOAuthGateway(): OAuthGateway {
             clientName: row.clientName || row.clientId,
             userId: row.userId,
             workspaceIds,
-            scopes: parseScopes(row.scopes),
+            ...(!isOAuthBrokerClient(parseStringArray(row.grantTypes)) && workspaceIds.length > 1
+              ? { canRevokeWorkspaces: true }
+              : {}),
+            scopes: scopes.filter(isAuthorizationScope),
             createdAt: toIso(row.createdAt),
             lastUsedAt: row.lastUsedAt ? toIso(row.lastUsedAt) : null,
           },
@@ -178,44 +182,151 @@ export function createOAuthGateway(): OAuthGateway {
     },
 
     async revokeGrant(db, input) {
+      const grantOwner = and(eq(oauthConsent.id, input.grantId), eq(oauthConsent.userId, input.userId))
       const [grant] = await db
         .select({
-          id: oauthConsent.id,
           clientId: oauthConsent.clientId,
-          userId: oauthConsent.userId,
+          grantTypes: oauthClient.grantTypes,
         })
         .from(oauthConsent)
-        .where(and(eq(oauthConsent.id, input.grantId), eq(oauthConsent.userId, input.userId)))
+        .innerJoin(oauthClient, eq(oauthClient.clientId, oauthConsent.clientId))
+        .where(grantOwner)
         .limit(1)
-      if (!grant?.userId) return false
-      const refreshRows = await db
-        .select({ id: oauthRefreshToken.id })
-        .from(oauthRefreshToken)
+      if (!grant) return false
+
+      const { workspaceId, userId } = input
+      const { clientId } = grant
+      if (workspaceId && isOAuthBrokerClient(parseStringArray(grant.grantTypes))) return false
+      const workspaceGrant = workspaceId
+        ? and(grantOwner, hasWorkspace(sql`${oauthConsent.authorizationDetails}`, workspaceId))
+        : undefined
+      const workspaceStillGranted = workspaceGrant
+        ? exists(db.select({ id: oauthConsent.id }).from(oauthConsent).where(workspaceGrant))
+        : undefined
+
+      const codeDetails = sql`json_extract(${verification.value}, '$.query.authorization_details')`
+      const codes = db.delete(verification).where(
+        and(
+          workspaceStillGranted,
+          sql`
+        case when json_valid(${verification.value}) then
+          json_extract(${verification.value}, '$.type') = 'authorization_code'
+          and json_extract(${verification.value}, '$.query.client_id') = ${clientId}
+          and json_extract(${verification.value}, '$.userId') = ${userId}
+          ${workspaceId ? sql`and ${hasWorkspace(codeDetails, workspaceId)}` : sql.empty()}
+        end
+      `,
+        ),
+      )
+      const accessTokens = db
+        .delete(oauthAccessToken)
         .where(
           and(
-            eq(oauthRefreshToken.clientId, grant.clientId),
-            eq(oauthRefreshToken.userId, grant.userId),
-            isNull(oauthRefreshToken.revoked),
+            eq(oauthAccessToken.clientId, clientId),
+            eq(oauthAccessToken.userId, userId),
+            workspaceStillGranted,
+            workspaceId ? hasWorkspace(sql`${oauthAccessToken.authorizationDetails}`, workspaceId) : undefined,
           ),
         )
-      const refreshIds = refreshRows.map((row) => row.id)
+      const refreshOwner = and(eq(oauthRefreshToken.clientId, clientId), eq(oauthRefreshToken.userId, userId))
+      if (workspaceId) {
+        const removeWorkspace = db
+          .update(oauthConsent)
+          .set({
+            updatedAt: sql`max(${input.now.getTime()}, ${oauthConsent.updatedAt} + 1)`,
+            authorizationDetails: sql`(
+              select json_group_array(json(detail.value)) from json_each(${authorizationDetailsArray(sql`${oauthConsent.authorizationDetails}`)}) detail
+              where (${matchesWorkspace(workspaceId)}) is not true
+            )`,
+          })
+          .where(workspaceGrant)
+          .returning({ id: oauthConsent.id })
+        const [, , , removed] = (await executeWriteTransactionWithResults(
+          db,
+          [
+            codes,
+            accessTokens,
+            db
+              .delete(oauthRefreshToken)
+              .where(
+                and(
+                  refreshOwner,
+                  workspaceStillGranted,
+                  hasWorkspace(sql`${oauthRefreshToken.authorizationDetails}`, workspaceId),
+                ),
+              ),
+            removeWorkspace,
+          ],
+          [3],
+        )) as [unknown, unknown, unknown, Array<{ id: string }>]
+        return removed.length > 0
+      }
+
       await executeWriteTransaction(db, [
+        codes,
+        accessTokens,
         db
-          .delete(oauthAccessToken)
-          .where(and(eq(oauthAccessToken.clientId, grant.clientId), eq(oauthAccessToken.userId, grant.userId))),
-        ...(refreshIds.length > 0
-          ? [db.update(oauthRefreshToken).set({ revoked: input.now }).where(inArray(oauthRefreshToken.id, refreshIds))]
-          : []),
-        db.delete(oauthConsent).where(eq(oauthConsent.id, grant.id)),
+          .update(oauthRefreshToken)
+          .set({
+            revoked: input.now,
+            rotatedAt: null,
+            rotationReplayResponse: null,
+            rotationReplayExpiresAt: null,
+          })
+          .where(refreshOwner),
+        db.delete(oauthConsent).where(grantOwner),
       ])
       return true
     },
   }
 }
 
+export async function activeWorkspaceGrantIds(
+  db: Database,
+  input: { clientId: string; userId: string; workspaceId: string; connectionId?: string; issuedAt?: Date },
+): Promise<string[]> {
+  const grants = await db
+    .select({
+      id: oauthConsent.id,
+      authorizationDetails: oauthConsent.authorizationDetails,
+      createdAt: oauthConsent.createdAt,
+    })
+    .from(oauthConsent)
+    .where(and(eq(oauthConsent.clientId, input.clientId), eq(oauthConsent.userId, input.userId)))
+  return grants
+    .filter(
+      (grant) =>
+        !input.issuedAt ||
+        Math.floor(Date.parse(toIso(grant.createdAt)) / 1000) <= Math.floor(input.issuedAt.getTime() / 1000),
+    )
+    .filter((grant) =>
+      parseWorkspaceConnectionDetails(grant.authorizationDetails).some(
+        (detail) => detail.identifier === input.workspaceId && detail.connectionId === input.connectionId,
+      ),
+    )
+    .map((grant) => grant.id)
+}
+
+function matchesWorkspace(workspaceId: string) {
+  return sql`json_extract(detail.value, '$.type') = ${WORKSPACE_AUTHORIZATION_DETAIL_TYPE}
+    and json_extract(detail.value, '$.identifier') = ${workspaceId}`
+}
+
+function hasWorkspace(details: SQL, workspaceId: string) {
+  return sql`exists (select 1 from json_each(${authorizationDetailsArray(details)}) detail
+    where ${matchesWorkspace(workspaceId)})`
+}
+
+function authorizationDetailsArray(details: SQL) {
+  // The adapter can serialize the array before Drizzle encodes the JSON column.
+  return sql`case json_type(case when json_valid(${details}) then ${details} end)
+    when 'array' then ${details}
+    when 'text' then case when json_valid(json_extract(${details}, '$')) then json_extract(${details}, '$') end
+  end`
+}
+
 function workspaceIdsFromAuthorizationDetails(value: unknown): string[] {
-  if (value == null) return []
-  return parseWorkspaceAuthorizationDetails(value).flatMap((detail) => (detail.identifier ? [detail.identifier] : []))
+  return parseWorkspaceConnectionDetails(value).flatMap((detail) => (detail.identifier ? [detail.identifier] : []))
 }
 
 function parseScopes(value: string | string[] | null): AuthorizationScope[] {

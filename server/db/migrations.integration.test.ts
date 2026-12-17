@@ -270,6 +270,53 @@ describe('migration 0097_better-auth-stable-account-id.sql', () => {
   })
 })
 
+describe('migration 0098_drop-account-issuer.sql', () => {
+  const migrationPath = join(process.cwd(), 'migrations/0098_drop-account-issuer.sql')
+  const migration = readFileSync(migrationPath, 'utf-8').replaceAll('--> statement-breakpoint', '')
+
+  it('drops the deprecated issuer column after 0097 without touching account identity', () => {
+    const db = new Database(':memory:')
+
+    try {
+      // Post-0097 shape: issuer still present, unique index already on (provider_id, account_id).
+      db.exec(`
+        CREATE TABLE account (
+          id TEXT PRIMARY KEY NOT NULL,
+          issuer TEXT DEFAULT '' NOT NULL,
+          account_id TEXT NOT NULL,
+          provider_id TEXT NOT NULL
+        );
+        CREATE UNIQUE INDEX account_providerId_accountId_unique ON account (provider_id, account_id);
+        INSERT INTO account (id, issuer, account_id, provider_id) VALUES
+          ('credential', 'local:credential', 'user-1', 'credential'),
+          ('github', 'local:oauth:github', '42', 'github'),
+          ('new', '', '7', 'github');
+      `)
+
+      db.exec(migration)
+
+      expect(db.prepare('SELECT * FROM account ORDER BY id').all()).toEqual([
+        { id: 'credential', account_id: 'user-1', provider_id: 'credential' },
+        { id: 'github', account_id: '42', provider_id: 'github' },
+        { id: 'new', account_id: '7', provider_id: 'github' },
+      ])
+      const indexes = db
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'account' AND sql IS NOT NULL")
+        .all()
+      expect(indexes).toEqual([{ name: 'account_providerId_accountId_unique' }])
+
+      db.prepare('INSERT INTO account (id, account_id, provider_id) VALUES (?, ?, ?)').run('later', '8', 'github')
+      expect(() =>
+        db
+          .prepare('INSERT INTO account (id, account_id, provider_id) VALUES (?, ?, ?)')
+          .run('duplicate', '42', 'github'),
+      ).toThrow(/UNIQUE constraint failed: account.provider_id, account.account_id/)
+    } finally {
+      db.close()
+    }
+  })
+})
+
 describe('migration 0089_better-auth-account-issuer-backfill.sql', () => {
   const migrationPath = join(process.cwd(), 'migrations/0089_better-auth-account-issuer-backfill.sql')
   const migration = readFileSync(migrationPath, 'utf-8')
@@ -334,6 +381,87 @@ describe('migration 0089_better-auth-account-issuer-backfill.sql', () => {
         { id: 'credential', issuer: '' },
         { id: 'unknown', issuer: '' },
       ])
+    } finally {
+      db.close()
+    }
+  })
+})
+
+describe('migration 0115_workspace-torrents-stored-status.sql', () => {
+  const migration = readFileSync(join(process.cwd(), 'migrations/0115_workspace-torrents-stored-status.sql'), 'utf-8')
+
+  it('keeps failed entries and marks every other entry active, also when run again', () => {
+    const db = new Database(':memory:')
+
+    try {
+      db.exec(`
+        CREATE TABLE workspace_torrents (id TEXT PRIMARY KEY, status TEXT NOT NULL, error TEXT);
+        INSERT INTO workspace_torrents (id, status, error) VALUES
+          ('resolving', 'resolving', NULL),
+          ('downloading', 'downloading', NULL),
+          ('ready', 'ready', NULL),
+          ('failed', 'failed', 'disk full');
+      `)
+
+      db.exec(migration)
+      db.exec(migration)
+
+      expect(db.prepare('SELECT id, status, error FROM workspace_torrents ORDER BY id').all()).toEqual([
+        { id: 'downloading', status: 'active', error: null },
+        { id: 'failed', status: 'failed', error: 'disk full' },
+        { id: 'ready', status: 'active', error: null },
+        { id: 'resolving', status: 'active', error: null },
+      ])
+    } finally {
+      db.close()
+    }
+  })
+})
+
+describe('migrations 0117 and 0118: one active scan per media library', () => {
+  const migrations = ['0117_one-active-media-library-scan.sql', '0118_add-active-media-library-scan-index.sql'].map(
+    (name) => readFileSync(join(process.cwd(), 'migrations', name), 'utf-8'),
+  )
+
+  it('fails all but the newest active scan of a library before creating the unique index [spec: media-library/one-active-scan-upgrade]', () => {
+    const db = new Database(':memory:')
+    try {
+      db.exec(`
+        CREATE TABLE background_jobs (
+          id TEXT PRIMARY KEY, org_id TEXT NOT NULL, user_id TEXT NOT NULL, type TEXT NOT NULL,
+          status TEXT NOT NULL, metadata TEXT, error_message TEXT,
+          cancelable INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+          finished_at INTEGER
+        );
+        INSERT INTO background_jobs (id, org_id, user_id, type, status, metadata, created_at, updated_at) VALUES
+          ('old-queued', 'o', 'u', 'media_library_scan', 'queued', '{"type":"media_library_scan","libraryId":"lib-a"}', 1, 1),
+          ('old-running', 'o', 'u', 'media_library_scan', 'running', '{"type":"media_library_scan","libraryId":"lib-a"}', 2, 2),
+          ('newest', 'o', 'u', 'media_library_scan', 'queued', '{"type":"media_library_scan","libraryId":"lib-a"}', 3, 3),
+          ('done', 'o', 'u', 'media_library_scan', 'completed', '{"type":"media_library_scan","libraryId":"lib-a"}', 4, 4),
+          ('other-library', 'o', 'u', 'media_library_scan', 'running', '{"type":"media_library_scan","libraryId":"lib-b"}', 1, 1),
+          ('archive', 'o', 'u', 'archive_extract', 'queued', '{"type":"archive_extract","matterId":"m"}', 1, 1);
+      `)
+
+      for (const migration of migrations) {
+        for (const statement of migration.split('--> statement-breakpoint')) db.exec(statement)
+      }
+
+      expect(
+        db.prepare('SELECT id, status, error_message AS errorMessage FROM background_jobs ORDER BY id').all(),
+      ).toEqual([
+        { id: 'archive', status: 'queued', errorMessage: null },
+        { id: 'done', status: 'completed', errorMessage: null },
+        { id: 'newest', status: 'queued', errorMessage: null },
+        { id: 'old-queued', status: 'failed', errorMessage: 'Superseded by a newer scan of this media library' },
+        { id: 'old-running', status: 'failed', errorMessage: 'Superseded by a newer scan of this media library' },
+        { id: 'other-library', status: 'running', errorMessage: null },
+      ])
+      expect(() =>
+        db.exec(`
+          INSERT INTO background_jobs (id, org_id, user_id, type, status, metadata, created_at, updated_at)
+          VALUES ('second', 'o', 'u', 'media_library_scan', 'queued', '{"type":"media_library_scan","libraryId":"lib-a"}', 5, 5)
+        `),
+      ).toThrow(/UNIQUE constraint failed/)
     } finally {
       db.close()
     }

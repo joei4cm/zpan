@@ -1,14 +1,20 @@
-import { OpenAPIHono, z } from '@hono/zod-openapi'
+import { z } from '@hono/zod-openapi'
 import { AuthorizationScope } from '@shared/authorization'
-import { imageDomainProviderResponseSchema, updateImageDomainSettingsSchema } from '@shared/schemas'
-import type { Env } from '../../middleware/platform'
+import {
+  imageDomainProviderResponseSchema,
+  imageDomainProviderSaveResultSchema,
+  updateImageDomainSettingsSchema,
+} from '@shared/schemas'
+import { requestLanguage } from '../../middleware/error-handler'
 import { requireFeature } from '../../middleware/require-feature'
+import { localizeStoredError } from '../../usecases/image-hosting/domain-errors'
 import {
   getImageDomainProvider,
   saveImageDomainProvider,
   testImageDomainProvider,
 } from '../../usecases/site/image-domain-provider'
 import { authRoute, errorResponse, jsonContent } from '../openapi'
+import { createRouter } from '../router'
 
 const successSchema = z.object({ success: z.literal(true) })
 
@@ -37,7 +43,7 @@ const saveRoute = authRoute(
       body: { content: { 'application/json': { schema: updateImageDomainSettingsSchema } }, required: true },
     },
     responses: {
-      200: jsonContent(successSchema, 'Saved'),
+      200: jsonContent(imageDomainProviderSaveResultSchema, 'Saved'),
       400: errorResponse('Invalid provider configuration'),
     },
   },
@@ -59,13 +65,27 @@ const testRoute = authRoute(
   },
 )
 
-const app = new OpenAPIHono<Env>()
+const app = createRouter()
 
 const imageDomainProvider = app
-  .openapi(getRoute, async (c) => c.json(await getImageDomainProvider(c.get('deps')), 200))
+  .openapi(getRoute, async (c) => {
+    const provider = await getImageDomainProvider(c.get('deps'))
+    // The provider and domain errors are product messages, shown in the request's language.
+    c.header('Vary', 'Accept-Language', { append: true })
+    const language = requestLanguage(c.req.raw)
+    return c.json(
+      {
+        ...provider,
+        error: localizeStoredError(provider.error, language),
+        domains: provider.domains.map((domain) => ({ ...domain, error: localizeStoredError(domain.error, language) })),
+      },
+      200,
+    )
+  })
   .openapi(saveRoute, async (c) => {
-    await saveImageDomainProvider(c.get('deps'), c.req.valid('json'))
-    return c.json({ success: true } as const, 200)
+    const { warning } = await saveImageDomainProvider(c.get('deps'), c.req.valid('json'))
+    c.header('Vary', 'Accept-Language', { append: true })
+    return c.json({ success: true as const, warning: localizeStoredError(warning, requestLanguage(c.req.raw)) }, 200)
   })
   .openapi(testRoute, async (c) => {
     await testImageDomainProvider(c.get('deps'))

@@ -1,9 +1,9 @@
 // Media library scans: enqueueing, the change-detection sweep, and the job
-// processor that rewrites <library>/library.json. Scans never hook into
-// write paths; the sweep compares a cheap subtree fingerprint instead, so
-// uploads, WebDAV writes, and downloads into a library are all covered. A
-// library whose index is gone is off: the sweep and the scan delete it and
-// never recreate the index.
+// processor that rewrites <library>/library.json when its feed changed. Scans
+// never hook into write paths; the sweep compares a cheap subtree fingerprint
+// instead, so uploads, WebDAV writes, and downloads into a library are all
+// covered. A library whose index is gone is off: the sweep and the scan
+// delete it and never recreate the index.
 
 import type { MediaLibraryFeedItem, MediaLibraryScanJobRequest } from '@shared/schemas'
 import type { BackgroundJob } from '@shared/types'
@@ -14,13 +14,17 @@ import {
   type MediaLibraryFeedSource,
   type MediaLibraryRoot,
   mediaLibraryFeedItems,
+  mediaLibraryScanFingerprint,
+  mediaLibraryVideoStems,
   olderOverlappingLibrary,
+  SUBTITLE_EXTENSIONS,
   serializeMediaLibraryFeed,
   VIDEO_EXTENSIONS,
 } from '../domain/media-library'
 import { chunk } from '../lib/chunk'
 import { formatError } from '../lib/errors'
 import type { Deps } from './deps'
+import { MediaLibraryFeedDigest } from './media-library-feed-digest'
 import { findMediaLibraryIndex, rewriteMediaLibraryIndex } from './media-library-index'
 import {
   type ActorIdentity,
@@ -31,6 +35,7 @@ import {
   type MediaLibraryFileCursor,
   type MediaLibraryState,
   type MediaLibraryView,
+  type MediaLibraryWrittenIndex,
   StorageQuotaExceededError,
 } from './ports'
 import { loadBindingState } from './site/licensing'
@@ -48,14 +53,48 @@ const LEASE_RENEWAL_PAGES = 10
 // the next sweep retries.
 class MediaLibraryScanBlockedError extends Error {}
 
+// null when another scan of the library is already queued or running: the
+// active-scan unique index lets exactly one of two racing enqueues in.
 export async function enqueueMediaLibraryScan(
-  deps: Pick<Deps, 'backgroundJobs' | 'jobQueue'>,
+  deps: Pick<Deps, 'mediaLibraries' | 'backgroundJobs' | 'jobQueue'>,
   input: { library: MediaLibraryView; userId: string; createdBy: ActorIdentity },
-): Promise<BackgroundJob> {
+): Promise<BackgroundJob | null> {
   const { library, userId, createdBy } = input
-  const job = await deps.backgroundJobs.create(scanJobInput(library, userId))
-  await deps.jobQueue.dispatch(scanMessage(job, library, createdBy))
-  return job
+  const [job] = await createScanJobs(
+    deps,
+    [{ library, userId }],
+    ([message]) => deps.jobQueue.dispatch(message),
+    createdBy,
+  )
+  return job ?? null
+}
+
+// Creates the scans the unique index admits and sends their messages. A
+// refused scan may be blocked by a job whose lease lapsed, so those leases are
+// expired and the refused scans tried once more; the usual enqueue, which
+// nothing refuses, pays no extra write. Rows that were created but not sent
+// are failed at once, so they stop holding the lease.
+async function createScanJobs(
+  deps: Pick<Deps, 'mediaLibraries' | 'backgroundJobs'>,
+  scans: ReadonlyArray<{ library: MediaLibraryView; userId: string }>,
+  send: (messages: BackgroundJobMessage<MediaLibraryScanJobRequest>[]) => Promise<void>,
+  createdBy: ActorIdentity,
+): Promise<BackgroundJob[]> {
+  const create = (batch: typeof scans) =>
+    deps.backgroundJobs.createMany(batch.map(({ library, userId }) => scanJobInput(library, userId)))
+  const jobs = await create(scans)
+  try {
+    if (jobs.length < scans.length) {
+      await deps.mediaLibraries.expireScanLeases(new Date())
+      const created = new Set(jobs.map((job) => (job.metadata as MediaLibraryScanJobRequest).libraryId))
+      jobs.push(...(await create(scans.filter(({ library }) => !created.has(library.id)))))
+    }
+    if (jobs.length > 0) await send(jobs.map((job) => scanMessage(job, createdBy)))
+  } catch (error) {
+    if (jobs.length > 0) await deps.backgroundJobs.failMany(jobs, 'The scan could not be queued')
+    throw error
+  }
+  return jobs
 }
 
 function scanJobInput(library: MediaLibraryView, userId: string): CreateBackgroundJobInput {
@@ -70,17 +109,14 @@ function scanJobInput(library: MediaLibraryView, userId: string): CreateBackgrou
   }
 }
 
-function scanMessage(
-  job: BackgroundJob,
-  library: MediaLibraryView,
-  createdBy: ActorIdentity,
-): BackgroundJobMessage<MediaLibraryScanJobRequest> {
+function scanMessage(job: BackgroundJob, createdBy: ActorIdentity): BackgroundJobMessage<MediaLibraryScanJobRequest> {
+  const { libraryId } = job.metadata as MediaLibraryScanJobRequest
   return {
     jobId: job.id,
-    orgId: library.orgId,
+    orgId: job.orgId,
     userId: job.userId,
     createdBy,
-    request: { type: 'media_library_scan', libraryId: library.id },
+    request: { type: 'media_library_scan', libraryId },
   }
 }
 
@@ -91,7 +127,8 @@ function scanMessage(
 // The sweep's database and queue calls do not grow with the library count, so a
 // Workers invocation stays under its subrequest cap: one read for every library,
 // one write for all dead ones, and per chunk of changed libraries one job write
-// and one queue send. A failed chunk is logged and the others still go out.
+// and one queue send; a chunk that meets a lapsed scan lease pays one write to
+// expire it and one to retry. A failed chunk is logged and the others still go out.
 export async function sweepMediaLibraries(
   deps: Pick<Deps, 'licenseBinding' | 'licenseCloudBaseUrl' | 'mediaLibraries' | 'backgroundJobs' | 'jobQueue'>,
   options: { cloudBaseUrl: string },
@@ -130,14 +167,18 @@ async function deleteDeadLibraries(
   }
 }
 
+// Libraries a manual rescan claimed since the sweep read them are skipped by
+// the unique index.
 async function enqueueSweepScans(
-  deps: Pick<Deps, 'backgroundJobs' | 'jobQueue'>,
+  deps: Pick<Deps, 'mediaLibraries' | 'backgroundJobs' | 'jobQueue'>,
   libraries: readonly MediaLibraryView[],
 ): Promise<void> {
-  const jobs = await deps.backgroundJobs.createMany(
-    libraries.map((library) => scanJobInput(library, library.createdByUserId)),
+  await createScanJobs(
+    deps,
+    libraries.map((library) => ({ library, userId: library.createdByUserId })),
+    (messages) => deps.jobQueue.dispatchBatch(messages),
+    SWEEP_ACTOR,
   )
-  await deps.jobQueue.dispatchBatch(jobs.map((job, i) => scanMessage(job, libraries[i], SWEEP_ACTOR)))
 }
 
 function idList(libraries: ReadonlyArray<{ id: string }>): string {
@@ -149,6 +190,10 @@ export async function processMediaLibraryScan(
   message: BackgroundJobMessage<MediaLibraryScanJobRequest>,
 ): Promise<BackgroundJob> {
   const { orgId, jobId } = message
+  // Only a queued job runs. A failed one lost its lease or its send and may
+  // already have a successor; a running one is a redelivered message.
+  const job = await deps.backgroundJobs.get(orgId, jobId)
+  if (job.status !== 'queued') return job
   await deps.backgroundJobs.update(orgId, jobId, { status: 'running', startedAt: new Date() })
   try {
     const { index, itemCount } = await scanLibrary(deps, message)
@@ -189,16 +234,44 @@ async function scanLibrary(
 
   // Taken before listing: a change that races the listing then shows up as a
   // fingerprint mismatch and triggers one more scan instead of being lost.
-  const fingerprint = await deps.mediaLibraries.fingerprint(orgId, path)
+  const fingerprint = mediaLibraryScanFingerprint(await deps.mediaLibraries.fingerprint(orgId, path))
   try {
     await assertNoOlderOverlap(deps, orgId, { id: library.id, createdAt: library.createdAt, path })
     const source = { libraryId: library.id, folderPath: path, folderName: name, generatedAt: new Date() }
-    const listed = { items: 0 }
-    const feed = serializeMediaLibraryFeed(source, feedItemPages(deps, message, source, listed))
-    const index = await writeIndex(deps, message, existing, feed)
-    await deps.mediaLibraries.recordScan(orgId, library.id, { fingerprint, scannedAt: new Date() })
+    // A first pass only hashes the listing, so a change outside the videos,
+    // such as a new .txt, keeps the index and its ETag. Players then do not
+    // download the whole feed again.
+    const listed = new MediaLibraryFeedDigest(source)
+    let itemCount = 0
+    for await (const items of feedItemPages(deps, message, source)) {
+      listed.add(items)
+      itemCount += items.length
+    }
+    if (isWrittenIndex(library.writtenIndex, existing, listed.digest())) {
+      await deps.mediaLibraries.recordScan(orgId, library.id, { fingerprint, scannedAt: new Date() })
+      return { index: existing, itemCount }
+    }
+
+    // Hashed again as it is written: the files may have changed since the first pass.
+    const written = new MediaLibraryFeedDigest(source)
+    itemCount = 0
+    const pages = feedItemPages(deps, message, source, (items) => {
+      written.add(items)
+      itemCount += items.length
+    })
+    const index = await writeIndex(deps, message, existing, serializeMediaLibraryFeed(source, pages))
+    // The next scan compares this version to tell its own write from a later
+    // one, such as a hand edit over WebDAV.
+    const current = await findMediaLibraryIndex(deps, orgId, path)
+    await deps.mediaLibraries.recordScan(orgId, library.id, {
+      fingerprint,
+      scannedAt: new Date(),
+      ...(current?.object === index.object
+        ? { writtenIndex: { digest: written.digest(), version: indexVersion(current) } }
+        : {}),
+    })
     await deps.webdavPath.invalidateFolders(orgId, [path])
-    return { index, itemCount: listed.items }
+    return { index, itemCount }
   } catch (error) {
     if (error instanceof MediaLibraryScanBlockedError) {
       await deps.mediaLibraries.recordScan(orgId, library.id, { fingerprint })
@@ -207,26 +280,46 @@ async function scanLibrary(
   }
 }
 
-// Pages the library's videos into feed items as the upload pulls them, and
-// renews the scan lease on the way: writing a large library can outlast it.
+// The index is still the one the last scan wrote, and that feed hashed the same.
+function isWrittenIndex(written: MediaLibraryWrittenIndex | null, index: Matter, digest: string): boolean {
+  return !!written && written.digest === digest && written.version === indexVersion(index)
+}
+
+// What the index's WebDAV ETag is made of besides its id. updated_at has
+// one-second precision, so the object and size count too.
+function indexVersion(index: Matter): string {
+  return `${index.object}:${index.size ?? 0}:${index.updatedAt.getTime()}`
+}
+
+// Pages the library's videos into feed items, each with the subtitles beside
+// it, as the caller pulls them, and
+// renews the scan lease on the way: listing or writing a large library can
+// outlast it.
 async function* feedItemPages(
   deps: Pick<Deps, 'mediaLibraries' | 'backgroundJobs'>,
   message: BackgroundJobMessage,
   source: MediaLibraryFeedSource,
-  listed: { items: number },
+  onPage?: (items: MediaLibraryFeedItem[]) => void,
 ): AsyncGenerator<MediaLibraryFeedItem[]> {
   const { orgId, jobId } = message
   let after: MediaLibraryFileCursor | null = null
+  let fileCount = 0
   for (let page = 0; ; page++) {
     const files = await deps.mediaLibraries.listVideoFilesPage(orgId, source.folderPath, VIDEO_EXTENSIONS, {
       after,
       limit: SCAN_PAGE_SIZE,
     })
-    const items = mediaLibraryFeedItems(source, files)
-    listed.items += items.length
+    const subtitles = await deps.mediaLibraries.listSubtitleFiles(
+      orgId,
+      mediaLibraryVideoStems(files),
+      SUBTITLE_EXTENSIONS,
+    )
+    const items = mediaLibraryFeedItems(source, files, subtitles)
+    fileCount += items.length
     if (page % LEASE_RENEWAL_PAGES === 0) {
-      await deps.backgroundJobs.update(orgId, jobId, { progress: { fileCount: listed.items, currentFilename: null } })
+      await deps.backgroundJobs.update(orgId, jobId, { progress: { fileCount, currentFilename: null } })
     }
+    onPage?.(items)
     yield items
     if (files.length < SCAN_PAGE_SIZE) return
     after = files[files.length - 1]

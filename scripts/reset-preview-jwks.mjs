@@ -1,5 +1,5 @@
 // Staging-only recovery for an undecryptable better-auth JWKS on the shared
-// Preview D1 (see docs/deploy/worker-previews.md and #607/#609).
+// Preview D1 (see docs/previews.md and #607/#609).
 //
 // Dry-run by default: lists the jwks rows and which secret version encrypted
 // each one. With --confirm it writes a local backup of the selected rows and
@@ -15,7 +15,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const PREVIEW_BINDING = 'PREVIEW_DB'
-export const PREVIEW_DATABASE_NAME = 'zpan-db-staging'
+export const PREVIEW_DATABASE_NAME = 'zpan-db-preview'
 export const DEFAULT_CONFIG = 'wrangler.preview-migrations.json'
 export const DEFAULT_BACKUP_DIR = '.local/preview-jwks-backups'
 

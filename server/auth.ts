@@ -25,6 +25,7 @@ import {
   apiKeyMetadata,
   IHOST_API_KEY_PERMISSIONS,
   REMOTE_DOWNLOAD_API_KEY_PERMISSIONS,
+  STREMTHRU_API_KEY_PERMISSIONS,
   WEBDAV_API_KEY_PERMISSIONS,
   WEBDAV_API_KEY_RATE_LIMIT_MAX_REQUESTS,
   WEBDAV_API_KEY_RATE_LIMIT_WINDOW_MS,
@@ -32,7 +33,13 @@ import {
 } from '../shared/api-key-templates'
 import { DEFAULT_ORG_QUOTA, DEFAULT_ORG_TRAFFIC_QUOTA, SignupMode } from '../shared/constants'
 import { BASE62_PATTERN, generateId, generateToken } from '../shared/ids'
-import { JWT_BEARER_GRANT_TYPE, OAUTH_SCOPES, TOKEN_EXCHANGE_GRANT_TYPE } from '../shared/oauth'
+import {
+  JWT_BEARER_GRANT_TYPE,
+  OAUTH_SCOPES,
+  OAUTH_STANDARD_SCOPES,
+  oauthApiAudience,
+  TOKEN_EXCHANGE_GRANT_TYPE,
+} from '../shared/oauth'
 import {
   BUILTIN_PROVIDER_IDS,
   OAUTH_PROVIDER_KEY_PATTERN,
@@ -44,12 +51,14 @@ import { generateUserOrgSlug, isPersonalOrgLike } from '../shared/org-slugs'
 import { createEmailGateway } from './adapters/gateways/email'
 import { deleteApiKeysScopedToOrganization, normalizeLegacyApiKeysForUser } from './adapters/repos/api-key-scopes'
 import { createAuditRepo } from './adapters/repos/audit'
+import { createDeletedOrganizationRepo } from './adapters/repos/deleted-organization'
 import { createDownloadTokenGateway } from './adapters/repos/download-tokens'
 import { createDownloaderBootstrapCredentialRepo } from './adapters/repos/downloader-bootstrap'
 import { createInviteRepo } from './adapters/repos/invite'
 import { createLicenseBindingRepo } from './adapters/repos/license-binding'
 import { createMemberCountRepo } from './adapters/repos/member-count'
 import { createNotificationRepo } from './adapters/repos/notification'
+import { createOAuthGateway } from './adapters/repos/oauth'
 import { createOrgRepo } from './adapters/repos/org'
 import { createSiteInvitationRepo } from './adapters/repos/site-invitations'
 import { initialStorageUsageProjectionQueries } from './adapters/repos/storage-usage-breakdown'
@@ -59,7 +68,9 @@ import { createBetterAuthLogSink, createJwksDecryptMonitor } from './auth/jwks-d
 import { handleOAuthClientRegistrationManagement } from './auth/oauth-client-registration-management'
 import { oauthPushedAuthorizationRequests } from './auth/oauth-par'
 import { createOAuthProviderOptions } from './auth/oauth-provider'
+import { withApiAuthorizationDefaults, withWorkspaceConsent } from './auth/oauth-request-defaults'
 import type { AuthSecretConfig } from './auth-secrets'
+import { createDeps } from './composition'
 import * as authSchema from './db/auth-schema'
 import { orgQuotaEntitlements, orgQuotas, systemOptions } from './db/schema'
 import { executeWriteTransaction } from './db/transaction'
@@ -77,6 +88,8 @@ import { isLocalNetworkOrigin } from './lib/local-origin'
 import { hashPassword, verifyPassword as verifyPasswordHash } from './lib/password'
 import { createDbProxy, createPlatformProxy } from './platform/context'
 import type { Database, Platform } from './platform/interface'
+import { purgeDeletedOrganization } from './usecases/organization-purge'
+import type { StoredObjectRef } from './usecases/ports'
 import { loadCaptchaConfig } from './usecases/site/captcha'
 import { checkTeamLimit, getEffectiveSignupMode } from './usecases/site/licensing'
 
@@ -332,6 +345,12 @@ async function recordOrganizationAuthAudit(
   )
 }
 
+/** The scopes a dynamic registration asked for, or the sign-in defaults when it asked for none. */
+function registeredClientScopes(body: Record<string, unknown> | undefined): string[] {
+  const requested = typeof body?.scope === 'string' ? body.scope.split(/\s+/).filter(Boolean) : []
+  return requested.length > 0 ? [...new Set(requested)] : [...OAUTH_STANDARD_SCOPES]
+}
+
 function recordValue(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null
 }
@@ -456,9 +475,11 @@ export async function createAuth(
   const systemOptionsRepo = createSystemOptionsRepo(db)
   const email = createEmailGateway(systemOptionsRepo)
   const providerConfigs = await loadProviderConfigs(rawDb)
-  const resourceAudience = baseURL ? `${new URL(baseURL).origin}/api` : undefined
+  const resourceAudience = baseURL ? oauthApiAudience(baseURL) : undefined
+  const oauthClients = createOAuthGateway()
   const oauthProviderOptions = createOAuthProviderOptions({ db, resourceAudience })
   const usesNativeWebDavRateLimit = Boolean(authPlatform.getBinding(WEBDAV_RATE_LIMITER_BINDING))
+  const imageObjectsOfDeletingOrgs = new Map<string, StoredObjectRef[]>()
   // Observe-only: logs which stored JWKS row the deployed secrets cannot
   // decrypt, once per isolate, without changing the failing response.
   const jwksDecryptMonitor = createJwksDecryptMonitor({
@@ -570,6 +591,35 @@ export async function createAuth(
           }
           return
         }
+        if (ctx.path === '/oauth2/authorize') {
+          const fromBody = ctx.method === 'POST' && ctx.body && typeof ctx.body === 'object'
+          const params = (fromBody ? ctx.body : ctx.query) as Record<string, unknown> | undefined
+          if (!params) return
+          const clientId = typeof params.client_id === 'string' ? params.client_id : null
+          const client = clientId ? await oauthClients.findClient(db, clientId) : null
+          // Better Auth fills a missing scope with the client's registered scopes, so judge the request by those.
+          const scoped = params.scope === undefined && client ? { ...params, scope: client.scopes.join(' ') } : params
+          const { params: resolved, consentRequired } = withWorkspaceConsent(
+            withApiAuthorizationDefaults(scoped, resourceAudience),
+            client?.grantTypes,
+          )
+          const redirectUri = typeof params.redirect_uri === 'string' ? params.redirect_uri : null
+          if (consentRequired) {
+            if (!redirectUri || !client?.redirectUris.includes(redirectUri)) {
+              throw new APIError('BAD_REQUEST', {
+                error: 'consent_required',
+                error_description: 'This application must show the consent page',
+              })
+            }
+            const callback = new URL(redirectUri)
+            callback.searchParams.set('error', 'consent_required')
+            callback.searchParams.set('error_description', 'This application must show the consent page')
+            if (typeof params.state === 'string') callback.searchParams.set('state', params.state)
+            callback.searchParams.set('iss', ctx.context.baseURL)
+            throw ctx.redirect(callback.toString())
+          }
+          return { context: fromBody ? { body: resolved } : { query: resolved } }
+        }
         if (ctx.path === '/oauth2/consent') {
           const body = ctx.body as Record<string, unknown> | undefined
           if (body?.scope !== undefined) {
@@ -628,6 +678,19 @@ export async function createAuth(
       // failed, so it skips anything that returned an APIError.
       after: createAuthMiddleware(async (ctx) => {
         if (ctx.context.returned instanceof APIError) return
+        if (ctx.path === '/oauth2/register') {
+          // Better Auth stores every dynamic client with all allowed scopes; keep only what it registered for.
+          const returned = recordValue(ctx.context.returned)
+          const clientId = stringValue(returned?.client_id)
+          if (!returned || !clientId) return
+          const scopes = registeredClientScopes(ctx.body as Record<string, unknown> | undefined)
+          await db
+            .update(authSchema.oauthClient)
+            .set({ scopes: JSON.stringify(scopes) })
+            .where(eq(authSchema.oauthClient.clientId, clientId))
+          returned.scope = scopes.join(' ')
+          return
+        }
         if (ctx.path === '/device/token') {
           const accessToken = returnedAccessToken(ctx.context.returned)
           const returned = recordValue(ctx.context.returned)
@@ -747,8 +810,28 @@ export async function createAuth(
             const isTeam = !isPersonalOrgLike(organization)
             await createOrgQuota(db, organization.id, new Date(), isTeam)
           },
+          // Image hostings are removed with the organization by foreign key, so
+          // their objects are read first and released by the purge after it.
+          beforeDeleteOrganization: async ({ organization }) => {
+            imageObjectsOfDeletingOrgs.set(
+              organization.id,
+              await createDeletedOrganizationRepo(db).listImageHostingObjects(organization.id),
+            )
+          },
           afterDeleteOrganization: async ({ organization }) => {
             await deleteApiKeysScopedToOrganization(db, organization.id)
+            const imageObjects = imageObjectsOfDeletingOrgs.get(organization.id) ?? []
+            imageObjectsOfDeletingOrgs.delete(organization.id)
+            // Purging a large space outlasts the request; the daily trash sweep
+            // finishes a purge the background task did not.
+            const purge = purgeDeletedOrganization(createDeps(authPlatform), organization.id, imageObjects).catch(
+              (error: unknown) => {
+                console.error(
+                  `org.purge.error org=${organization.id} code=${error instanceof Error ? error.message : String(error)}`,
+                )
+              },
+            )
+            if (backgroundTaskHandler) backgroundTaskHandler(purge)
           },
           afterAcceptInvitation: async ({ user, organization }) => {
             await createNotificationRepo(db).create({
@@ -786,7 +869,7 @@ export async function createAuth(
       // OAuth clients obtain tokens from /oauth2/token. Signing another JWT on
       // every session read is unused work and couples login to the JWKS secret.
       jwt({ disableSettingJwtHeader: true }),
-      oauthPushedAuthorizationRequests(oauthProviderOptions),
+      oauthPushedAuthorizationRequests(oauthProviderOptions, resourceAudience),
       oauthProvider(oauthProviderOptions),
       apiKey([
         {
@@ -837,6 +920,22 @@ export async function createAuth(
             defaultPermissions: REMOTE_DOWNLOAD_API_KEY_PERMISSIONS,
           },
         },
+        {
+          configId: ApiKeyTemplate.STREMTHRU,
+          customKeyGenerator: generateApiKey,
+          references: 'user',
+          enableMetadata: true,
+          // Addons check up to 500 hashes per request and call again for every
+          // title a viewer opens.
+          rateLimit: {
+            enabled: true,
+            timeWindow: 60_000,
+            maxRequests: 600,
+          },
+          permissions: {
+            defaultPermissions: STREMTHRU_API_KEY_PERMISSIONS,
+          },
+        },
       ]),
     ],
     databaseHooks: {
@@ -856,21 +955,21 @@ export async function createAuth(
               const siteInvitationToken = (context?.body as { siteInvitationToken?: string })?.siteInvitationToken
               if (mode === SignupMode.CLOSED) {
                 if (!siteInvitationToken) {
-                  throw new Error('An invitation is required to register')
+                  throw new APIError('UNPROCESSABLE_ENTITY', { message: 'An invitation is required to register' })
                 }
                 const validation = await createSiteInvitationRepo(db).validateSiteInvitation(siteInvitationToken, email)
                 if (!validation.valid) {
-                  throw new Error(validation.error ?? 'Invalid invitation')
+                  throw new APIError('UNPROCESSABLE_ENTITY', { message: validation.error ?? 'Invalid invitation' })
                 }
               }
               if (mode === SignupMode.INVITE_ONLY) {
                 const inviteCode = (context?.body as { inviteCode?: string })?.inviteCode
                 if (!inviteCode) {
-                  throw new Error('An invite code is required to register')
+                  throw new APIError('UNPROCESSABLE_ENTITY', { message: 'An invite code is required to register' })
                 }
                 const validation = await createInviteRepo(db).validate(inviteCode)
                 if (!validation.valid) {
-                  throw new Error(validation.error ?? 'Invalid invite code')
+                  throw new APIError('UNPROCESSABLE_ENTITY', { message: validation.error ?? 'Invalid invite code' })
                 }
               }
             }

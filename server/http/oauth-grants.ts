@@ -1,18 +1,19 @@
-import { OpenAPIHono, z } from '@hono/zod-openapi'
+import { z } from '@hono/zod-openapi'
 import { AuthorizationScope } from '@shared/authorization'
 import { WORKSPACE_AUTHORIZATION_DETAIL_TYPE } from '@shared/oauth'
 import {
+  type OAuthWorkspaceSelection,
   oauthConsentContextSchema,
   oauthConsentResultSchema,
   oauthConsentSubmitSchema,
   oauthGrantListSchema,
   opaqueIdSchema,
 } from '@shared/schemas'
-import type { Env } from '../middleware/platform'
 import { getOAuthConsentContext } from '../usecases/oauth-consent'
 import { listOAuthGrants, revokeOAuthGrant } from '../usecases/oauth-grants'
 import { badRequest } from '../usecases/ports'
 import { authRoute, errorResponse, jsonBody, jsonContent } from './openapi'
+import { createRouter } from './router'
 
 const paramsSchema = z.object({ grantId: opaqueIdSchema })
 const consentContextQuerySchema = z.object({ oauthQuery: z.string().min(1) })
@@ -81,7 +82,23 @@ const revokeRoute = authRoute(
   },
 )
 
-export const oauthGrants = new OpenAPIHono<Env>()
+const revokeWorkspaceRoute = authRoute(
+  { scopes: [AuthorizationScope.OAUTH_GRANTS_DELETE] },
+  {
+    operationId: 'deleteOAuthGrantWorkspace',
+    summary: 'Revoke one workspace of an OAuth grant',
+    tags: ['OAuth Apps'],
+    method: 'delete',
+    path: '/oauth-grants/{grantId}/workspaces/{workspaceId}',
+    request: { params: paramsSchema.extend({ workspaceId: opaqueIdSchema }) },
+    responses: {
+      204: { description: 'Workspace access revoked' },
+      404: errorResponse('OAuth grant or revocable workspace not found'),
+    },
+  },
+)
+
+export const oauthGrants = createRouter()
   .openapi(consentContextRoute, async (c) => {
     const { oauthQuery } = c.req.valid('query')
     const context = await getOAuthConsentContext(c.get('deps'), {
@@ -99,7 +116,7 @@ export const oauthGrants = new OpenAPIHono<Env>()
       oauthQuery,
     })
     const availableWorkspaceIds = new Set(context.workspaces.map((workspace) => workspace.id))
-    if (accept && (workspaceIds.length === 0 || workspaceIds.some((id) => !availableWorkspaceIds.has(id)))) {
+    if (accept && !isValidWorkspaceSelection(context.workspaceSelection, workspaceIds, availableWorkspaceIds)) {
       throw badRequest('Invalid workspace selection')
     }
     const headers = new Headers(c.req.raw.headers)
@@ -112,10 +129,14 @@ export const oauthGrants = new OpenAPIHono<Env>()
         body: JSON.stringify({
           accept,
           oauth_query: oauthQuery,
-          authorization_details: workspaceIds.map((identifier) => ({
-            type: WORKSPACE_AUTHORIZATION_DETAIL_TYPE,
-            identifier,
-          })),
+          ...(context.workspaceSelection === 'none'
+            ? {}
+            : {
+                authorization_details: workspaceIds.map((identifier) => ({
+                  type: WORKSPACE_AUTHORIZATION_DETAIL_TYPE,
+                  identifier,
+                })),
+              }),
         }),
       }),
     )
@@ -135,3 +156,21 @@ export const oauthGrants = new OpenAPIHono<Env>()
     })
     return c.body(null, 204)
   })
+  .openapi(revokeWorkspaceRoute, async (c) => {
+    await revokeOAuthGrant(c.get('deps'), c.get('platform').db, {
+      userId: c.get('userId')!,
+      ...c.req.valid('param'),
+    })
+    return c.body(null, 204)
+  })
+
+function isValidWorkspaceSelection(
+  selection: OAuthWorkspaceSelection,
+  workspaceIds: string[],
+  available: ReadonlySet<string>,
+): boolean {
+  if (workspaceIds.some((id) => !available.has(id)) || new Set(workspaceIds).size !== workspaceIds.length) return false
+  if (selection === 'none') return workspaceIds.length === 0
+  if (selection === 'single') return workspaceIds.length === 1
+  return workspaceIds.length > 0
+}

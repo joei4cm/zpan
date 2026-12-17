@@ -25,6 +25,7 @@ vi.mock('lucide-react', () => ({
   EllipsisVertical: () => null,
   Eye: () => null,
   FileArchive: () => null,
+  Film: () => null,
   FolderInput: () => null,
   FolderOpen: () => null,
   Link: () => null,
@@ -294,7 +295,28 @@ describe('FileRowActions — component rendering', () => {
     expect(onCompress).toHaveBeenCalledWith(item)
   })
 
-  it('offers media library actions on folders only, following the folder state', () => {
+  it('offers the media match on videos and folders only [spec: media-catalog/edit-match]', () => {
+    const onMediaMatch = vi.fn()
+    const labels = (item: StorageObject, handlers: Partial<FileActionHandlers> = { onMediaMatch }) => {
+      const view = render(<FileRowActions item={item} handlers={{ onOpen: vi.fn(), ...handlers }} />)
+      const items = view.getAllByRole('menuitem')
+      return { items, text: items.map((el) => el.textContent) }
+    }
+    const video = { ...makeObject(), name: 'bbb.mkv', type: 'video/x-matroska' }
+
+    const videoView = labels(video)
+    fireEvent.click(videoView.items.find((el) => el.textContent === 'mediaMatch.menuItem')!)
+    expect(onMediaMatch).toHaveBeenCalledWith(video)
+    cleanup()
+    expect(labels(makeObject(DirType.USER_FOLDER)).text).toContain('mediaMatch.menuItem')
+    cleanup()
+    expect(labels(makeObject()).text).not.toContain('mediaMatch.menuItem')
+    cleanup()
+    // A viewer's file manager passes no handler.
+    expect(labels(video, {}).text).not.toContain('mediaMatch.menuItem')
+  })
+
+  it('offers media library actions on folders only, following the folder state, with no metadata scraping [spec: media-library/no-server-scraping]', () => {
     const folder = makeObject(DirType.USER_FOLDER)
     const library = { id: 'lib-1', folderId: folder.id } as ReturnType<MediaLibraryActions['libraryFor']>
     const actions = (overrides: Partial<MediaLibraryActions>): MediaLibraryActions => ({
@@ -322,17 +344,18 @@ describe('FileRowActions — component rendering', () => {
     const markedView = labels(folder, marked)
     expect(markedView.text).not.toContain('mediaLibrary.set')
     fireEvent.click(markedView.items.find((el) => el.textContent === 'mediaLibrary.rescan')!)
+    expect(markedView.text).not.toContain('mediaLibrary.scrape')
     fireEvent.click(markedView.items.find((el) => el.textContent === 'mediaLibrary.remove')!)
     expect(marked.onRescan).toHaveBeenCalledWith(library)
     expect(marked.onRemove).toHaveBeenCalledWith(library)
     cleanup()
 
-    expect(labels(folder, actions({ locked: true })).text).toContain('mediaLibrary.setPro')
+    expect(labels(folder, actions({ locked: true })).text.some((text) => text?.startsWith('mediaLibrary.'))).toBe(false)
     cleanup()
 
     const lapsed = actions({ locked: true, libraryFor: () => library })
     const lapsedView = labels(folder, lapsed)
-    expect(lapsedView.text).toEqual(expect.arrayContaining(['mediaLibrary.rescanPro', 'mediaLibrary.remove']))
+    expect(lapsedView.text.filter((text) => text?.startsWith('mediaLibrary.'))).toEqual(['mediaLibrary.remove'])
     fireEvent.click(lapsedView.items.find((el) => el.textContent === 'mediaLibrary.remove')!)
     expect(lapsed.onRemove).toHaveBeenCalledWith(library)
     cleanup()

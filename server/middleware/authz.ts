@@ -1,24 +1,20 @@
 import type { AuthorizationScope } from '@shared/authorization'
+import { type TeamRole, teamRoleAtLeast } from '@shared/team-roles'
 import type { Context } from 'hono'
 import { createMiddleware } from 'hono/factory'
 import { recordAuditEffect } from '../lib/audit'
 import { forbidden, unauthorized } from '../usecases/ports'
 import { type AuthzContext, anonymousAuthzContext, type Env, workspaceOrgId } from './platform'
 
-const ROLE_LEVELS: Record<string, number> = {
-  owner: 3,
-  admin: 3,
-  editor: 2,
-  viewer: 1,
-  member: 1,
-}
-
-export type TeamRole = 'viewer' | 'editor' | 'owner'
 export type RequiredAuthorizationScopes = readonly [AuthorizationScope, ...AuthorizationScope[]]
 
 export type ScopedAuthorizationPolicy = {
   scopes: RequiredAuthorizationScopes
-  credential?: 'downloader'
+  credential?: 'downloader' | 'download-task-upload'
+  // The route accepts a download task's upload token and its handler confines
+  // that token to the task's target folder. Other routes refuse the token,
+  // whatever scopes it carries.
+  taskUpload?: true
   oauth?: boolean
   minTeamRole?: TeamRole
   siteRole?: 'admin'
@@ -68,6 +64,9 @@ async function evaluateScopedPolicy(
     return deny(context, 403, 'actor_not_allowed', policy)
   }
   if (policy.oauth === false && context.credential === 'oauth') return deny(context, 403, 'actor_not_allowed', policy)
+  if (context.credential === 'download-task-upload' && !policy.taskUpload) {
+    return deny(context, 403, 'actor_not_allowed', policy)
+  }
 
   for (const scope of policy.scopes) {
     if (!context.grantedScopes.has(scope)) return deny(context, 403, 'missing_scope', policy)
@@ -98,9 +97,7 @@ async function evaluateRole(
 
   const role = await deps.getMemberRole(orgId, userId)
   if (role !== null) {
-    return (ROLE_LEVELS[role] ?? 0) >= ROLE_LEVELS[minTeamRole]
-      ? allow(orgId)
-      : deny(context, 403, 'insufficient_role', declaration)
+    return teamRoleAtLeast(role, minTeamRole) ? allow(orgId) : deny(context, 403, 'insufficient_role', declaration)
   }
 
   const personalOrgId = await deps.findPersonalOrg(userId)
@@ -199,7 +196,7 @@ async function recordDenialAudit(c: Context<Env>, reason: AuthzDenialReason) {
     userId: context.userId,
     actorType: context.actor.type,
     actorRef: context.actor.ref,
-    actorIssuer: 'issuer' in context.actor ? context.actor.issuer : null,
+    actorIssuer: 'issuer' in context.actor ? (context.actor.issuer ?? null) : null,
     action: 'authorization_denied',
     targetType: 'route',
     targetName: 'scoped route',

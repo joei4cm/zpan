@@ -1,15 +1,32 @@
 import { DirType, ObjectStatus } from '@shared/constants'
-import type { ActorType } from '@shared/schemas'
-import { and, desc, eq, exists, gte, inArray, isNotNull, isNull, like, lt, not, or, type SQL, sql } from 'drizzle-orm'
+import { type ActorType, type TmdbRef, tmdbRefSchema } from '@shared/schemas'
+import {
+  and,
+  desc,
+  eq,
+  exists,
+  getTableColumns,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  like,
+  lt,
+  not,
+  or,
+  type SQL,
+  sql,
+} from 'drizzle-orm'
 import { type AnySQLiteColumn, alias } from 'drizzle-orm/sqlite-core'
 import { generateId } from '../../../shared/ids'
-import { backgroundJobs, matters, mediaLibraries } from '../../db/schema'
-import { D1_MAX_BOUND_PARAMS, executeWriteTransaction } from '../../db/transaction'
+import { backgroundJobs, matters, mediaLibraries, resourceChanges } from '../../db/schema'
+import { D1_MAX_BOUND_PARAMS, executeWriteTransaction, rowsPerInsert } from '../../db/transaction'
 import {
   joinMatterPath,
   MEDIA_LIBRARY_INDEX_FILE,
   MEDIA_LIBRARY_INDEX_MIME,
   MEDIA_LIBRARY_SCAN_LEASE_MS,
+  type MediaLibrarySubtitleFile,
 } from '../../domain/media-library'
 import { chunk } from '../../lib/chunk'
 import type { Database } from '../../platform/interface'
@@ -20,6 +37,7 @@ import type {
   MediaLibrarySweepState,
   MediaLibraryView,
 } from '../../usecases/ports'
+import { resourceChangeRow } from './resource-change'
 
 type MediaLibraryRow = typeof mediaLibraries.$inferSelect
 
@@ -32,6 +50,7 @@ function toRecord(row: MediaLibraryRow): MediaLibraryRecord {
     folderId: row.folderId,
     fingerprint: row.fingerprint,
     lastScannedAt: row.lastScannedAt,
+    writtenIndex: row.indexDigest && row.indexVersion ? { digest: row.indexDigest, version: row.indexVersion } : null,
     createdByUserId: row.createdByUserId,
     createdBy: {
       type: row.createdByActorType as ActorType,
@@ -107,6 +126,12 @@ function fingerprintedMatters(orgId: SQL | AnySQLiteColumn, path: SQL): SQL {
 // COUNT(*) so a library joined to no rows counts zero.
 const FINGERPRINT = sql<string>`COUNT(${matters.id}) || ':' || COALESCE(SUM(${matters.size}), 0) || ':' || COALESCE(MAX(${matters.updatedAt}), 0) || ':' || COALESCE(SUM(${matters.updatedAt}), 0)`
 
+// The predicate of background_jobs_active_media_library_scan_uniq, written the
+// same way so SQLite can answer from that partial index.
+function activeScan(): SQL {
+  return sql`${backgroundJobs.type} = ${sql.raw(`'${MEDIA_LIBRARY_SCAN}'`)} AND ${backgroundJobs.status} IN ('queued', 'running')`
+}
+
 const folder = alias(matters, 'library_folder')
 const indexFile = alias(matters, 'library_index')
 const folderPath = sql`CASE WHEN ${folder.parent} = '' THEN ${folder.name} ELSE ${folder.parent} || '/' || ${folder.name} END`
@@ -119,11 +144,10 @@ export function createMediaLibraryRepo(db: Database): MediaLibraryRepo {
         .from(backgroundJobs)
         .where(
           and(
+            activeScan(),
+            sql`${backgroundJobs.metadata} ->> '$.libraryId' = ${mediaLibraries.id}`,
             eq(backgroundJobs.orgId, mediaLibraries.orgId),
-            eq(backgroundJobs.type, MEDIA_LIBRARY_SCAN),
-            inArray(backgroundJobs.status, ['queued', 'running']),
             gte(backgroundJobs.updatedAt, new Date(Date.now() - MEDIA_LIBRARY_SCAN_LEASE_MS)),
-            sql`json_extract(${backgroundJobs.metadata}, '$.libraryId') = ${mediaLibraries.id}`,
           ),
         ),
     )
@@ -165,6 +189,8 @@ export function createMediaLibraryRepo(db: Database): MediaLibraryRepo {
         folderId: input.folderId,
         fingerprint: null,
         lastScannedAt: null,
+        indexDigest: null,
+        indexVersion: null,
         createdByUserId: input.createdByUserId,
         createdByActorType: input.createdBy.type,
         createdByActorRef: input.createdBy.ref,
@@ -264,12 +290,47 @@ export function createMediaLibraryRepo(db: Database): MediaLibraryRepo {
       )
     },
 
+    // One write over the active-scan unique index: the scans whose lease
+    // lapsed fail, with a change for each, so the index admits a new scan.
+    async expireScanLeases(now) {
+      const expired = await db
+        .update(backgroundJobs)
+        .set({
+          status: 'failed',
+          errorMessage: 'The scan stopped renewing its lease',
+          cancelable: false,
+          updatedAt: now,
+          finishedAt: now,
+        })
+        .where(and(activeScan(), lt(backgroundJobs.updatedAt, new Date(now.getTime() - MEDIA_LIBRARY_SCAN_LEASE_MS))))
+        .returning({ id: backgroundJobs.id, orgId: backgroundJobs.orgId })
+      if (expired.length === 0) return
+      const changes = expired.map((job) =>
+        resourceChangeRow({
+          scopeType: 'organization',
+          scopeId: job.orgId,
+          resourceType: 'background_job',
+          resourceId: job.id,
+          changeType: 'upsert',
+          action: 'updated',
+          occurredAt: now,
+        }),
+      )
+      await executeWriteTransaction(
+        db,
+        chunk(changes, rowsPerInsert(changes[0])).map((values) => db.insert(resourceChanges).values(values)),
+      )
+    },
+
     async recordScan(orgId, id, scan) {
       await db
         .update(mediaLibraries)
         .set({
           fingerprint: scan.fingerprint,
           ...(scan.scannedAt ? { lastScannedAt: scan.scannedAt } : {}),
+          ...(scan.writtenIndex
+            ? { indexDigest: scan.writtenIndex.digest, indexVersion: scan.writtenIndex.version }
+            : {}),
           updatedAt: new Date(),
         })
         .where(and(eq(mediaLibraries.orgId, orgId), eq(mediaLibraries.id, id)))
@@ -287,11 +348,15 @@ export function createMediaLibraryRepo(db: Database): MediaLibraryRepo {
     // every page costs the same and binds the same parameters however large
     // the library is. (parent, name) is unique among live rows because
     // matters_active_name_uniq is unique on (org_id, parent, LOWER(name)).
+    // The TMDB match comes from the video's file metadata (media.tmdb); the
+    // rest of the metadata stays in the database, so a page holds only what
+    // the index publishes. The extraction binds nothing.
     async listVideoFilesPage(orgId, folderPath, extensions, page) {
       const { after } = page
       const keyset = after ? sql`(${matters.parent}, ${matters.name}) > (${after.parent}, ${after.name})` : undefined
-      return db
-        .select()
+      const { metadata: _metadata, ...columns } = getTableColumns(matters)
+      const rows = await db
+        .select({ ...columns, tmdb: sql<string | null>`json_extract(${matters.metadata}, '$.media.tmdb')` })
         .from(matters)
         .where(
           and(
@@ -305,6 +370,42 @@ export function createMediaLibraryRepo(db: Database): MediaLibraryRepo {
         )
         .orderBy(matters.parent, matters.name)
         .limit(page.limit)
+      return rows.map((row) => ({ ...row, tmdb: toTmdbRef(row.tmdb) }))
+    },
+
+    // The videos travel as one JSON parameter. CROSS JOIN keeps json_each
+    // outermost, so each video is one range probe of matters_webdav_path_idx
+    // over the names in [`stem.`, `stem/`): '/' is the code point after '.'.
+    // A subtitle in two videos' ranges (Movie.en.srt beside Movie.mkv and
+    // Movie.en.mkv) is listed once.
+    async listSubtitleFiles(orgId, videos, extensions) {
+      if (videos.length === 0) return []
+      const probes = JSON.stringify(videos.map((video) => [video.parent, video.stem]))
+      const extension = sql.join(
+        extensions.map((ext) => sql`m.name LIKE ${`%.${ext}`}`),
+        sql` OR `,
+      )
+      return db.all<MediaLibrarySubtitleFile>(sql`
+        SELECT DISTINCT m.parent AS parent, m.name AS name, m.size AS size
+        FROM json_each(${probes}) AS v
+        CROSS JOIN matters AS m
+        WHERE m.org_id = ${orgId}
+          AND m.parent = json_extract(v.value, '$[0]')
+          AND m.name >= json_extract(v.value, '$[1]') || '.'
+          AND m.name < json_extract(v.value, '$[1]') || '/'
+          AND m.status = ${ObjectStatus.ACTIVE} AND m.trashed_at IS NULL AND m.purged_at IS NULL
+          AND m.dirtype = ${DirType.FILE}
+          AND (${extension})
+        ORDER BY m.parent, m.name
+      `)
     },
   }
+}
+
+// media.tmdb as json_extract returns it: JSON text, validated by the metadata
+// schema on write. Anything that does not parse as a ref is left out.
+function toTmdbRef(value: string | null): TmdbRef | null {
+  if (value === null) return null
+  const parsed = tmdbRefSchema.safeParse(JSON.parse(value))
+  return parsed.success ? parsed.data : null
 }

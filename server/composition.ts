@@ -8,9 +8,11 @@ import { type CloudflareKvNamespaceLike, createCloudflareKvBackend } from './ada
 import { createRuntimeCache, resolveCacheMode } from './adapters/cache/runtime-cache'
 import { createAgentInfoGateway } from './adapters/gateways/agent-info'
 import { createBackgroundJobQueue } from './adapters/gateways/background-job-queue'
+import { createDownloadHubGateway } from './adapters/gateways/download-hub'
 import { createEmailGateway } from './adapters/gateways/email'
 import { createImageUploadGateway } from './adapters/gateways/image-upload'
 import { createLicensingCloudGateway } from './adapters/gateways/licensing-cloud'
+import { createPieceHasherGateway } from './adapters/gateways/piece-hasher'
 import { S3Service } from './adapters/gateways/s3'
 import { createStripeGateway } from './adapters/gateways/stripe'
 import { createZipGateway } from './adapters/gateways/zip'
@@ -25,6 +27,7 @@ import { createAuditActorDirectoryRepo } from './adapters/repos/audit-actor-dire
 import { createBackgroundJobRepo } from './adapters/repos/background-job'
 import { createCloudStoreRepo } from './adapters/repos/cloud-store'
 import { createCloudTrafficReportRepo } from './adapters/repos/cloud-traffic-report'
+import { createDeletedOrganizationRepo } from './adapters/repos/deleted-organization'
 import { createDownloadTaskRepo } from './adapters/repos/download-task'
 import { createDownloadTokenGateway } from './adapters/repos/download-tokens'
 import { createDownloaderRepo } from './adapters/repos/downloader'
@@ -41,6 +44,7 @@ import { createMemberCountRepo } from './adapters/repos/member-count'
 import { createMusicAppCredentialRepo } from './adapters/repos/music-credentials'
 import { createNotificationRepo } from './adapters/repos/notification'
 import { createOAuthGateway } from './adapters/repos/oauth'
+import { createObjectChangeRepo } from './adapters/repos/object-change'
 import { createObjectUploadSessionRepo } from './adapters/repos/object-upload-session'
 import { createOrgRepo } from './adapters/repos/org'
 import { createOutboundWebhookRepo } from './adapters/repos/outbound-webhooks'
@@ -58,10 +62,13 @@ import { createSyncRepo } from './adapters/repos/sync'
 import { createSystemOptionsRepo } from './adapters/repos/system-options'
 import { createTeamRepo } from './adapters/repos/team'
 import { createTeamInviteRepo } from './adapters/repos/team-invite'
+import { createTorrentStreamRepo } from './adapters/repos/torrent-stream'
+import { createStremThruLinkRepo, createTorrentRepo } from './adapters/repos/torrents'
 import { createUploadPolicyRepo } from './adapters/repos/upload-policy'
 import { createUserAdminRepo } from './adapters/repos/user-admin'
 import { createWebDavPathRepo } from './adapters/repos/webdav-path'
 import { createWebDavStateRepo } from './adapters/repos/webdav-state'
+import { createWorkspaceTorrentRepo } from './adapters/repos/workspace-torrents'
 import { createX402CapacityPurchaseRepo } from './adapters/repos/x402-capacity-purchase'
 import { createZipPlanRepo } from './adapters/repos/zip'
 import type { Platform } from './platform/interface'
@@ -105,7 +112,9 @@ export function createDeps(platform: Platform, options: CreateDepsOptions = {}):
     changelog: createChangelogProvider(),
     cloudStore: createCloudStoreRepo(db),
     cloudTrafficReports: createCloudTrafficReportRepo(db),
+    deletedOrganizations: createDeletedOrganizationRepo(db),
     downloaders: createDownloaderRepo(db),
+    downloadHub: createDownloadHubGateway(platform),
     downloaderBootstrapCredentials: createDownloaderBootstrapCredentialRepo(db, downloadTokens),
     downloadTasks: createDownloadTaskRepo(db),
     downloadTokens,
@@ -125,12 +134,14 @@ export function createDeps(platform: Platform, options: CreateDepsOptions = {}):
     musicCredentials: createMusicAppCredentialRepo(db),
     notifications: createNotificationRepo(db),
     objectUploadSessions: createObjectUploadSessionRepo(db),
+    pieceHasher: createPieceHasherGateway(),
     org: createOrgRepo(db),
     outboundWebhooks: createOutboundWebhookRepo(db),
     profiles: createProfileRepo(db),
     quota: createQuotaRepo(db),
     remoteDownloadUsage: createRemoteDownloadUsageRepo(db),
     resourceChanges: createResourceChangeRepo(db),
+    objectChanges: createObjectChangeRepo(db),
     s3,
     shareNotifications: createShareNotificationRepo(db),
     share: createShareRepo(db),
@@ -144,6 +155,10 @@ export function createDeps(platform: Platform, options: CreateDepsOptions = {}):
     uploadPolicies: createUploadPolicyRepo(db),
     teams: createTeamRepo(db),
     teamInvites: createTeamInviteRepo(db),
+    torrents: createTorrentRepo(db),
+    workspaceTorrents: createWorkspaceTorrentRepo(db),
+    stremthruLinks: createStremThruLinkRepo(db),
+    torrentStream: createTorrentStreamRepo(db),
     userAdmin: createUserAdminRepo(db),
     webdavPath: createWebDavPathRepo(db, cache),
     webdavState: createWebDavStateRepo(db),

@@ -1,5 +1,5 @@
 import type { BackgroundJob, BackgroundJobStatus, KnownBackgroundJobType } from '@shared/types'
-import { Archive, Clapperboard, FileArchive, type LucideIcon, RotateCcw, Square } from 'lucide-react'
+import { Archive, Clapperboard, FileArchive, type LucideIcon, RotateCcw, ShieldCheck, Square } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -16,6 +16,8 @@ interface BackgroundTaskListProps {
   onRetry: (id: string) => void
   cancelingId?: string
   retryingId?: string
+  /** The rows belong to the previous filter while the new one loads. */
+  refreshing?: boolean
 }
 
 // byteProgress: false marks jobs whose work is not measured in bytes (a scan
@@ -24,15 +26,16 @@ const TASK_TYPES: Record<KnownBackgroundJobType, { icon: LucideIcon; labelKey: s
   archive_compress: { icon: Archive, labelKey: 'tasks.type.archiveCompress', byteProgress: true },
   archive_extract: { icon: FileArchive, labelKey: 'tasks.type.archiveExtract', byteProgress: true },
   media_library_scan: { icon: Clapperboard, labelKey: 'tasks.type.mediaLibraryScan', byteProgress: false },
+  torrent_verify: { icon: ShieldCheck, labelKey: 'tasks.type.torrentVerify', byteProgress: false },
 }
 
 function taskType(type: string) {
   return TASK_TYPES[type as KnownBackgroundJobType] ?? { icon: Archive, labelKey: null, byteProgress: true }
 }
 
-export type BackgroundTaskFilter = 'active' | 'completed' | 'failed'
+export const BACKGROUND_TASK_FILTERS = ['active', 'completed', 'failed'] as const
 
-export const BACKGROUND_TASK_FILTERS: BackgroundTaskFilter[] = ['active', 'completed', 'failed']
+export type BackgroundTaskFilter = (typeof BACKGROUND_TASK_FILTERS)[number]
 
 export function BackgroundTaskList({
   jobs,
@@ -43,6 +46,7 @@ export function BackgroundTaskList({
   onRetry,
   cancelingId,
   retryingId,
+  refreshing = false,
 }: BackgroundTaskListProps) {
   const { t } = useTranslation()
 
@@ -78,7 +82,7 @@ export function BackgroundTaskList({
               <th className="px-4 py-3 text-right font-medium">{t('common.actions')}</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody aria-busy={refreshing} className={cn('transition-opacity', refreshing && 'opacity-50')}>
             {jobs.map((job) => (
               <tr key={job.id} className="border-b last:border-b-0">
                 <td className="px-4 py-3">

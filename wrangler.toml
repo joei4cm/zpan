@@ -15,6 +15,8 @@ run_worker_first = [
   "/.well-known/zpan-domain-verification/*",
   "/dav",
   "/dav/*",
+  "/stremthru",
+  "/stremthru/*",
   "/rest",
   "/rest/*",
   "/ih/*",
@@ -67,6 +69,23 @@ max_retries = 3
 binding = "PUBLIC_IMAGES"
 bucket_name = "zpan-public-images"
 
+# The download hub: downloaders and the browsers that view downloads keep
+# hibernating WebSockets here, and progress travels over them (ADR 0025).
+[[durable_objects.bindings]]
+name = "DOWNLOAD_HUB"
+class_name = "DownloadHub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DownloaderWake"]
+
+# The hub holds only open sockets, so the class is recreated under its name
+# rather than renamed.
+[[migrations]]
+tag = "v2"
+deleted_classes = ["DownloaderWake"]
+new_sqlite_classes = ["DownloadHub"]
+
 [observability]
 enabled = true
 
@@ -91,7 +110,7 @@ ZPAN_UNLOCK_FEATURES = "true"
 
 [[previews.d1_databases]]
 binding = "DB"
-database_name = "zpan-db-staging"
+database_name = "zpan-db-preview"
 database_id = "a9197d7a-6524-42f0-b646-e714dcb30b3b"
 migrations_dir = "./migrations"
 
@@ -113,3 +132,7 @@ bucket_name = "zpan-public-images-staging"
 
 [[previews.send_email]]
 name = "EMAIL"
+
+[[previews.durable_objects.bindings]]
+name = "DOWNLOAD_HUB"
+class_name = "DownloadHub"

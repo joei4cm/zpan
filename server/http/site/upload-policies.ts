@@ -1,4 +1,4 @@
-import { OpenAPIHono, z } from '@hono/zod-openapi'
+import { z } from '@hono/zod-openapi'
 import { AuthorizationScope } from '@shared/authorization'
 import {
   createUploadPolicySchema,
@@ -10,7 +10,6 @@ import {
   uploadSelectorSchema,
 } from '@shared/schemas'
 import { DEFAULT_UPLOAD_POLICY_ID } from '../../domain/upload-policy'
-import type { Env } from '../../middleware/platform'
 import { notFound, type UploadPolicyRecord } from '../../usecases/ports'
 import {
   createUploadPolicy,
@@ -21,6 +20,7 @@ import {
   updateUploadPolicy,
 } from '../../usecases/site/upload-policy'
 import { authRoute, errorResponse, jsonBody, jsonContent } from '../openapi'
+import { createRouter } from '../router'
 
 const uploadPolicySchema = z
   .object({
@@ -155,7 +155,7 @@ const deleteRoute = authRoute(
   },
 )
 
-const uploadPolicies = new OpenAPIHono<Env>()
+const uploadPolicies = createRouter()
   .openapi(listRoute, async (c) => {
     const result = await listUploadPolicies(c.get('deps'))
     return c.json(

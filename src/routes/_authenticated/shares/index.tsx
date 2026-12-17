@@ -1,9 +1,10 @@
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronDown, ClipboardCopy, FileIcon, FolderIcon, Globe2, Lock, Share2, XCircle } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { LoadErrorAlert } from '@/components/errors/load-error-alert'
 import { PageHeader } from '@/components/layout/page-header'
 import { RevokeConfirmDialog } from '@/components/shares/revoke-confirm-dialog'
 import { ShareDetailPanel } from '@/components/shares/share-detail-panel'
@@ -21,6 +22,8 @@ import { useClipboard } from '@/hooks/use-clipboard'
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll'
 import { useServerEventSubscription } from '@/hooks/useServerEvents'
 import { listReceivedShares, listShares, revokeShare, type ShareListItem, setSharePrivacy } from '@/lib/api'
+import { cn } from '@/lib/utils'
+import { computeDisplayStatus, type ShareDisplayStatus } from './-share-status'
 
 export const Route = createFileRoute('/_authenticated/shares/')({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -30,21 +33,15 @@ export const Route = createFileRoute('/_authenticated/shares/')({
   component: SharesPage,
 })
 
-type StatusFilter = 'all' | 'active' | 'revoked' | 'expired'
+type StatusFilter = 'all' | ShareDisplayStatus
 type ShareBox = 'sent' | 'received'
 
 const PAGE_SIZE = 20
 
 function getBackendStatus(filter: StatusFilter): 'active' | 'revoked' | undefined {
-  if (filter === 'active' || filter === 'expired') return 'active'
+  if (filter === 'active' || filter === 'expired' || filter === 'exhausted') return 'active'
   if (filter === 'revoked') return 'revoked'
   return undefined
-}
-
-function computeDisplayStatus(share: ShareListItem): 'active' | 'revoked' | 'expired' {
-  if (share.status === 'revoked') return 'revoked'
-  if (share.expiresAt && new Date(share.expiresAt) < new Date()) return 'expired'
-  return 'active'
 }
 
 function canChangePrivacy(share: ShareListItem): boolean {
@@ -68,11 +65,18 @@ export function SharesPage() {
   })
 
   const sharesQuery = useInfiniteQuery({
-    queryKey: ['shares', box, PAGE_SIZE, backendStatus],
-    queryFn: ({ pageParam }) =>
-      box === 'received' ? listReceivedShares(pageParam, PAGE_SIZE) : listShares(pageParam, PAGE_SIZE, backendStatus),
+    queryKey: ['shares', box, PAGE_SIZE, statusFilter],
+    queryFn: async ({ pageParam }) => {
+      if (box === 'received') return listReceivedShares(pageParam, PAGE_SIZE)
+      const page = await listShares(pageParam, PAGE_SIZE, backendStatus)
+      if (statusFilter === 'all' || statusFilter === 'revoked') return page
+      return { ...page, items: page.items.filter((s) => computeDisplayStatus(s) === statusFilter) }
+    },
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextPageToken ?? undefined,
+    // Keep the previous view's rows on screen while the next one loads, so the
+    // page layout and the filter the user just picked stay in place.
+    placeholderData: keepPreviousData,
   })
   const loadMoreRef = useInfiniteScroll<HTMLDivElement>({
     hasNextPage: sharesQuery.hasNextPage,
@@ -102,18 +106,10 @@ export function SharesPage() {
     onError: () => toast.error(t('shares.privacyError')),
   })
 
-  const filteredItems = useMemo(() => {
-    const items = sharesQuery.data?.pages.flatMap((page) => page.items) ?? []
-    if (statusFilter === 'active') {
-      return items.filter((s) => computeDisplayStatus(s) === 'active')
-    }
-    if (statusFilter === 'expired') {
-      return items.filter((s) => computeDisplayStatus(s) === 'expired')
-    }
-    return items
-  }, [sharesQuery.data, statusFilter])
-
   const items = sharesQuery.data?.pages.flatMap((page) => page.items) ?? []
+  const refreshing = sharesQuery.isPlaceholderData
+  const bodyClass = cn('transition-opacity', refreshing && 'opacity-50')
+  const loadFailed = sharesQuery.isError && !sharesQuery.data
 
   function setStatus(status: StatusFilter) {
     navigate({ to: '/shares', search: { status, box } })
@@ -128,6 +124,7 @@ export function SharesPage() {
     active: t('shares.filterActive'),
     revoked: t('shares.filterRevoked'),
     expired: t('shares.filterExpired'),
+    exhausted: t('shares.filterExhausted'),
   }[statusFilter]
 
   if (sharesQuery.isLoading) {
@@ -185,7 +182,7 @@ export function SharesPage() {
                 <DropdownMenuContent align="start">
                   <DropdownMenuLabel>{t('shares.colStatus')}</DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  {(['all', 'active', 'revoked', 'expired'] as const).map((key) => (
+                  {(['all', 'active', 'revoked', 'expired', 'exhausted'] as const).map((key) => (
                     <DropdownMenuCheckboxItem
                       key={key}
                       checked={statusFilter === key}
@@ -197,6 +194,7 @@ export function SharesPage() {
                           active: t('shares.filterActive'),
                           revoked: t('shares.filterRevoked'),
                           expired: t('shares.filterExpired'),
+                          exhausted: t('shares.filterExhausted'),
                         }[key]
                       }
                     </DropdownMenuCheckboxItem>
@@ -205,10 +203,20 @@ export function SharesPage() {
               </DropdownMenu>
             )}
           </div>
-          <span className="text-sm text-muted-foreground">{t('shares.count', { count: items.length })}</span>
+          {!loadFailed && (
+            <span className="text-sm text-muted-foreground">{t('shares.count', { count: items.length })}</span>
+          )}
         </div>
         <div className="overflow-x-auto">
-          {box === 'received' ? (
+          {loadFailed ? (
+            <div className="p-4">
+              <LoadErrorAlert
+                error={sharesQuery.error}
+                onRetry={() => sharesQuery.refetch()}
+                retrying={sharesQuery.isFetching}
+              />
+            </div>
+          ) : box === 'received' ? (
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/50">
@@ -218,7 +226,7 @@ export function SharesPage() {
                   <th className="px-4 py-3 text-right font-medium">{t('shares.colActions')}</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody aria-busy={refreshing} className={bodyClass}>
                 {items.map((share) => (
                   <ReceivedShareRow key={share.token} share={share} />
                 ))}
@@ -246,8 +254,8 @@ export function SharesPage() {
                   <th className="px-4 py-3 text-right font-medium">{t('shares.colActions')}</th>
                 </tr>
               </thead>
-              <tbody>
-                {filteredItems.map((share) => (
+              <tbody aria-busy={refreshing} className={bodyClass}>
+                {items.map((share) => (
                   <ShareTableRow
                     key={share.token}
                     share={share}
@@ -263,7 +271,7 @@ export function SharesPage() {
                     privacyPending={privacyMutation.isPending && privacyMutation.variables?.token === share.token}
                   />
                 ))}
-                {filteredItems.length === 0 && (
+                {items.length === 0 && (
                   <tr>
                     <td colSpan={8} className="px-4 py-12 text-center text-muted-foreground">
                       <p className="font-medium">{t('shares.emptyState')}</p>
@@ -277,10 +285,18 @@ export function SharesPage() {
         </div>
       </Card>
 
-      {sharesQuery.hasNextPage && (
-        <div ref={loadMoreRef} className="py-3 text-center text-sm text-muted-foreground">
-          {sharesQuery.isFetchingNextPage ? t('common.loading') : ''}
-        </div>
+      {sharesQuery.isFetchNextPageError ? (
+        <LoadErrorAlert
+          error={sharesQuery.error}
+          onRetry={() => sharesQuery.fetchNextPage()}
+          retrying={sharesQuery.isFetchingNextPage}
+        />
+      ) : (
+        sharesQuery.hasNextPage && (
+          <div ref={loadMoreRef} className="py-3 text-center text-sm text-muted-foreground">
+            {sharesQuery.isFetchingNextPage ? t('common.loading') : ''}
+          </div>
+        )
       )}
 
       <ShareDetailPanel share={detailShare} onClose={() => setDetailShare(null)} />
@@ -335,7 +351,7 @@ function ShareTableRow({
   privacyPending,
 }: {
   share: ShareListItem
-  displayStatus: 'active' | 'revoked' | 'expired'
+  displayStatus: ShareDisplayStatus
   onRowClick: () => void
   onCopyUrl: () => void
   onRevoke: () => void
@@ -353,12 +369,14 @@ function ShareTableRow({
     active: 'bg-green-500/10 text-green-700 dark:text-green-400',
     revoked: 'bg-muted text-muted-foreground',
     expired: 'bg-destructive/10 text-destructive',
+    exhausted: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
   }[displayStatus]
 
   const statusLabel = {
     active: t('shares.statusActive'),
     revoked: t('shares.statusRevoked'),
     expired: t('shares.statusExpired'),
+    exhausted: t('shares.statusExhausted'),
   }[displayStatus]
 
   const typeLabel =

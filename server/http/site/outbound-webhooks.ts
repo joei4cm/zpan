@@ -1,4 +1,4 @@
-import { OpenAPIHono, z } from '@hono/zod-openapi'
+import { z } from '@hono/zod-openapi'
 import { AuthorizationScope } from '@shared/authorization'
 import {
   listOutboundWebhookDeliveriesQuerySchema,
@@ -8,7 +8,6 @@ import {
   pageQuerySchema,
   pageSchema,
 } from '@shared/schemas'
-import type { Env } from '../../middleware/platform'
 import { requireFeature } from '../../middleware/require-feature'
 import {
   createOutboundWebhookEndpoint,
@@ -24,6 +23,7 @@ import {
 import type { OutboundWebhookDeliveryRecord } from '../../usecases/ports'
 import { notFound } from '../../usecases/ports'
 import { authRoute, errorResponse, jsonBody, jsonContent } from '../openapi'
+import { createRouter } from '../router'
 
 const endpointSchema = z
   .object({
@@ -229,7 +229,7 @@ const listDeliveriesRoute = authRoute(
   },
 )
 
-const app = new OpenAPIHono<Env>()
+const app = createRouter()
 
 export const outboundWebhooks = app
   .openapi(listRoute, async (c) => {

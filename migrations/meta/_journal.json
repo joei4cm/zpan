@@ -80,612 +80,780 @@
       "breakpoints": true
     },
     {
-      "idx": 12,
+      "idx": 11,
       "version": "6",
       "when": 1776749333797,
       "tag": "0012_image-hosting",
       "breakpoints": true
     },
     {
-      "idx": 13,
+      "idx": 12,
       "version": "6",
       "when": 1776997633827,
       "tag": "0013_licensing",
       "breakpoints": true
     },
     {
-      "idx": 14,
+      "idx": 13,
       "version": "6",
       "when": 1777085815109,
       "tag": "0014_drop-license-binding",
       "breakpoints": true
     },
     {
-      "idx": 15,
+      "idx": 14,
       "version": "6",
       "when": 1777333623540,
       "tag": "0015_add-site-invitations",
       "breakpoints": true
     },
     {
-      "idx": 16,
+      "idx": 15,
       "version": "6",
       "when": 1777431441985,
       "tag": "0016_crazy_wiccan",
       "breakpoints": true
     },
     {
-      "idx": 17,
+      "idx": 16,
       "version": "6",
       "when": 1777771763793,
       "tag": "0017_add-announcements",
       "breakpoints": true
     },
     {
-      "idx": 18,
+      "idx": 17,
       "version": "6",
       "when": 1777994764279,
       "tag": "0018_reflective_zodiak",
       "breakpoints": true
     },
     {
-      "idx": 19,
+      "idx": 18,
       "version": "6",
       "when": 1778027676779,
       "tag": "0019_quota-store-binding-settings",
       "breakpoints": true
     },
     {
-      "idx": 20,
+      "idx": 19,
       "version": "6",
       "when": 1778031362440,
       "tag": "0020_license-store-key",
       "breakpoints": true
     },
     {
-      "idx": 21,
+      "idx": 20,
       "version": "6",
       "when": 1778038099075,
       "tag": "0021_drop-license-store-key",
       "breakpoints": true
     },
     {
-      "idx": 22,
+      "idx": 21,
       "version": "6",
       "when": 1778081855257,
       "tag": "0022_kind_storm",
       "breakpoints": true
     },
     {
-      "idx": 23,
+      "idx": 22,
       "version": "6",
       "when": 1778091420434,
       "tag": "0023_add-quota-delivery-code",
       "breakpoints": true
     },
     {
-      "idx": 24,
+      "idx": 23,
       "version": "6",
       "when": 1778101953600,
       "tag": "0024_remove_quota_store_packages",
       "breakpoints": true
     },
     {
-      "idx": 25,
+      "idx": 24,
       "version": "6",
       "when": 1778107685233,
       "tag": "0025_drop_cloud_order_id_unique",
       "breakpoints": true
     },
     {
-      "idx": 26,
+      "idx": 25,
       "version": "6",
       "when": 1778128544816,
       "tag": "0026_store-webhook-events",
       "breakpoints": true
     },
     {
-      "idx": 27,
+      "idx": 26,
       "version": "6",
       "when": 1778200309244,
       "tag": "0027_add-license-cloud-store-id",
       "breakpoints": true
     },
     {
-      "idx": 28,
+      "idx": 27,
       "version": "6",
       "when": 1778246297143,
       "tag": "0028_move-cloud-store-settings-to-system-options",
       "breakpoints": true
     },
     {
-      "idx": 29,
+      "idx": 28,
       "version": "6",
       "when": 1778277914288,
       "tag": "0029_wet_betty_brant",
       "breakpoints": true
     },
     {
-      "idx": 30,
+      "idx": 29,
       "version": "6",
       "when": 1778282818664,
       "tag": "0030_add-cloud-traffic-reports",
       "breakpoints": true
     },
     {
-      "idx": 31,
+      "idx": 30,
       "version": "6",
       "when": 1778475474332,
       "tag": "0031_talented_skullbuster",
       "breakpoints": true
     },
     {
-      "idx": 32,
+      "idx": 31,
       "version": "6",
       "when": 1778557854518,
       "tag": "0032_webdav-class2-state",
       "breakpoints": true
     },
     {
-      "idx": 33,
+      "idx": 32,
       "version": "6",
       "when": 1780427619086,
       "tag": "0033_quota-entitlement-types",
       "breakpoints": true
     },
     {
-      "idx": 34,
+      "idx": 33,
       "version": "6",
       "when": 1780452954859,
       "tag": "0034_gorgeous_hydra",
       "breakpoints": true
     },
     {
-      "idx": 35,
+      "idx": 34,
       "version": "6",
       "when": 1780459022634,
       "tag": "0035_puzzling_hemingway",
       "breakpoints": true
     },
     {
-      "idx": 36,
+      "idx": 35,
       "version": "6",
       "when": 1780499047848,
       "tag": "0036_add-download-task-detail",
       "breakpoints": true
     },
     {
-      "idx": 37,
+      "idx": 36,
       "version": "6",
       "when": 1780502607046,
       "tag": "0037_add-download-task-upload-progress",
       "breakpoints": true
     },
     {
-      "idx": 38,
+      "idx": 37,
       "version": "6",
       "when": 1780596348411,
       "tag": "0038_add-download-task-classification",
       "breakpoints": true
     },
     {
-      "idx": 39,
+      "idx": 38,
       "version": "6",
       "when": 1780597526882,
       "tag": "0039_index-download-task-classification",
       "breakpoints": true
     },
     {
-      "idx": 40,
+      "idx": 39,
       "version": "6",
       "when": 1780710456844,
       "tag": "0040_rename-download-task-states",
       "breakpoints": true
     },
     {
-      "idx": 41,
+      "idx": 40,
       "version": "6",
       "when": 1780711176957,
       "tag": "0041_add-download-task-upload-token-issued-at",
       "breakpoints": true
     },
     {
-      "idx": 42,
+      "idx": 41,
       "version": "6",
       "when": 1780718094640,
       "tag": "0042_download-task-status-model",
       "breakpoints": true
     },
     {
-      "idx": 43,
+      "idx": 42,
       "version": "6",
       "when": 1780719304552,
       "tag": "0043_normalize-download-task-runtime",
       "breakpoints": true
     },
     {
-      "idx": 44,
+      "idx": 43,
       "version": "6",
       "when": 1780721031283,
       "tag": "0044_add-download-task-attempt",
       "breakpoints": true
     },
     {
-      "idx": 45,
+      "idx": 44,
       "version": "6",
       "when": 1781825420340,
       "tag": "0045_soft_outlaw_kid",
       "breakpoints": true
     },
     {
-      "idx": 46,
+      "idx": 45,
       "version": "6",
       "when": 1781825432738,
       "tag": "0046_magenta_layla_miller",
       "breakpoints": true
     },
     {
-      "idx": 47,
+      "idx": 46,
       "version": "6",
       "when": 1781825438681,
       "tag": "0047_trash-via-trashedat",
       "breakpoints": true
     },
     {
-      "idx": 48,
+      "idx": 47,
       "version": "6",
       "when": 1781925137737,
       "tag": "0048_drop-storages-mode",
       "breakpoints": true
     },
     {
-      "idx": 49,
+      "idx": 48,
       "version": "6",
       "when": 1782201600733,
       "tag": "0049_add-force-path-style",
       "breakpoints": true
     },
     {
-      "idx": 50,
+      "idx": 49,
       "version": "6",
       "when": 1782320738724,
       "tag": "0050_drop-storage-title",
       "breakpoints": true
     },
     {
-      "idx": 51,
+      "idx": 50,
       "version": "6",
       "when": 1782331014772,
       "tag": "0051_nostalgic_cerebro",
       "breakpoints": true
     },
     {
-      "idx": 52,
+      "idx": 51,
       "version": "6",
       "when": 1782761700959,
       "tag": "0052_rename-downloader-http-engine",
       "breakpoints": true
     },
     {
-      "idx": 53,
+      "idx": 52,
       "version": "6",
       "when": 1782781065387,
       "tag": "0053_striped_pride",
       "breakpoints": true
     },
     {
-      "idx": 54,
+      "idx": 53,
       "version": "6",
       "when": 1783647878596,
       "tag": "0054_lively_nuke",
       "breakpoints": true
     },
     {
-      "idx": 55,
+      "idx": 54,
       "version": "6",
       "when": 1783697537563,
       "tag": "0055_hourly-admin-stats",
       "breakpoints": true
     },
     {
-      "idx": 56,
+      "idx": 55,
       "version": "6",
       "when": 1784524502907,
       "tag": "0056_stats-correctness-round-1",
       "breakpoints": true
     },
     {
-      "idx": 57,
+      "idx": 56,
       "version": "6",
       "when": 1784526402754,
       "tag": "0057_stats-quota-uniqueness",
       "breakpoints": true
     },
     {
-      "idx": 58,
+      "idx": 57,
       "version": "6",
       "when": 1784572374065,
       "tag": "0058_drop-system-options-public",
       "breakpoints": true
     },
     {
-      "idx": 59,
+      "idx": 58,
       "version": "6",
       "when": 1784606180765,
       "tag": "0059_storage-usage-ledger",
       "breakpoints": true
     },
     {
-      "idx": 60,
+      "idx": 59,
       "version": "6",
       "when": 1784614533084,
       "tag": "0060_traffic-issued-at",
       "breakpoints": true
     },
     {
-      "idx": 61,
+      "idx": 60,
       "version": "6",
       "when": 1784661577715,
       "tag": "0061_rename-audit-events",
       "breakpoints": true
     },
     {
-      "idx": 62,
+      "idx": 61,
       "version": "6",
       "when": 1784675805400,
       "tag": "0062_remove-audit-event-category",
       "breakpoints": true
     },
     {
-      "idx": 63,
+      "idx": 62,
       "version": "6",
       "when": 1784682279012,
       "tag": "0063_user-last-active-at",
       "breakpoints": true
     },
     {
-      "idx": 64,
+      "idx": 63,
       "version": "6",
       "when": 1784684944405,
       "tag": "0064_download-task-events-soft-delete",
       "breakpoints": true
     },
     {
-      "idx": 65,
+      "idx": 64,
       "version": "6",
       "when": 1784827364022,
       "tag": "0065_storage-usage-breakdowns",
       "breakpoints": true
     },
     {
-      "idx": 66,
+      "idx": 65,
       "version": "6",
       "when": 1784839030057,
       "tag": "0066_add-storage-enabled-health-fields",
       "breakpoints": true
     },
     {
-      "idx": 67,
+      "idx": 66,
       "version": "6",
       "when": 1784839039887,
       "tag": "0067_storage-health-status-default",
       "breakpoints": true
     },
     {
-      "idx": 68,
+      "idx": 67,
       "version": "6",
       "when": 1784842514010,
       "tag": "0068_add-storage-status-reason",
       "breakpoints": true
     },
     {
-      "idx": 69,
+      "idx": 68,
       "version": "6",
       "when": 1784842525068,
       "tag": "0069_storage-health-status-vocabulary",
       "breakpoints": true
     },
     {
-      "idx": 70,
+      "idx": 69,
       "version": "6",
       "when": 1784850571453,
       "tag": "0070_profile-share-listing",
       "breakpoints": true
     },
     {
-      "idx": 71,
+      "idx": 70,
       "version": "6",
       "when": 1784869319265,
       "tag": "0071_share-privacy",
       "breakpoints": true
     },
     {
-      "idx": 72,
+      "idx": 71,
       "version": "6",
       "when": 1785081860795,
       "tag": "0072_optimize-webdav-paths",
       "breakpoints": true
     },
     {
-      "idx": 73,
+      "idx": 72,
       "version": "6",
       "when": 1785120950373,
       "tag": "0073_resource_changes",
       "breakpoints": true
     },
     {
-      "idx": 74,
+      "idx": 73,
       "version": "6",
       "when": 1785121667983,
       "tag": "0074_download_task_cursor_indexes",
       "breakpoints": true
     },
     {
-      "idx": 75,
+      "idx": 74,
       "version": "6",
       "when": 1785122035700,
       "tag": "0075_matter_cursor_index",
       "breakpoints": true
     },
     {
-      "idx": 76,
+      "idx": 75,
       "version": "6",
       "when": 1785122069744,
       "tag": "0076_image_hosting_cursor_index",
       "breakpoints": true
     },
     {
-      "idx": 77,
+      "idx": 76,
       "version": "6",
       "when": 1785122566039,
       "tag": "0077_event_resource_cursor_indexes",
       "breakpoints": true
     },
     {
-      "idx": 78,
+      "idx": 77,
       "version": "6",
       "when": 1785123933087,
       "tag": "0078_share_trash_cursor_indexes",
       "breakpoints": true
     },
     {
-      "idx": 79,
+      "idx": 78,
       "version": "6",
       "when": 1785201664275,
       "tag": "0079_image-domain-providers",
       "breakpoints": true
     },
     {
-      "idx": 80,
+      "idx": 79,
       "version": "6",
       "when": 1785289409896,
       "tag": "0080_downloader-bootstrap-credentials",
       "breakpoints": true
     },
     {
-      "idx": 81,
+      "idx": 80,
       "version": "6",
       "when": 1785337905649,
       "tag": "0081_spotty_boomerang",
       "breakpoints": true
     },
     {
-      "idx": 82,
+      "idx": 81,
       "version": "6",
       "when": 1785351402721,
       "tag": "0082_agent_oauth_consent_last_used_at",
       "breakpoints": true
     },
     {
-      "idx": 83,
+      "idx": 82,
       "version": "6",
       "when": 1785388050472,
       "tag": "0083_external-resource-oauth",
       "breakpoints": true
     },
     {
-      "idx": 84,
+      "idx": 83,
       "version": "6",
       "when": 1785388374965,
       "tag": "0084_better-auth-account-issuer",
       "breakpoints": true
     },
     {
-      "idx": 85,
+      "idx": 84,
       "version": "6",
       "when": 1785388778835,
       "tag": "0085_oauth-jwt-revocation",
       "breakpoints": true
     },
     {
-      "idx": 86,
+      "idx": 85,
       "version": "6",
       "when": 1785456041947,
       "tag": "0086_agent-audit-identity",
       "breakpoints": true
     },
     {
-      "idx": 87,
+      "idx": 86,
       "version": "6",
       "when": 1785462114956,
       "tag": "0087_x402_capacity_purchases",
       "breakpoints": true
     },
     {
-      "idx": 88,
+      "idx": 87,
       "version": "6",
       "when": 1785471548091,
       "tag": "0088_x402_tenant_idempotency",
       "breakpoints": true
     },
     {
-      "idx": 89,
+      "idx": 88,
       "version": "6",
       "when": 1785506906336,
       "tag": "0089_better-auth-account-issuer-backfill",
       "breakpoints": true
     },
     {
-      "idx": 90,
+      "idx": 89,
       "version": "6",
       "when": 1785649535282,
       "tag": "0090_oauth-rar-par",
       "breakpoints": true
     },
     {
-      "idx": 91,
+      "idx": 90,
       "version": "6",
       "when": 1785721689950,
       "tag": "0091_oauth-client-registration-management",
       "breakpoints": true
     },
     {
-      "idx": 92,
+      "idx": 91,
       "version": "6",
       "when": 1785867717485,
       "tag": "0092_audit-event-key",
       "breakpoints": true
     },
     {
-      "idx": 93,
+      "idx": 92,
       "version": "6",
       "when": 1786165482732,
       "tag": "0093_actor_attribution",
       "breakpoints": true
     },
     {
-      "idx": 94,
+      "idx": 93,
       "version": "6",
       "when": 1794200588182,
       "tag": "0094_better_auth_rc3_fields",
       "breakpoints": true
     },
     {
-      "idx": 95,
+      "idx": 94,
       "version": "6",
       "when": 1794200890155,
       "tag": "0095_backfill_oauth_client_application_type",
       "breakpoints": true
     },
     {
-      "idx": 96,
+      "idx": 95,
       "version": "6",
       "when": 1794238525719,
       "tag": "0096_media-libraries",
       "breakpoints": true
     },
     {
-      "idx": 97,
+      "idx": 96,
       "version": "6",
       "when": 1794519095896,
       "tag": "0097_better-auth-stable-account-id",
       "breakpoints": true
     },
     {
+      "idx": 97,
+      "version": "6",
+      "when": 1794532757826,
+      "tag": "0098_drop-account-issuer",
+      "breakpoints": true
+    },
+    {
       "idx": 98,
       "version": "6",
-      "when": 1794823497905,
-      "tag": "0098_fork-local-features",
+      "when": 1794981679770,
+      "tag": "0099_media-scrapes",
+      "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "6",
+      "when": 1795755749095,
+      "tag": "0100_matter-metadata",
+      "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "6",
+      "when": 1795761038419,
+      "tag": "0101_torrent-cache",
+      "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "6",
+      "when": 1795762674483,
+      "tag": "0102_drop-media-scrapes",
+      "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "6",
+      "when": 1795762675269,
+      "tag": "0103_remove-media-scraper-data",
+      "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "6",
+      "when": 1795764168326,
+      "tag": "0104_torrent-cache-fill",
+      "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "6",
+      "when": 1795771963632,
+      "tag": "0105_matter-created-by-task",
+      "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "6",
+      "when": 1795774865343,
+      "tag": "0106_stremthru-links",
+      "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "6",
+      "when": 1795785168117,
+      "tag": "0107_torrent_extra_objects",
+      "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "6",
+      "when": 1795801599687,
+      "tag": "0108_torrents-rework",
+      "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "6",
+      "when": 1795801606317,
+      "tag": "0109_torrent-entries",
+      "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "6",
+      "when": 1795809910037,
+      "tag": "0110_workspace-torrents",
+      "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "6",
+      "when": 1795809910791,
+      "tag": "0111_stremthru-links-by-torrent-file",
+      "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "6",
+      "when": 1795810432228,
+      "tag": "0112_download-task-list-only",
+      "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "6",
+      "when": 1795814311302,
+      "tag": "0113_workspace-torrents-unique-keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "6",
+      "when": 1795852039731,
+      "tag": "0114_torrent-stream",
+      "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "6",
+      "when": 1795872616735,
+      "tag": "0115_workspace-torrents-stored-status",
+      "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "6",
+      "when": 1795922257678,
+      "tag": "0116_automatic-storage-backfills",
+      "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "6",
+      "when": 1795985697292,
+      "tag": "0117_one-active-media-library-scan",
+      "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "6",
+      "when": 1795985715588,
+      "tag": "0118_add-active-media-library-scan-index",
+      "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "6",
+      "when": 1795992911580,
+      "tag": "0119_media-library-index-digest",
+      "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "6",
+      "when": 1797048266292,
+      "tag": "0120_object-changes",
+      "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "6",
+      "when": 1797281196884,
+      "tag": "0121_add-share-previews",
+      "breakpoints": true
+    },
+    {
+      "idx": 121,
+      "version": "6",
+      "when": 1797445239478,
+      "tag": "0122_fork-local-features",
       "breakpoints": true
     }
   ]

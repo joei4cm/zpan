@@ -96,6 +96,9 @@ jobs:
           target: cli
           push: true
           platforms: linux/amd64,linux/arm64
+          build-args: |
+            APP_VERSION=${{ github.ref_name }}
+            APP_COMMIT=${{ github.sha }}
           tags: ${{ steps.cli-meta.outputs.tags }}
           labels: ${{ steps.cli-meta.outputs.labels }}
           cache-from: type=gha
@@ -111,11 +114,6 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: cmd/go.mod
-          cache-dependency-path: cmd/go.sum
 
       - name: Generate changelog
         id: changelog

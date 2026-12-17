@@ -2,9 +2,12 @@ import { z } from '@hono/zod-openapi'
 import { isSafeHttpUrl } from '../url-safety'
 import { actorAttributionSchema } from './actors'
 import { opaqueIdSchema } from './id'
+import { torrentInfoSchema } from './torrents'
 
 export const downloaderStatusSchema = z.enum(['online', 'offline', 'disabled'])
-export const downloaderEngineSchema = z.enum(['http', 'aria2', 'qbittorrent'])
+// 'stream' is the downloader's built-in streaming engine (ADR 0022),
+// which runs StremThru adds next to the configured engine.
+export const downloaderEngineSchema = z.enum(['http', 'aria2', 'qbittorrent', 'stream'])
 export const downloadTaskStatusSchema = z.enum([
   'queued',
   'assigned',
@@ -25,7 +28,15 @@ export const downloadTaskPhaseSchema = z.enum(['metadata', 'downloading', 'uploa
 
 export const downloadTaskEventSchema = z.object({
   id: z.string().min(1),
-  type: z.enum(['status_changed', 'error_reported', 'cleanup_requested', 'cleanup_completed']),
+  type: z.enum([
+    'status_changed',
+    'error_reported',
+    'scrape_skipped',
+    'cleanup_requested',
+    'cleanup_completed',
+    'cache_hit',
+    'cache_joined',
+  ]),
   occurredAt: z.number().int().min(0),
   attempt: z.number().int().min(1),
   from: downloadTaskStatusSchema.nullable().optional(),
@@ -135,6 +146,12 @@ export const downloadTaskSchema = z
       destination: z.object({
         folder: z.string(),
         name: z.string().nullable(),
+        listOnly: z
+          .boolean()
+          .optional()
+          .describe(
+            'True for a torrent downloaded for Torrents lists alone, as a StremThru add makes: it writes no drive files, and a downloader that streams torrents runs it on its streaming engine.',
+          ),
       }),
       labels: z.object({
         category: z.string().nullable(),
@@ -263,6 +280,10 @@ export const downloaderHeartbeatSchema = z.object({
   downloadBps: int64Schema().default(0),
   uploadBps: int64Schema().default(0),
   freeDiskBytes: int64Schema().default(0),
+  // The downloader holds its socket to the download hub open
+  // (GET /api/downloads/downloaders/me/socket), so the server rings it when
+  // work arrives instead of it polling fast.
+  socketConnected: z.boolean().optional(),
 })
 
 export const downloaderHeartbeatResponseSchema = z.object({
@@ -394,7 +415,26 @@ export const updateDownloadTaskSchema = z
     resultObjectId: opaqueIdSchema.nullable().optional(),
     runtime: downloadTaskRuntimeSchema.nullable().optional(),
     cleanupCompleted: z.literal(true).optional(),
+    scrapeSkippedReason: z
+      .string()
+      .min(1)
+      .max(1000)
+      .describe(
+        'Why the downloader uploaded this download without media scraping. Recorded in the task activity; the task carries on.',
+      )
+      .optional(),
+    torrentInfo: torrentInfoSchema
+      .describe(
+        "Base64 of the bencoded info dictionary of the torrent this task downloads, reported once the engine has it. Its SHA-1 is the torrent's infoHash. A torrent already on the instance, or being downloaded by another task, settles the task: the response then shows it completed, or queued to wait for that download, and the downloader drops its own. Sent on its own.",
+      )
+      .optional(),
   })
+  .refine(
+    (input) =>
+      input.torrentInfo === undefined ||
+      Object.keys(input).every((key) => key === 'torrentInfo' || input[key as keyof typeof input] === undefined),
+    { message: 'Torrent metadata is reported on its own' },
+  )
   .refine(
     (input) =>
       input.cleanupCompleted !== true ||
@@ -402,7 +442,8 @@ export const updateDownloadTaskSchema = z
         input.progress === undefined &&
         input.errorMessage === undefined &&
         input.resultObjectId === undefined &&
-        input.runtime === undefined),
+        input.runtime === undefined &&
+        input.scrapeSkippedReason === undefined),
     { message: 'Cleanup acknowledgment cannot include task updates' },
   )
 
@@ -462,3 +503,38 @@ export type DownloadTaskRuntime = z.infer<typeof downloadTaskRuntimeSchema>
 export type DownloadTaskSchema = z.infer<typeof downloadTaskSchema>
 export type PresignObjectUploadPartsInput = z.infer<typeof presignObjectUploadPartsSchema>
 export type CompleteObjectUploadInput = z.infer<typeof completeObjectUploadSchema>
+
+// ─── Live channel (ADR 0025) ────────────────────────────────────────────────
+// On Workers a downloader keeps one WebSocket to the instance's downloader hub,
+// and a browser viewing a workspace's downloads keeps another. Progress travels
+// over these sockets; status changes still go through the HTTP API.
+
+export const DOWNLOAD_PROGRESS_KINDS = ['download', 'upload'] as const
+
+// One task's progress as its downloader last measured it. `kind` says which
+// transfer it measures, so a report that arrives after the task moved on to
+// its next stage is dropped instead of rewinding it.
+export const downloadProgressReportSchema = z.object({
+  taskId: opaqueIdSchema,
+  kind: z.enum(DOWNLOAD_PROGRESS_KINDS),
+  progress: downloadTaskProgressSchema.partial(),
+  runtime: downloadTaskRuntimeSchema.nullable().optional(),
+})
+export type DownloadProgressReport = z.infer<typeof downloadProgressReportSchema>
+
+// Downloader → hub: `{ type: 'progress', reports }`, at most 100 reports.
+
+// Hub → downloader, besides the bare text `wake` that asks for a heartbeat.
+export type DownloaderHubMessage = { type: 'stream'; taskId: string }
+
+// Hub → browser: the live part of each task that changed.
+export const downloadTaskLiveSchema = z.object({
+  id: z.string(),
+  state: downloadTaskStatusSchema,
+  progress: downloadTaskProgressSchema,
+  runtime: downloadTaskRuntimeSchema.nullable(),
+  updatedAt: z.string(),
+})
+export type DownloadTaskLive = z.infer<typeof downloadTaskLiveSchema>
+
+export type DownloadViewerMessage = { type: 'progress'; tasks: DownloadTaskLive[] }

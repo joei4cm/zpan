@@ -1,4 +1,4 @@
-import { OpenAPIHono, z } from '@hono/zod-openapi'
+import { z } from '@hono/zod-openapi'
 import { AuthorizationScope } from '@shared/authorization'
 import {
   createStorageSchema,
@@ -21,6 +21,7 @@ import {
 } from '../../usecases/site/storage'
 import { importBucketObjects } from '../../usecases/site/storage-object-import'
 import { authRoute, errorResponse, jsonBody, jsonContent } from '../openapi'
+import { createRouter } from '../router'
 
 // The access key identifies the configured credential for administrators. The
 // secret key is write-only and is never returned after creation.
@@ -219,7 +220,7 @@ const deleteStorageRoute = authRoute(
   },
 )
 
-const storages = new OpenAPIHono<Env>()
+const storages = createRouter()
   .openapi(listRoute, async (c) => {
     const result = await listStorages(c.get('deps'))
     const items = result.items.map(toStorageDTO)

@@ -1,5 +1,11 @@
 import { DirType } from '@shared/constants'
-import { MEDIA_LIBRARY_FEED_VERSION, type MediaLibraryFeed, type MediaLibraryFeedItem } from '@shared/schemas'
+import {
+  MEDIA_LIBRARY_FEED_VERSION,
+  type MediaInfo,
+  type MediaLibraryFeed,
+  type MediaLibraryFeedItem,
+  type TmdbRef,
+} from '@shared/schemas'
 import { parseMediaPath } from './media-filename'
 
 export const MEDIA_LIBRARY_INDEX_FILE = 'library.json'
@@ -48,6 +54,47 @@ export function videoMimeType(name: string, storedType: string): string | null {
   return dot > 0 ? (VIDEO_MIME_BY_EXTENSION[name.slice(dot + 1).toLowerCase()] ?? null) : null
 }
 
+// Subtitles beside a video: `<video stem>.<ext>` or `<video stem>.<language>.<ext>`.
+const SUBTITLE_MIME_BY_EXTENSION: Readonly<Record<string, string>> = {
+  srt: 'application/x-subrip',
+  ass: 'text/x-ass',
+  ssa: 'text/x-ssa',
+  vtt: 'text/vtt',
+  sub: 'text/x-microdvd',
+}
+
+export const SUBTITLE_EXTENSIONS: readonly string[] = Object.keys(SUBTITLE_MIME_BY_EXTENSION)
+
+// A BCP 47-shaped tag such as en, chs, pt-BR or zh-Hans-CN.
+const LANGUAGE_TAG = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i
+
+// The name without its extension, which subtitles beside the video repeat.
+export function videoStem(name: string): string {
+  const dot = name.lastIndexOf('.')
+  return dot > 0 ? name.slice(0, dot) : name
+}
+
+export interface SubtitleName {
+  // The stems of the videos the subtitle may belong to, the more specific first.
+  candidates: ReadonlyArray<{ stem: string; language?: string }>
+  mimeType: string
+}
+
+// null when the name is not a subtitle. `Movie.en.srt` names the video stem
+// `Movie.en` without a language, or else `Movie` in `en`.
+export function parseSubtitleName(name: string): SubtitleName | null {
+  const dot = name.lastIndexOf('.')
+  if (dot <= 0) return null
+  const mimeType = SUBTITLE_MIME_BY_EXTENSION[name.slice(dot + 1).toLowerCase()]
+  if (!mimeType) return null
+  const stem = name.slice(0, dot)
+  const candidates: Array<{ stem: string; language?: string }> = [{ stem }]
+  const tagDot = stem.lastIndexOf('.')
+  const language = stem.slice(tagDot + 1)
+  if (tagDot > 0 && LANGUAGE_TAG.test(language)) candidates.push({ stem: stem.slice(0, tagDot), language })
+  return { candidates, mimeType }
+}
+
 export function joinMatterPath(parent: string, name: string): string {
   return parent ? `${parent}/${name}` : name
 }
@@ -86,6 +133,8 @@ export interface MediaLibraryFile {
   type: string
   size: number | null
   updatedAt: Date
+  // The match of the video's last scrape, when it found one.
+  tmdb: TmdbRef | null
 }
 
 export interface MediaLibraryFeedSource {
@@ -95,33 +144,88 @@ export interface MediaLibraryFeedSource {
   generatedAt: Date
 }
 
-// The feed items for a page of files, in the same order; non-videos are dropped.
+type LibraryRoot = Pick<MediaLibraryFeedSource, 'folderPath' | 'folderName'>
+
+// What the filename and its folders inside the library say about a video. The
+// library folder's own name counts as the outermost folder.
+export function libraryMediaInfo(library: LibraryRoot, file: { parent: string; name: string }): MediaInfo {
+  const path = libraryRelativePath(library, file)
+  return parseMediaPath([library.folderName, ...path.split('/').slice(0, -1)], file.name)
+}
+
+function libraryRelativePath(library: LibraryRoot, file: { parent: string; name: string }): string {
+  return joinMatterPath(file.parent, file.name).slice(library.folderPath.length + 1)
+}
+
+export interface MediaLibrarySubtitleFile {
+  parent: string
+  name: string
+  size: number | null
+}
+
+type FeedAttachment = MediaLibraryFeedItem['attachments'][number]
+
+// Where to look for the subtitles of a page of files: each video's folder and stem.
+export function mediaLibraryVideoStems(files: readonly MediaLibraryFile[]): Array<{ parent: string; stem: string }> {
+  return files.flatMap((file) =>
+    videoMimeType(file.name, file.type) ? [{ parent: file.parent, stem: videoStem(file.name) }] : [],
+  )
+}
+
+// The feed items for a page of files, in the same order; non-videos are
+// dropped. Each subtitle in `subtitles` follows its video's own attachment, in
+// the order given, and belongs to the video whose stem it names most exactly.
 export function mediaLibraryFeedItems(
-  library: Pick<MediaLibraryFeedSource, 'folderPath' | 'folderName'>,
+  library: LibraryRoot,
   files: readonly MediaLibraryFile[],
+  subtitles: readonly MediaLibrarySubtitleFile[] = [],
 ): MediaLibraryFeedItem[] {
-  return files.flatMap((file) => {
+  const items: MediaLibraryFeedItem[] = []
+  const byStem = new Map<string, MediaLibraryFeedItem[]>()
+  for (const file of files) {
     const mimeType = videoMimeType(file.name, file.type)
-    if (!mimeType) return []
-    const path = joinMatterPath(file.parent, file.name).slice(library.folderPath.length + 1)
-    const media = parseMediaPath([library.folderName, ...path.split('/').slice(0, -1)], file.name)
-    return [
-      {
-        id: file.id,
-        title: media.title || file.name,
-        content_text: path,
-        date_modified: file.updatedAt.toISOString(),
-        attachments: [
-          {
-            url: path.split('/').map(encodeURIComponent).join('/'),
-            mime_type: mimeType,
-            size_in_bytes: file.size ?? 0,
-          },
-        ],
-        _media: media,
-      },
-    ]
-  })
+    if (!mimeType) continue
+    const media = libraryMediaInfo(library, file)
+    const item: MediaLibraryFeedItem = {
+      id: file.id,
+      title: media.title || file.name,
+      content_text: libraryRelativePath(library, file),
+      date_modified: file.updatedAt.toISOString(),
+      attachments: [attachment(library, file, mimeType)],
+      _media: file.tmdb ? { ...media, tmdb: file.tmdb } : media,
+    }
+    items.push(item)
+    const key = stemKey(file.parent, videoStem(file.name))
+    byStem.set(key, [...(byStem.get(key) ?? []), item])
+  }
+  for (const subtitle of subtitles) {
+    const parsed = parseSubtitleName(subtitle.name)
+    if (!parsed) continue
+    for (const { stem, language } of parsed.candidates) {
+      const videos = byStem.get(stemKey(subtitle.parent, stem))
+      if (!videos) continue
+      const extra = attachment(library, subtitle, parsed.mimeType)
+      for (const video of videos) video.attachments.push(language ? { ...extra, _language: language } : extra)
+      break
+    }
+  }
+  return items
+}
+
+function stemKey(parent: string, stem: string): string {
+  return `${parent}\0${stem}`
+}
+
+function attachment(
+  library: LibraryRoot,
+  file: { parent: string; name: string; size: number | null },
+  mimeType: string,
+): FeedAttachment {
+  return {
+    url: libraryRelativePath(library, file).split('/').map(encodeURIComponent).join('/'),
+    mime_type: mimeType,
+    size_in_bytes: file.size ?? 0,
+  }
 }
 
 // The feed as text chunks: the header, one chunk per non-empty page of items,
@@ -149,6 +253,19 @@ export async function* serializeMediaLibraryFeed(
   yield shell.slice(-2)
 }
 
+// The shape of library.json as this code writes it. Bump it whenever a change
+// makes the same files produce a different feed, such as a new field or a new
+// kind of attachment: the next sweep then rescans every library once, and a
+// library whose feed comes out the same keeps its index untouched.
+// 2: sidecar subtitles as attachments (#858).
+export const MEDIA_LIBRARY_FEED_FORMAT = 2
+
+// What a scan records and the sweep compares: the feed format it wrote with
+// the subtree fingerprint it saw, so either one changing queues a scan.
+export function mediaLibraryScanFingerprint(subtreeFingerprint: string): string {
+  return `feed-${MEDIA_LIBRARY_FEED_FORMAT}:${subtreeFingerprint}`
+}
+
 export interface MediaLibrarySweepFacts<F extends { trashed: boolean }> {
   // null once the folder is purged.
   folder: F | null
@@ -156,7 +273,7 @@ export interface MediaLibrarySweepFacts<F extends { trashed: boolean }> {
   indexed: boolean
   // A scan holds the lease.
   scanning: boolean
-  // Fingerprint of the last scan attempt.
+  // mediaLibraryScanFingerprint of the last scan attempt.
   fingerprint: string | null
   // Fingerprint of the subtree now.
   subtreeFingerprint: string
@@ -179,6 +296,8 @@ export function decideMediaLibrarySweep<F extends { trashed: boolean }>(
   if (folder.trashed) return { action: 'skip', reason: 'folder_trashed' }
   if (!facts.indexed) return { action: 'delete', reason: 'index_removed' }
   if (facts.scanning) return { action: 'skip', reason: 'scanning' }
-  if (facts.subtreeFingerprint === facts.fingerprint) return { action: 'skip', reason: 'unchanged' }
+  if (mediaLibraryScanFingerprint(facts.subtreeFingerprint) === facts.fingerprint) {
+    return { action: 'skip', reason: 'unchanged' }
+  }
   return { action: 'scan', folder }
 }

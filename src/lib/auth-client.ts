@@ -7,9 +7,17 @@ import {
   usernameClient,
 } from 'better-auth/client/plugins'
 import { createAuthClient } from 'better-auth/react'
+import i18next from 'i18next'
+import { requestLanguageHeaders } from './request-language'
 
 export const authClient = createAuthClient({
   baseURL: import.meta.env.VITE_API_URL || '',
+  // Every request names the UI language, so sign-in, sign-up and API-key errors come back in it.
+  fetchOptions: {
+    onRequest(context) {
+      for (const [name, value] of Object.entries(requestLanguageHeaders())) context.headers.set(name, value)
+    },
+  },
   plugins: [
     usernameClient(),
     organizationClient(),
@@ -55,8 +63,8 @@ type DeviceStatus = 'pending' | 'approved' | 'denied'
 type AuthFetchResult<T> = { data?: T | null; error?: { message?: string } | null }
 
 function unwrapAuthFetch<T>(result: AuthFetchResult<T>): T {
-  if (result.error) throw new Error(result.error.message ?? 'Auth request failed')
-  if (!result.data) throw new Error('Auth request failed')
+  if (result.error) throw new Error(result.error.message ?? i18next.t('common.requestFailed'))
+  if (!result.data) throw new Error(i18next.t('common.requestFailed'))
   return result.data
 }
 
@@ -107,7 +115,7 @@ export type AdminUser = {
   createdAt: number
 }
 
-// Normalize a better-auth user record (from admin listUsers / getUser) into our
+// Normalize a better-auth user record (from admin getUser) into our
 // flat AdminUser DTO. The param is an inline structural subset of better-auth's
 // user — just the fields we read — so this stays the only hand-written user type.
 function toAdminUser(u: {
@@ -130,27 +138,6 @@ function toAdminUser(u: {
     banned: Boolean(u.banned),
     createdAt: new Date(u.createdAt).getTime(),
   }
-}
-
-export async function adminListUsers(params: {
-  limit: number
-  offset: number
-  search?: string
-}): Promise<{ users: AdminUser[]; total: number }> {
-  const query: Record<string, unknown> = {
-    limit: params.limit,
-    offset: params.offset,
-    sortBy: 'createdAt',
-    sortDirection: 'desc',
-  }
-  if (params.search?.trim()) {
-    query.searchField = 'email'
-    query.searchOperator = 'contains'
-    query.searchValue = params.search.trim()
-  }
-  // biome-ignore lint/suspicious/noExplicitAny: better-auth's inferred query type is narrower than this dynamic shape
-  const data = unwrapAuthFetch(await authClient.admin.listUsers({ query: query as any }))
-  return { users: data.users.map(toAdminUser), total: data.total }
 }
 
 export async function adminGetUser(userId: string): Promise<AdminUser> {

@@ -1,3 +1,5 @@
+import type { TmdbRef } from '@shared/schemas'
+import type { MediaLibrarySubtitleFile } from '../../domain/media-library'
 import type { ActorIdentity } from './audit'
 import type { Matter } from './matter'
 
@@ -5,13 +7,22 @@ export interface MediaLibraryRecord {
   id: string
   orgId: string
   folderId: string
-  // Subtree fingerprint of the last successful scan or deterministic failure.
+  // mediaLibraryScanFingerprint of the last successful scan or deterministic failure.
   fingerprint: string | null
   lastScannedAt: Date | null
+  // The feed the last scan wrote and the index version that write left; null
+  // until a scan writes the index.
+  writtenIndex: MediaLibraryWrittenIndex | null
   createdByUserId: string
   createdBy: ActorIdentity
   createdAt: Date
   updatedAt: Date
+}
+
+export interface MediaLibraryWrittenIndex {
+  digest: string
+  // indexVersion() of the index right after the write.
+  version: string
 }
 
 export interface MediaLibraryFolder {
@@ -46,6 +57,9 @@ export interface CreateMediaLibraryInput {
 
 export type MediaLibraryFileCursor = Pick<Matter, 'parent' | 'name'>
 
+// A video with the TMDB match from its file metadata (media.tmdb), for the index.
+export type MediaLibraryVideo = Matter & { tmdb: TmdbRef | null }
+
 export interface MediaLibraryRepo {
   // null when the folder already is a media library.
   create(input: CreateMediaLibraryInput): Promise<MediaLibraryRecord | null>
@@ -60,8 +74,16 @@ export interface MediaLibraryRepo {
   listForSweep(): Promise<MediaLibrarySweepState[]>
   delete(orgId: string, id: string): Promise<boolean>
   deleteMany(ids: readonly string[]): Promise<void>
-  recordScan(orgId: string, id: string, scan: { fingerprint: string; scannedAt?: Date }): Promise<void>
-  // Cheap change detector over the live subtree, excluding the library.json index.
+  // Fails every queued or running scan, on the whole instance, whose lease
+  // lapsed before `now`, so a new scan of its library can be queued.
+  expireScanLeases(now: Date): Promise<void>
+  recordScan(
+    orgId: string,
+    id: string,
+    scan: { fingerprint: string; scannedAt?: Date; writtenIndex?: MediaLibraryWrittenIndex },
+  ): Promise<void>
+  // Cheap change detector over the live subtree, excluding the library.json
+  // index. A metadata write bumps updated_at, so it is covered too.
   fingerprint(orgId: string, folderPath: string): Promise<string>
   // One page of the live files in the subtree with a video MIME type or
   // extension, ordered by (parent, name) under binary collation and starting
@@ -71,5 +93,13 @@ export interface MediaLibraryRepo {
     folderPath: string,
     extensions: readonly string[],
     page: { after: MediaLibraryFileCursor | null; limit: number },
-  ): Promise<Matter[]>
+  ): Promise<MediaLibraryVideo[]>
+  // The live files with one of the extensions whose name starts with
+  // `<stem>.` in the video's folder, for every video given, ordered by
+  // (parent, name). Its bound parameters do not grow with the video count.
+  listSubtitleFiles(
+    orgId: string,
+    videos: ReadonlyArray<{ parent: string; stem: string }>,
+    extensions: readonly string[],
+  ): Promise<MediaLibrarySubtitleFile[]>
 }

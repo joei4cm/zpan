@@ -95,8 +95,9 @@ describe('[CF] Objects API', () => {
 // user (its own personal org) and a unique storage id to stay isolated.
 
 async function buildAppWithDb() {
-  const platform = createCloudflarePlatform(env)
-  const auth = await createAuth(platform.db, env.BETTER_AUTH_SECRET, 'http://localhost')
+  const secret = env.BETTER_AUTH_SECRET || 'ci-test-secret-that-is-at-least-32-chars'
+  const platform = createCloudflarePlatform({ ...env, BETTER_AUTH_SECRET: secret })
+  const auth = await createAuth(platform.db, secret, 'http://localhost')
   return { app: createApp(platform, auth), db: platform.db }
 }
 
@@ -168,8 +169,21 @@ describe('[CF] Objects upload + trash lifecycle (D1)', () => {
 
   it('creates a file draft, finalizes it via completions, then soft-deletes, restores, and purges', async () => {
     const { app, db } = await buildAppWithDb()
-    const { headers } = await signUp(app, db)
+    const { headers, orgId } = await signUp(app, db)
     await insertStorage(db, `st-cf-life-${Date.now()}`)
+
+    // Start before the upload and resume from every final checkpoint.
+    async function changes(pageToken?: string) {
+      const query = pageToken ? `?pageToken=${encodeURIComponent(pageToken)}&pageSize=1` : ''
+      const res = await app.request(`/api/object-changes${query}`, { headers })
+      expect(res.status).toBe(200)
+      return (await res.json()) as {
+        nextCheckpoint: string
+        items: Array<{ id: string; revision: string; object: { name: string } | null }>
+      }
+    }
+    const start = await changes()
+    expect(start.items).toEqual([])
 
     // Create draft → single-PUT upload instructions.
     const createRes = await app.request('/api/objects', {
@@ -185,6 +199,7 @@ describe('[CF] Objects upload + trash lifecycle (D1)', () => {
     }
     expect(created.status).toBe('draft')
     expect(created.upload.parts.map((part) => part.url)).toEqual(['https://cf-presigned-upload.example.com'])
+    expect((await changes(start.nextCheckpoint)).items).toEqual([])
 
     // Finalize via completions (HEAD etag matches).
     const completeRes = await app.request(
@@ -198,12 +213,28 @@ describe('[CF] Objects upload + trash lifecycle (D1)', () => {
     expect(completeRes.status).toBe(200)
     expect(((await completeRes.json()) as { status: string }).status).toBe('active')
 
+    const live = await changes(start.nextCheckpoint)
+    expect(live.items).toEqual([
+      { id: created.id, revision: expect.any(String), object: { parent: '', name: 'cf-upload.txt', kind: 'file' } },
+    ])
+
+    await expect(
+      env.DB.batch([
+        env.DB.prepare('UPDATE matters SET name = ? WHERE id = ?').bind('Rolled back', created.id),
+        env.DB.prepare('UPDATE matters SET name = NULL WHERE id = ?').bind(created.id),
+      ]),
+    ).rejects.toThrow()
+    expect((await changes(live.nextCheckpoint)).items).toEqual([])
+
     // Soft delete → 204, then it appears in the trash listing.
     const trashRes = await app.request(`/api/objects/${created.id}`, { method: 'DELETE', headers })
     expect(trashRes.status).toBe(204)
     const trashList = await app.request('/api/trash/objects', { headers })
     const trashBody = (await trashList.json()) as { items: Array<{ id: string }> }
     expect(trashBody.items.some((m) => m.id === created.id)).toBe(true)
+
+    const removed = await changes(live.nextCheckpoint)
+    expect(removed.items).toEqual([{ id: created.id, revision: expect.any(String), object: null }])
 
     // Restore → live again.
     const restoreRes = await app.request(`/api/trash/objects/${created.id}/restorations`, {
@@ -214,12 +245,108 @@ describe('[CF] Objects upload + trash lifecycle (D1)', () => {
     expect(restoreRes.status).toBe(200)
     expect(((await restoreRes.json()) as { trashedAt: number | null }).trashedAt).toBeNull()
 
+    const restored = await changes(removed.nextCheckpoint)
+    expect(restored.items[0]).toMatchObject({ id: created.id, object: { name: 'cf-upload.txt' } })
+    expect(restored.items[0]?.revision).not.toBe(live.items[0]?.revision)
+
     // Soft delete again, then permanently purge → 204.
     await app.request(`/api/objects/${created.id}`, { method: 'DELETE', headers })
+    const trashedAgain = await changes(restored.nextCheckpoint)
     const purgeRes = await app.request(`/api/trash/objects/${created.id}`, { method: 'DELETE', headers })
     expect(purgeRes.status).toBe(204)
+    const purged = await changes(trashedAgain.nextCheckpoint)
+    expect(purged.items).toEqual([{ id: created.id, revision: expect.any(String), object: null }])
+    expect(purged.items[0]?.revision).not.toBe(trashedAgain.items[0]?.revision)
+    await env.DB.prepare('DELETE FROM object_changes WHERE org_id = ?').bind(orgId).run()
+    const expired = await app.request(`/api/object-changes?pageToken=${start.nextCheckpoint}`, { headers })
+    expect(expired.status).toBe(410)
+    expect((await changes(purged.nextCheckpoint)).items).toEqual([])
     const gone = await app.request(`/api/objects/${created.id}`, { headers })
     expect(gone.status).toBe(404)
+  })
+
+  it('answers 409 NAME_CONFLICT, never 500, to a rename that loses a race for the name [spec: objects/rename-race]', async () => {
+    const { app, db } = await buildAppWithDb()
+    const { headers, orgId } = await signUp(app, db)
+    const storageId = `st-cf-race-${Date.now()}`
+    await insertStorage(db, storageId)
+    const now = Date.now()
+    const a = `cf-race-a-${now}`
+    const b = `cf-race-b-${now}`
+    await db.run(sql`
+      INSERT INTO matters (id, org_id, alias, name, type, size, dirtype, parent, object, storage_id, status, created_at, updated_at)
+      VALUES
+        (${a}, ${orgId}, ${a}, 'A', 'folder', 0, 1, '', '', ${storageId}, 'active', ${now}, ${now}),
+        (${b}, ${orgId}, ${b}, 'B', 'folder', 0, 1, '', '', ${storageId}, 'active', ${now}, ${now})
+    `)
+    const rename = (id: string) =>
+      app.request(`/api/objects/${id}`, {
+        method: 'PATCH',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Shared' }),
+      })
+
+    const responses = await Promise.all([rename(a), rename(b)])
+
+    expect(responses.map((r) => r.status).sort()).toEqual([200, 409])
+    const loser = responses.find((r) => r.status === 409)!
+    const body = (await loser.json()) as {
+      error: { code: number; status: string; details: Array<{ reason: string; metadata: Record<string, string> }> }
+    }
+    expect(body.error.code).toBe(409)
+    expect(body.error.status).toBe('ALREADY_EXISTS')
+    expect(body.error.details[0].reason).toBe('NAME_CONFLICT')
+    expect(body.error.details[0].metadata.conflictingName).toBe('Shared')
+  })
+
+  it('trashes, restores, and purges a folder holding more items than D1 binds per statement [spec: objects/trash-large-folder]', async () => {
+    const { app, db } = await buildAppWithDb()
+    const { headers, orgId } = await signUp(app, db)
+    const storageId = `st-cf-large-${Date.now()}`
+    await insertStorage(db, storageId)
+    const now = Date.now()
+    const ids = ['cf-big', 'cf-big-sub']
+    await db.run(sql`
+      INSERT INTO matters (id, org_id, alias, name, type, size, dirtype, parent, object, storage_id, status, created_at, updated_at)
+      VALUES
+        ('cf-big', ${orgId}, ${`cf-big-${now}`}, 'Big', 'folder', 0, 1, '', '', ${storageId}, 'active', ${now}, ${now}),
+        ('cf-big-sub', ${orgId}, ${`cf-big-sub-${now}`}, 'Sub', 'folder', 0, 1, 'Big', '', ${storageId}, 'active', ${now}, ${now})
+    `)
+    for (let i = 0; i < 150; i++) {
+      const id = `cf-big-${i}`
+      ids.push(id)
+      await db.run(sql`
+        INSERT INTO matters (id, org_id, alias, name, type, size, dirtype, parent, object, storage_id, status, created_at, updated_at)
+        VALUES (${id}, ${orgId}, ${`${id}-${now}`}, ${`f${i}.txt`}, 'text/plain', 1, 0, ${i % 2 ? 'Big/Sub' : 'Big'}, ${`f${i}.txt`}, ${storageId}, 'active', ${now}, ${now})
+      `)
+    }
+    const liveCount = async () => {
+      const [row] = await db.all<{ n: number }>(sql`
+        SELECT COUNT(*) AS n FROM matters
+        WHERE org_id = ${orgId} AND id LIKE 'cf-big%' AND trashed_at IS NULL AND purged_at IS NULL
+      `)
+      return row?.n
+    }
+
+    const trashRes = await app.request('/api/objects/cf-big', { method: 'DELETE', headers })
+    expect(trashRes.status).toBe(204)
+    expect(await liveCount()).toBe(0)
+
+    const restoreRes = await app.request('/api/trash/objects/cf-big/restorations', {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    })
+    expect(restoreRes.status).toBe(200)
+    expect(await liveCount()).toBe(ids.length)
+
+    await app.request('/api/objects/cf-big', { method: 'DELETE', headers })
+    const purgeRes = await app.request('/api/trash/objects/cf-big', { method: 'DELETE', headers })
+    expect(purgeRes.status).toBe(204)
+    const [purged] = await db.all<{ n: number }>(sql`
+      SELECT COUNT(*) AS n FROM matters WHERE org_id = ${orgId} AND id LIKE 'cf-big%' AND purged_at IS NOT NULL
+    `)
+    expect(purged?.n).toBe(ids.length)
   })
 
   it('aborts an in-progress upload via DELETE /uploads/:sid and discards the draft', async () => {

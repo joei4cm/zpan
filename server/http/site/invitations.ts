@@ -1,7 +1,6 @@
-import { OpenAPIHono, z } from '@hono/zod-openapi'
+import { z } from '@hono/zod-openapi'
 import { AuthorizationScope } from '@shared/authorization'
-import { opaqueIdSchema, opaqueTokenSchema, pageQuerySchema, pageSchema } from '@shared/schemas'
-import type { Env } from '../../middleware/platform'
+import { cursorPageQuerySchema, cursorPageSchema, opaqueIdSchema, opaqueTokenSchema } from '@shared/schemas'
 import { notFound, unauthorized } from '../../usecases/ports'
 import {
   createSiteInvitation,
@@ -11,6 +10,13 @@ import {
   revokeSiteInvitation,
 } from '../../usecases/site/invitation'
 import { authRoute, errorResponse, jsonBody, jsonContent } from '../openapi'
+import {
+  createdAtIdCursorCodec,
+  decodeOptionalPageToken,
+  encodeNextPageToken,
+  pageQueryFingerprint,
+} from '../page-token'
+import { createRouter } from '../router'
 
 // SiteInvitation is already wire-shaped (ISO string timestamps) — no DTO mapper.
 const siteInvitationSchema = z
@@ -31,7 +37,7 @@ const siteInvitationSchema = z
   })
   .openapi('SiteInvitation')
 
-const siteInvitationListSchema = pageSchema(siteInvitationSchema, 'SiteInvitationList')
+const siteInvitationListSchema = cursorPageSchema(siteInvitationSchema, 'SiteInvitationList')
 
 const createSchema = z.object({ email: z.string().email() })
 
@@ -43,8 +49,11 @@ const listRoute = authRoute(
     tags: ['Invitations'],
     method: 'get',
     path: '/',
-    request: { query: pageQuerySchema },
-    responses: { 200: jsonContent(siteInvitationListSchema, 'Invitations') },
+    request: { query: cursorPageQuerySchema },
+    responses: {
+      200: jsonContent(siteInvitationListSchema, 'Invitations'),
+      400: errorResponse('Invalid page token'),
+    },
   },
 )
 
@@ -59,8 +68,10 @@ const createRouteDoc = authRoute(
     request: jsonBody(createSchema),
     responses: {
       201: jsonContent(siteInvitationSchema, 'Created invitation'),
+      400: errorResponse('Email delivery is not configured'),
       401: errorResponse('Unauthorized'),
       409: errorResponse('Invitation conflict'),
+      502: errorResponse('The invitation email could not be sent; no invitation is kept'),
     },
   },
 )
@@ -76,8 +87,9 @@ const resendRoute = authRoute(
     request: { params: z.object({ id: opaqueIdSchema }) },
     responses: {
       200: jsonContent(siteInvitationSchema, 'Resent invitation'),
-      400: errorResponse('Invitation is no longer pending'),
+      400: errorResponse('Invitation is no longer pending, or email delivery is not configured'),
       404: errorResponse('Invitation not found'),
+      502: errorResponse('The invitation email could not be sent'),
     },
   },
 )
@@ -116,11 +128,22 @@ const getByTokenRoute = authRoute(
   },
 )
 
-export const adminSiteInvitations = new OpenAPIHono<Env>()
+export const adminSiteInvitations = createRouter()
   .openapi(listRoute, async (c) => {
-    const { page, pageSize } = c.req.valid('query')
-    const result = await listSiteInvitations(c.get('deps'), page, pageSize)
-    return c.json({ ...result, page, pageSize }, 200)
+    const { pageSize, pageToken } = c.req.valid('query')
+    const page = {
+      query: await pageQueryFingerprint({ resource: 'site-invitations', pageSize }),
+      codec: createdAtIdCursorCodec,
+    }
+    const after = await decodeOptionalPageToken(c.get('platform'), pageToken, page)
+    const result = await listSiteInvitations(c.get('deps'), { pageSize, after })
+    return c.json(
+      {
+        items: result.items,
+        nextPageToken: await encodeNextPageToken(c.get('platform'), result.nextBoundary, page),
+      },
+      200,
+    )
   })
   .openapi(createRouteDoc, async (c) => {
     const userId = c.get('userId')
@@ -150,7 +173,7 @@ export const adminSiteInvitations = new OpenAPIHono<Env>()
     return c.body(null, 204)
   })
 
-export const publicSiteInvitations = new OpenAPIHono<Env>().openapi(getByTokenRoute, async (c) => {
+export const publicSiteInvitations = createRouter().openapi(getByTokenRoute, async (c) => {
   const invitation = await getSiteInvitationByToken(c.get('deps'), c.req.valid('param').token)
   if (!invitation) throw notFound('Invitation not found')
   return c.json(invitation, 200)

@@ -8,12 +8,14 @@ import { backgroundJobsEnabled } from '../server/platform/interface'
 import { syncPendingRemoteDownloadUsageReports } from '../server/usecases/downloads/remote-download-usage'
 import { sweepMediaLibraries } from '../server/usecases/media-library-scan'
 import { purgeExpiredTrash, resolveTrashRetentionDays } from '../server/usecases/object'
+import { purgeDeletedOrganizations } from '../server/usecases/organization-purge'
 import { processDueOutboundWebhooks } from '../server/usecases/outbound-webhooks'
 import { purgeExpiredResourceChanges } from '../server/usecases/resource-changes'
 import { reconcileImageDomains } from '../server/usecases/site/image-domain-provider'
 import { INSTANCE_TELEMETRY_CRON, reportInstanceTelemetry } from '../server/usecases/site/instance-telemetry'
 import { runLicensingRefresh } from '../server/usecases/site/licensing'
 import { syncPendingCloudTrafficReports } from '../server/usecases/store/traffic-metering'
+import { evictTorrents } from '../server/usecases/torrents/eviction'
 import { ZPAN_CLOUD_URL_DEFAULT } from '../shared/constants'
 
 // Subset of the worker Env used by the scheduled handler.
@@ -50,9 +52,10 @@ export async function handleScheduled(event: ScheduledTrigger, env: ScheduledEnv
         syncPendingRemoteDownloadUsageReports(deps, { cloudBaseUrl }),
       ])
     }
-    if (backgroundJobsEnabled(platform)) {
-      await sweepMediaLibraries(deps, { cloudBaseUrl })
-    }
+    await Promise.all([
+      backgroundJobsEnabled(platform) ? sweepMediaLibraries(deps, { cloudBaseUrl }) : undefined,
+      evictTorrents(deps),
+    ])
     return
   }
 
@@ -77,6 +80,7 @@ export async function handleScheduled(event: ScheduledTrigger, env: ScheduledEnv
     // shares this daily trigger. resetExpiredTrafficQuotas is idempotent.
     await Promise.all([
       purgeExpiredTrash(deps, resolveTrashRetentionDays(env.ZPAN_TRASH_RETENTION_DAYS)),
+      purgeDeletedOrganizations(deps),
       createQuotaRepo(platform.db).resetExpiredTrafficQuotas(),
     ])
     return

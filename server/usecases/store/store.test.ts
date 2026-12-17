@@ -389,17 +389,31 @@ describe('cloud-store usecase', () => {
 
     it('listPackages returns binding_missing when unbound', async () => {
       const { deps } = makeDeps({ binding: 'missing' })
-      expectError(await listPackages(deps, CLOUD), { httpStatus: 403, message: 'quota_store_binding_missing' })
+      expectError(await listPackages(deps, CLOUD), {
+        httpStatus: 403,
+        message: 'This site is not connected to a ZPan Cloud store',
+        reason: 'QUOTA_STORE_BINDING_MISSING',
+      })
     })
 
     it('listPackages surfaces a cloud error', async () => {
       const { deps } = makeDeps({ responses: [fail(503, { error: 'cloud_down' })] })
-      expectError(await listPackages(deps, CLOUD), { httpStatus: 502, message: 'cloud_down' })
+      const out = await listPackages(deps, CLOUD)
+      expectError(out, {
+        httpStatus: 502,
+        message: 'ZPan Cloud could not complete the request. Try again later.',
+        reason: 'CLOUD_DOWN',
+      })
+      expect(out.ok || out.error.meta.diagnostics).toEqual({ reason: 'EXTERNAL_ERROR', message: 'cloud_down' })
     })
 
     it('listPackages surfaces a malformed cloud response', async () => {
       const { deps } = makeDeps({ responses: [ok({ nope: true })] })
-      expectError(await listPackages(deps, CLOUD), { httpStatus: 502, message: 'invalid_cloud_response' })
+      expectError(await listPackages(deps, CLOUD), {
+        httpStatus: 502,
+        message: 'ZPan Cloud returned an unexpected response',
+        reason: 'INVALID_CLOUD_RESPONSE',
+      })
     })
 
     it('lists every standard capacity price that closes the workspace gap', async () => {
@@ -496,7 +510,11 @@ describe('cloud-store usecase', () => {
         origin: 'https://files.example',
         input: { packageId: 'pkg-1' },
       })
-      expectError(out, { httpStatus: 403, message: 'quota_store_binding_missing' })
+      expectError(out, {
+        httpStatus: 403,
+        message: 'This site is not connected to a ZPan Cloud store',
+        reason: 'QUOTA_STORE_BINDING_MISSING',
+      })
     })
 
     it('returns price_missing when the requested priceId is not on the product', async () => {
@@ -550,7 +568,11 @@ describe('cloud-store usecase', () => {
         origin: 'https://files.example',
         input: { packageId: 'pkg-1' },
       })
-      expectError(out, { httpStatus: 502, message: 'cloud_down' })
+      expectError(out, {
+        httpStatus: 502,
+        message: 'ZPan Cloud could not complete the request. Try again later.',
+        reason: 'CLOUD_DOWN',
+      })
     })
 
     it('allows a one-time (non-recurring) price without consulting quota', async () => {
@@ -618,7 +640,11 @@ describe('cloud-store usecase', () => {
 
       const out = await purchaseCapacity(deps, CLOUD, params)
 
-      expectError(out, { httpStatus: 403, message: 'quota_store_binding_missing' })
+      expectError(out, {
+        httpStatus: 403,
+        message: 'This site is not connected to a ZPan Cloud store',
+        reason: 'QUOTA_STORE_BINDING_MISSING',
+      })
       expect(createBoundCloudClient).not.toHaveBeenCalled()
     })
 
@@ -661,7 +687,11 @@ describe('cloud-store usecase', () => {
 
       const out = await purchaseCapacity(deps, CLOUD, params)
 
-      expectError(out, { httpStatus: 502, message: 'x402_receiver_not_active' })
+      expectError(out, {
+        httpStatus: 502,
+        message: 'ZPan Cloud could not complete the request. Try again later.',
+        reason: 'X402_RECEIVER_NOT_ACTIVE',
+      })
       expect(requests).toHaveLength(3)
     })
 
@@ -672,7 +702,11 @@ describe('cloud-store usecase', () => {
 
       const out = await purchaseCapacity(deps, CLOUD, params)
 
-      expectError(out, { httpStatus: 502, message: 'x402_receiver_not_found' })
+      expectError(out, {
+        httpStatus: 502,
+        message: 'ZPan Cloud could not complete the request. Try again later.',
+        reason: 'X402_RECEIVER_NOT_FOUND',
+      })
       expect(requests).toHaveLength(3)
     })
 
@@ -762,7 +796,11 @@ describe('cloud-store usecase', () => {
 
       const out = await purchaseCapacity(deps, CLOUD, params)
 
-      expectError(out, { httpStatus: 502, message: 'cloud_down' })
+      expectError(out, {
+        httpStatus: 502,
+        message: 'ZPan Cloud could not complete the request. Try again later.',
+        reason: 'CLOUD_DOWN',
+      })
       expect(updateCloudState).toHaveBeenCalledWith('intent-1', { status: 'created' })
     })
 
@@ -783,7 +821,11 @@ describe('cloud-store usecase', () => {
       })
 
       const first = await purchaseCapacity(deps, CLOUD, params)
-      expectError(first, { httpStatus: 502, message: 'cloud_down' })
+      expectError(first, {
+        httpStatus: 502,
+        message: 'ZPan Cloud could not complete the request. Try again later.',
+        reason: 'CLOUD_DOWN',
+      })
 
       const recovered = await purchaseCapacity(deps, CLOUD, {
         ...params,
@@ -1021,7 +1063,34 @@ describe('cloud-store usecase', () => {
       expectError(out, {
         httpStatus: 400,
         reason: 'X402_PAYMENT_PROOF_INVALID',
-        message: 'x402_payment_proof_invalid',
+        message: 'The payment could not be verified',
+      })
+    })
+
+    it('answers a Cloud conflict on the payment with a product message and keeps its code as the reason', async () => {
+      const quoted = attempt()
+      const { deps } = makeDeps({
+        responses: [
+          ok(publication()),
+          ok(pkg()),
+          ok(receiver),
+          ok(order()),
+          ok({ ...quoted, reused: false }),
+          ok(publication()),
+          ok(pkg()),
+          ok(receiver),
+          ok(quoted),
+          fail(409, { error: 'x402_payment_already_settled' }),
+        ],
+      })
+      await purchaseCapacity(deps, CLOUD, params)
+
+      const out = await purchaseCapacity(deps, CLOUD, { ...params, paymentSignature: 'signature' })
+
+      expectError(out, {
+        httpStatus: 409,
+        reason: 'X402_PAYMENT_ALREADY_SETTLED',
+        message: 'Purchase request conflict',
       })
     })
 
@@ -1116,7 +1185,11 @@ describe('cloud-store usecase', () => {
         orderId: 'order-1',
         origin: 'https://files.example',
       })
-      expectError(out, { httpStatus: 502, message: 'cloud_down' })
+      expectError(out, {
+        httpStatus: 502,
+        message: 'ZPan Cloud could not complete the request. Try again later.',
+        reason: 'CLOUD_DOWN',
+      })
     })
 
     it('cancelOrder cancels an owned order', async () => {
@@ -1261,11 +1334,17 @@ describe('cloud-store usecase', () => {
       expect(out).toMatchObject({ ok: true, duplicate: true, eventId: 'evt-1' })
     })
 
-    it('surfaces a fulfillment failure as processing_failed', async () => {
+    it('refuses a fulfillment failure with its code as reason and a product message [spec: error-messages/cloud-webhook]', async () => {
       verified('evt-1')
       const { deps } = makeDeps({ processThrows: new Error('webhook_payload_conflict') })
       const out = await processDeliveryWebhook(deps, params(validEvent))
-      expectError(out, { httpStatus: 400, message: 'webhook_payload_conflict' })
+      expectError(out, {
+        httpStatus: 400,
+        reason: 'WEBHOOK_PAYLOAD_CONFLICT',
+        message: 'The quota change could not be applied',
+      })
+      if (out.ok) throw new Error('expected failure')
+      expect(out.error.meta.diagnostics?.message).toBe('webhook_payload_conflict')
     })
 
     it('passes the bound license + payload hash to token verification', async () => {

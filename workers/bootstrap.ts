@@ -8,6 +8,7 @@ import { createAuth } from '../server/auth'
 import { resolveAuthSecrets } from '../server/auth-secrets'
 import { createDeps } from '../server/composition'
 import { isPotentialWebDavPublicRequest } from '../server/domain/webdav-public-url'
+import { siteConfigSavedAt } from '../server/http/site-config-saved'
 import { isHandledError, standaloneJsonError } from '../server/middleware/error-handler'
 import { handleImageHostingDomainRequest } from '../server/middleware/image-hosting-domain'
 import { createCloudflarePlatform } from '../server/platform/cloudflare'
@@ -17,6 +18,8 @@ import type { Deps } from '../server/usecases/deps'
 import type { BackgroundJobMessage, CacheService } from '../server/usecases/ports'
 import { DirType } from '../shared/constants'
 import { handleScheduled } from './scheduled'
+
+export { DownloadHub } from './download-hub'
 
 interface Env {
   DB: D1Database
@@ -228,7 +231,7 @@ async function handleImageDomainBeforeAuth(
     )
   } catch (error) {
     if (!isHandledError(error)) console.error(`image_domain.unhandled_error code=${String(error)}`)
-    return standaloneJsonError(error)
+    return standaloneJsonError(error, request)
   }
 }
 
@@ -258,6 +261,8 @@ async function matchConfigzResponseCache(request: Request, cache: CacheService):
   if (cache.mode !== 'distributed') return null
   const key = configzCacheKey(request, true)
   if (!key) return null
+  // The saving admin reads past this colo's copy; the app then refreshes it.
+  if (siteConfigSavedAt(request.headers.get('Cookie')) !== undefined) return null
   try {
     const matched = await responseCache.match(key)
     if (!matched) return null

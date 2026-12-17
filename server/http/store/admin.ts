@@ -1,4 +1,4 @@
-import { OpenAPIHono, z } from '@hono/zod-openapi'
+import { z } from '@hono/zod-openapi'
 import { AuthorizationScope } from '@shared/authorization'
 import {
   localStoreGiftCardCreateSchema,
@@ -7,9 +7,8 @@ import {
   stripeConfigSettingsSchema,
   updateStripeConfigSchema,
 } from '@shared/schemas'
-import type { Env } from '../../middleware/platform'
 import { requireFeature } from '../../middleware/require-feature'
-import { forbidden, unauthorized } from '../../usecases/ports'
+import { forbidden, productMessage, unauthorized } from '../../usecases/ports'
 import {
   createAdminGiftCards,
   createAdminStoreProduct,
@@ -22,6 +21,7 @@ import {
 } from '../../usecases/store/local-commerce'
 import { getStripeConfigSettings, saveStripeConfig } from '../../usecases/store/stripe-config'
 import { authRoute, errorResponse, jsonBody, jsonContent } from '../openapi'
+import { createRouter } from '../router'
 
 const storeProductSchema = z
   .object({
@@ -62,7 +62,9 @@ const storeGiftCardSchema = z
   .openapi('LocalStoreGiftCard')
 
 function requireLocalStore() {
-  if (!usesLocalCommerce()) throw forbidden('local_commerce_required')
+  if (!usesLocalCommerce()) {
+    throw forbidden(productMessage('local_commerce_required', 'Local commerce is required for this action'))
+  }
 }
 
 function toProductDTO(product: Awaited<ReturnType<typeof listAdminStoreProducts>>[number]) {
@@ -256,7 +258,7 @@ const saveStripeConfigRoute = authRoute(
   },
 )
 
-export const localStoreAdmin = new OpenAPIHono<Env>()
+export const localStoreAdmin = createRouter()
   .openapi(listProductsRoute, async (c) => {
     requireLocalStore()
     const items = (await listAdminStoreProducts(c.get('deps'))).map(toProductDTO)

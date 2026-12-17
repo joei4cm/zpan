@@ -1,5 +1,6 @@
-import { OpenAPIHono, z } from '@hono/zod-openapi'
+import { z } from '@hono/zod-openapi'
 import { AuthorizationScope } from '@shared/authorization'
+import { DirType } from '@shared/constants'
 import {
   actorIdentitySchema,
   actorProfileSchema,
@@ -8,6 +9,8 @@ import {
   createMatterSchema,
   cursorPageQuerySchema,
   cursorPageSchema,
+  errorResponseSchema,
+  mediaMetadataSchema,
   objectUploadInstructionsSchema,
   opaqueIdSchema,
   patchMatterSchema,
@@ -17,8 +20,11 @@ import {
 } from '@shared/schemas'
 import type { Context } from 'hono'
 import { ZPAN_CLOUD_URL_DEFAULT } from '../../shared/constants'
+import { buildErrorBody } from '../lib/http-errors'
 import { transferAuditActor } from '../middleware/audit-transfers'
+import { requestLanguage } from '../middleware/error-handler'
 import { boundWorkspaceOrgId, type Env } from '../middleware/platform'
+import { clearMediaMetadata, getMediaMetadata, setEditorMediaMetadata, setTaskMediaMetadata } from '../usecases/media'
 import {
   abortUpload,
   authorizeTaskUploadAbort,
@@ -26,8 +32,10 @@ import {
   completeUpload,
   copyObject,
   createObject,
+  deleteTaskUploadFile,
   getObject,
   getObjectCreator,
+  isWithinDownloadTarget,
   listObjects,
   matterCreatorIdentity,
   type ObjectActor,
@@ -37,11 +45,33 @@ import {
   trashObject,
   updateObject,
 } from '../usecases/object'
-import { badRequest, forbidden, type Matter, type MatterListItem, quotaExceeded, unauthorized } from '../usecases/ports'
+import {
+  badRequest,
+  type ErrorText,
+  forbidden,
+  localizeMessage,
+  type Matter,
+  type MatterListItem,
+  quotaExceeded,
+  unauthorized,
+} from '../usecases/ports'
 import { describeCapacityRequirement } from '../usecases/store/store'
+import {
+  abortFillUpload,
+  completeFillUpload,
+  createFillFile,
+  createFillFolder,
+  deleteFillEntry,
+  type ListFill,
+  listFillEntries,
+  listFillFor,
+  presignFillParts,
+  setFillMedia,
+} from '../usecases/torrents/list-fill'
 import { recordDownloadIssued } from '../usecases/transfer-activity'
 import { authRoute, errorResponse, jsonBody, jsonContent } from './openapi'
 import { decodeOptionalPageToken, directoryCursorCodec, encodeNextPageToken, pageQueryFingerprint } from './page-token'
+import { createRouter } from './router'
 
 // The wire shape of a file/folder — exactly what the API serializes. Timestamps
 // are strings here (the domain `Matter` carries them as `Date`); `toMatterDTO`
@@ -121,9 +151,13 @@ const objectPageSchema = cursorPageSchema(objectListItemSchema, 'ObjectPage')
 // instructions: the server-decided part size and the presigned URLs to PUT each
 // slice to (1 URL = single PutObject, N URLs = multipart).
 const objectCreateResultSchema = matterSchema.extend({ upload: objectUploadInstructionsSchema.optional() })
-const capacityRequiredSchema = z
-  .object({
-    error: z.literal('CAPACITY_REQUIRED'),
+const CAPACITY_REQUIRED_MESSAGE: ErrorText =
+  'This workspace does not have enough storage for this file. Upgrade its storage to continue.'
+
+// 402 is the standard AIP-193 error (reason CAPACITY_REQUIRED, message in the
+// request's language) plus the offer a client needs to buy capacity and retry.
+const capacityRequiredSchema = errorResponseSchema
+  .extend({
     requestHash: z.string(),
     requestedBytes: z.number().int().nonnegative(),
     usedBytes: z.number().int().nonnegative(),
@@ -165,6 +199,11 @@ const listObjectsQuerySchema = cursorPageQuerySchema.extend({
     .string()
     .describe('Alias for parent: the slash-delimited parent folder path relative to the workspace root.')
     .optional(),
+  name: z
+    .string()
+    .min(1)
+    .describe('Only the live entry in the parent folder with this name, compared case-insensitively.')
+    .optional(),
   type: z.string().optional(),
   search: z.string().optional(),
   orgId: opaqueIdSchema.optional(),
@@ -195,8 +234,16 @@ function objectActor(c: Context<Env>): ObjectActor {
   return {
     kind: 'user',
     userId: c.get('userId') as string,
-    identity: { type: actor.type, ref: actor.ref, issuer: 'issuer' in actor ? actor.issuer : null },
+    identity: { type: actor.type, ref: actor.ref, issuer: 'issuer' in actor ? (actor.issuer ?? null) : null },
   }
+}
+
+// The list-only fill a StremThru add's task upload token acts for
+// (ADR 0019), or null for any other caller.
+async function listFillOf(c: Context<Env>): Promise<ListFill | null> {
+  const principal = c.get('principal')
+  if (principal?.kind !== 'download-task-upload') return null
+  return listFillFor(c.get('deps'), { taskId: principal.taskId, downloaderId: principal.downloaderId })
 }
 
 // The id recorded in matter/activity logs.
@@ -239,7 +286,7 @@ async function authorizeUploadSessionControl(
 const cloudBaseUrl = (c: Context<Env>) => c.get('platform').getEnv('ZPAN_CLOUD_URL') ?? ZPAN_CLOUD_URL_DEFAULT
 
 const listRoute = authRoute(
-  { scopes: [AuthorizationScope.OBJECTS_READ], minTeamRole: 'viewer' },
+  { scopes: [AuthorizationScope.OBJECTS_READ], minTeamRole: 'viewer', taskUpload: true },
   {
     operationId: 'listObjects',
     summary: 'List objects',
@@ -256,7 +303,7 @@ const listRoute = authRoute(
 )
 
 const createObjectRoute = authRoute(
-  { scopes: [AuthorizationScope.OBJECTS_CREATE], minTeamRole: 'editor' },
+  { scopes: [AuthorizationScope.OBJECTS_CREATE], minTeamRole: 'editor', taskUpload: true },
   {
     operationId: 'createObject',
     summary: 'Create object',
@@ -278,7 +325,7 @@ const createObjectRoute = authRoute(
       402: jsonContent(capacityRequiredSchema, 'Additional workspace storage capacity is required'),
       400: errorResponse('No active organization or file too large'),
       403: errorResponse('Forbidden'),
-      409: errorResponse('Name conflict'),
+      409: errorResponse('Name conflict, or the parent folder does not exist (PARENT_FOLDER_NOT_FOUND)'),
       422: errorResponse('Quota exceeded without an eligible capacity offer'),
       503: errorResponse('No storage configured'),
     },
@@ -286,7 +333,7 @@ const createObjectRoute = authRoute(
 )
 
 const presignPartsRoute = authRoute(
-  { scopes: [AuthorizationScope.OBJECTS_CREATE], minTeamRole: 'editor' },
+  { scopes: [AuthorizationScope.OBJECTS_CREATE], minTeamRole: 'editor', taskUpload: true },
   {
     operationId: 'presignObjectUploadParts',
     summary: 'Re-presign upload parts',
@@ -307,7 +354,7 @@ const presignPartsRoute = authRoute(
 )
 
 const completionsRoute = authRoute(
-  { scopes: [AuthorizationScope.OBJECTS_CREATE], minTeamRole: 'editor' },
+  { scopes: [AuthorizationScope.OBJECTS_CREATE], minTeamRole: 'editor', taskUpload: true },
   {
     operationId: 'completeObjectUpload',
     summary: 'Complete upload',
@@ -329,7 +376,7 @@ const completionsRoute = authRoute(
 )
 
 const abortUploadRoute = authRoute(
-  { scopes: [AuthorizationScope.OBJECTS_CREATE], minTeamRole: 'editor' },
+  { scopes: [AuthorizationScope.OBJECTS_CREATE], minTeamRole: 'editor', taskUpload: true },
   {
     operationId: 'abortObjectUpload',
     summary: 'Abort upload',
@@ -396,12 +443,13 @@ const patchObjectRoute = authRoute(
       200: jsonContent(matterSchema, 'Updated object'),
       400: errorResponse('Bad request'),
       404: errorResponse('Not found'),
+      409: errorResponse('Name conflict, or the destination folder does not exist (PARENT_FOLDER_NOT_FOUND)'),
     },
   },
 )
 
 const deleteObjectRoute = authRoute(
-  { scopes: [AuthorizationScope.OBJECTS_DELETE], minTeamRole: 'editor' },
+  { scopes: [AuthorizationScope.OBJECTS_DELETE], minTeamRole: 'editor', taskUpload: true },
   {
     operationId: 'deleteObject',
     summary: 'Delete object',
@@ -411,9 +459,11 @@ const deleteObjectRoute = authRoute(
     request: { params: idParam },
     responses: {
       // Soft delete: the object moves to trash (GET /trash/objects). Permanent
-      // removal is DELETE /trash/objects/{id}.
+      // removal is DELETE /trash/objects/{id}. A download task's upload token
+      // may remove only a file its own task created, and removes it permanently.
       204: { description: 'Object moved to trash' },
       400: errorResponse('No active organization'),
+      403: errorResponse('Forbidden'),
       404: errorResponse('Not found'),
     },
   },
@@ -432,6 +482,7 @@ const copyObjectRoute = authRoute(
       201: jsonContent(matterSchema, 'Copied object'),
       400: errorResponse('No active organization'),
       404: errorResponse('Not found'),
+      409: errorResponse('Name conflict, or the destination folder does not exist (PARENT_FOLDER_NOT_FOUND)'),
     },
   },
 )
@@ -459,12 +510,77 @@ const transferObjectRoute = authRoute(
       400: errorResponse('Invalid transfer target'),
       403: errorResponse('Forbidden'),
       404: errorResponse('Not found'),
+      409: errorResponse('The destination folder does not exist (PARENT_FOLDER_NOT_FOUND)'),
       422: errorResponse('Quota exceeded'),
     },
   },
 )
 
-const app = new OpenAPIHono<Env>()
+const mediaMetadataPath = '/{id}/metadata/media'
+
+const getMediaMetadataRoute = authRoute(
+  { scopes: [AuthorizationScope.OBJECTS_READ], minTeamRole: 'viewer' },
+  {
+    operationId: 'getObjectMediaMetadata',
+    summary: 'Get media metadata',
+    description: "The object's `media` file metadata: its movie, show or episode match.",
+    tags: ['Objects'],
+    method: 'get',
+    path: mediaMetadataPath,
+    request: { params: idParam },
+    responses: {
+      200: jsonContent(mediaMetadataSchema, 'The media metadata on the object'),
+      403: errorResponse('Forbidden'),
+      404: errorResponse('Not found, or the object has no media metadata'),
+    },
+  },
+)
+
+const putMediaMetadataRoute = authRoute(
+  {
+    scopes: [AuthorizationScope.OBJECTS_CREATE],
+    minTeamRole: 'editor',
+    taskUpload: true,
+  },
+  {
+    operationId: 'replaceObjectMediaMetadata',
+    summary: 'Set media metadata',
+    description:
+      "Sets the object's `media` file metadata. An editor of the workspace replaces whatever the object carries; image fields must name live images in the workspace, and a show folder moved to another series takes its episodes of the old series along. A download task's upload token may set it only on the objects its task uploaded and on a folder in its target folder that has no media metadata yet. Image fields are matter ids of the images.",
+    tags: ['Objects'],
+    method: 'put',
+    path: mediaMetadataPath,
+    request: { params: idParam, ...jsonBody(mediaMetadataSchema) },
+    responses: {
+      200: jsonContent(mediaMetadataSchema, 'The media metadata now on the object'),
+      403: errorResponse('Forbidden'),
+      404: errorResponse('Not found'),
+      409: errorResponse('The folder already has media metadata'),
+      422: errorResponse('An image field does not name an image in the workspace'),
+    },
+  },
+)
+
+const deleteMediaMetadataRoute = authRoute(
+  { scopes: [AuthorizationScope.OBJECTS_UPDATE], minTeamRole: 'editor' },
+  {
+    operationId: 'deleteObjectMediaMetadata',
+    summary: 'Clear media metadata',
+    description:
+      "Clears the object's `media` file metadata, so it leaves Movies or TV Shows. A show folder's episodes of its series lose theirs too. No file is touched.",
+    tags: ['Objects'],
+    method: 'delete',
+    path: mediaMetadataPath,
+    request: { params: idParam },
+    responses: {
+      204: { description: 'Media metadata cleared' },
+      403: errorResponse('Forbidden'),
+      404: errorResponse('Not found, or the object has no media metadata'),
+    },
+  },
+)
+
+const app = createRouter()
 
 const objects = app
   .openapi(listRoute, async (c) => {
@@ -472,9 +588,30 @@ const objects = app
     if (!orgId) throw badRequest('No active organization')
 
     const query = c.req.valid('query')
+    const parent = query.path ?? query.parent ?? ''
+    const principal = c.get('principal')
+    if (principal?.kind === 'download-task-upload') {
+      if (query.search !== undefined) throw forbidden('Search is not allowed for task uploads')
+      if (!isWithinDownloadTarget(parent, principal.targetFolder)) {
+        throw forbidden('Target folder is outside task authorization')
+      }
+      const fill = await listFillOf(c)
+      if (fill) {
+        const items = await listFillEntries(c.get('deps'), fill, {
+          parent,
+          name: query.name,
+          pageSize: query.pageSize,
+        })
+        return c.json(
+          { items: items.map((item) => toObjectListItemDTO(item, matterCreatorIdentity(item))), nextPageToken: null },
+          200,
+        )
+      }
+    }
     const fingerprint = await pageQueryFingerprint({
       orgId: query.orgId ?? orgId,
-      parent: query.path ?? query.parent ?? '',
+      parent,
+      name: query.name ?? null,
       type: query.type ?? null,
       search: query.search ?? null,
       pageSize: query.pageSize,
@@ -489,7 +626,8 @@ const objects = app
       boundOrgId: boundWorkspaceOrgId(c.get('authzContext')),
       orgOverride: query.orgId,
       filters: {
-        parent: query.path ?? query.parent ?? '',
+        parent,
+        name: query.name,
         typeFilter: query.type,
         search: query.search,
         pageSize: query.pageSize,
@@ -525,6 +663,27 @@ const objects = app
     const input = c.req.valid('json')
     if (input.storageId && c.get('userRole') !== 'admin') throw forbidden('Forbidden')
 
+    // A StremThru add's task writes no drive rows: its uploads land in the
+    // torrent's own layout (ADR 0019).
+    const fill = await listFillOf(c)
+    if (fill) {
+      if (!isWithinDownloadTarget(input.parent ?? '', fill.task.targetFolder)) {
+        throw forbidden('Target folder is outside task authorization')
+      }
+      if (input.dirtype !== DirType.FILE) {
+        const folder = await createFillFolder(c.get('deps'), fill, { parent: input.parent ?? '', name: input.name })
+        return c.json(matterDTO(folder), 201)
+      }
+      const created = await createFillFile(c.get('deps'), fill, {
+        parent: input.parent ?? '',
+        name: input.name,
+        size: input.size ?? 0,
+        torrentPath: input.torrentPath,
+        onConflict: input.onConflict ?? 'fail',
+        actorId: actorId(c),
+      })
+      return c.json({ ...matterDTO(created.matter), upload: created.upload }, 201)
+    }
     const result = await createObject(c.get('deps'), { orgId, actor: objectActor(c), input })
     if (!result.ok) {
       if ('error' in result) throw result.error
@@ -533,18 +692,24 @@ const objects = app
         requestedBytes: result.capacityRequired.requestedBytes,
       })
       if (!capacity.ok) {
-        // Paid capacity is optional. An instance without a bound Cloud store
-        // still enforces its local quota using the established 422 contract.
-        // Once a store is bound, however, Cloud failures must remain visible so
-        // callers do not mistake a broken payment path for exhausted capacity.
-        if (capacity.error.message === 'quota_store_binding_missing') throw quotaExceeded()
-        throw capacity.error
+        // Paid capacity is optional: the quota is exhausted either way, so a
+        // store that is unbound or unreachable falls back to the 422 contract.
+        // A Cloud failure is logged rather than shown to the uploader.
+        if (capacity.error.meta.reason !== 'QUOTA_STORE_BINDING_MISSING') {
+          const detail = capacity.error.meta.diagnostics?.message ?? capacity.error.message
+          console.error(`objects.capacity_offer_lookup_failed error=${detail}`)
+        }
+        throw quotaExceeded()
       }
       if (capacity.value.offers.length === 0) throw quotaExceeded()
       const requestHash = await createCapacityRequestHash(orgId, input)
+      c.header('Vary', 'Accept-Language', { append: true })
       return c.json(
         {
-          error: 'CAPACITY_REQUIRED' as const,
+          ...buildErrorBody(402, localizeMessage(CAPACITY_REQUIRED_MESSAGE, requestLanguage(c.req.raw)), {
+            reason: 'CAPACITY_REQUIRED',
+            status: 'RESOURCE_EXHAUSTED',
+          }),
           requestHash,
           requestedBytes: capacity.value.requestedBytes,
           usedBytes: capacity.value.usedBytes,
@@ -563,6 +728,15 @@ const objects = app
     if (!orgId) throw new ObjectUploadSessionError('not_found')
     const objectId = c.req.valid('param').id
     const uploadSessionId = c.req.valid('param').uploadSessionId
+    const fill = await listFillOf(c)
+    if (fill) {
+      const parts = await presignFillParts(c.get('deps'), fill, {
+        objectId,
+        sessionId: uploadSessionId,
+        partNumbers: c.req.valid('json').partNumbers,
+      })
+      return c.json(parts, 200)
+    }
     await authorizeUploadSessionControl(c, orgId, objectId, { uploadSessionId })
     const result = await presignUploadSessionParts(c.get('deps'), {
       orgId,
@@ -581,6 +755,15 @@ const objects = app
     if (!orgId) throw new ObjectUploadSessionError('not_found')
     const objectId = c.req.valid('param').id
     const uploadSessionId = c.req.valid('param').uploadSessionId
+    const fill = await listFillOf(c)
+    if (fill) {
+      const matter = await completeFillUpload(c.get('deps'), fill, {
+        objectId,
+        sessionId: uploadSessionId,
+        parts: c.req.valid('json').parts,
+      })
+      return c.json(matterDTO(matter), 200)
+    }
     await authorizeUploadSessionControl(c, orgId, objectId, { uploadSessionId })
 
     const result = await completeUpload(c.get('deps'), {
@@ -601,6 +784,11 @@ const objects = app
     if (!orgId) throw new ObjectUploadSessionError('not_found')
     const objectId = c.req.valid('param').id
     const uploadSessionId = c.req.valid('param').uploadSessionId
+    const fill = await listFillOf(c)
+    if (fill) {
+      await abortFillUpload(c.get('deps'), fill, { objectId, sessionId: uploadSessionId })
+      return c.body(null, 204)
+    }
     await authorizeUploadSessionControl(c, orgId, objectId, { uploadSessionId })
     await abortUpload(c.get('deps'), {
       orgId,
@@ -659,10 +847,22 @@ const objects = app
   .openapi(deleteObjectRoute, async (c) => {
     const orgId = c.get('orgId')
     if (!orgId) throw badRequest('No active organization')
-    const result = await trashObject(c.get('deps'), {
-      orgId,
-      objectId: c.req.valid('param').id,
-    })
+    const objectId = c.req.valid('param').id
+    const principal = c.get('principal')
+    const fill = await listFillOf(c)
+    if (fill) {
+      await deleteFillEntry(c.get('deps'), fill, objectId)
+      return c.body(null, 204)
+    }
+    const result =
+      principal?.kind === 'download-task-upload'
+        ? await deleteTaskUploadFile(c.get('deps'), {
+            orgId,
+            objectId,
+            taskId: principal.taskId,
+            downloaderId: principal.downloaderId,
+          })
+        : await trashObject(c.get('deps'), { orgId, objectId })
     if (!result.ok) throw result.error
     return c.body(null, 204)
   })
@@ -701,6 +901,44 @@ const objects = app
       },
       201,
     )
+  })
+  .openapi(getMediaMetadataRoute, async (c) => {
+    const orgId = c.get('orgId')
+    if (!orgId) throw badRequest('No active organization')
+    return c.json(await getMediaMetadata(c.get('deps'), { orgId, objectId: c.req.valid('param').id }), 200)
+  })
+  .openapi(putMediaMetadataRoute, async (c) => {
+    const orgId = c.get('orgId')
+    if (!orgId) throw badRequest('No active organization')
+    const principal = c.get('principal')
+    const objectId = c.req.valid('param').id
+    const media = c.req.valid('json')
+    if (principal?.kind !== 'download-task-upload') {
+      await setEditorMediaMetadata(c.get('deps'), { orgId, objectId, media })
+      return c.json(media, 200)
+    }
+    const fill = await listFillOf(c)
+    if (fill) {
+      await setFillMedia(c.get('deps'), fill, { objectId, media })
+      return c.json(media, 200)
+    }
+    await setTaskMediaMetadata(c.get('deps'), {
+      orgId,
+      objectId,
+      writer: {
+        taskId: principal.taskId,
+        downloaderId: principal.downloaderId,
+        targetFolder: principal.targetFolder,
+      },
+      media,
+    })
+    return c.json(media, 200)
+  })
+  .openapi(deleteMediaMetadataRoute, async (c) => {
+    const orgId = c.get('orgId')
+    if (!orgId) throw badRequest('No active organization')
+    await clearMediaMetadata(c.get('deps'), { orgId, objectId: c.req.valid('param').id })
+    return c.body(null, 204)
   })
 
 export default objects
