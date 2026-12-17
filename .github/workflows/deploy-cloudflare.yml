@@ -276,6 +276,28 @@ jobs:
           ZPAN_APP_COMMIT: ${{ github.sha }}
         run: pnpm build
 
+      # This fork's D1 predates upstream's 0098_drop-account-issuer. When the
+      # column is already gone, SQLite cannot make DROP COLUMN idempotent, so
+      # mark that migration as applied instead of failing the whole deploy.
+      - name: Reconcile D1 migration history
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          query() {
+            pnpm exec wrangler d1 execute zpan-db --remote --json --command "$1"
+          }
+          echo "Applied migrations (tail):"
+          query "SELECT name FROM d1_migrations ORDER BY id DESC LIMIT 10" | jq -r '.[0].results[]?.name' || true
+
+          HAS_ISSUER=$(query "SELECT COUNT(*) AS n FROM pragma_table_info('account') WHERE name = 'issuer'" | jq -r '.[0].results[0].n')
+          RECORDED=$(query "SELECT COUNT(*) AS n FROM d1_migrations WHERE name = '0098_drop-account-issuer.sql'" | jq -r '.[0].results[0].n')
+          echo "account.issuer present: $HAS_ISSUER; 0098 recorded: $RECORDED"
+          if [ "$HAS_ISSUER" = "0" ] && [ "$RECORDED" = "0" ]; then
+            query "INSERT INTO d1_migrations (name) VALUES ('0098_drop-account-issuer.sql')"
+            echo "Marked 0098_drop-account-issuer.sql as applied (column already dropped)"
+          fi
+
       - name: Deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
