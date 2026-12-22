@@ -1975,7 +1975,7 @@
   "share.recipientsPlaceholder": "email@example.com",
   "share.recipientsHint": "系统会为这些邮箱创建定向访问入口，仍受有效期和下载限额约束",
   "share.password": "密码",
-  "share.passwordHint": "仅访问页支持密码保护。拿到链接的人需要输入密码后才能访问。",
+  "share.passwordHint": "仅访问页支持密码保护。可以自己输入密码，也可以点击生成。拿到链接的人需要输入该密码后才能访问。",
   "share.private": "私密分享",
   "share.privateHint": "不在公开主页显示；拥有链接的人仍然可以访问。",
   "share.generatePassword": "生成",
