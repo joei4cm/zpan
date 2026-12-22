@@ -123,7 +123,9 @@ export function ShareDialog({ open, item, onOpenChange, onViewShares }: ShareDia
   const customExpiresInvalid = expiresOption === 'custom' && (!customExpires || new Date(customExpires) <= new Date())
   const customLimitInvalid = isCustomLimitInvalid(limitOption, customLimit)
   const missingRecipients = isTargetedMode(mode) && !hasValidRecipients
-  const canSubmit = !hasInvalidChips && !customExpiresInvalid && !customLimitInvalid && !missingRecipients
+  const passwordInvalid = mode === 'page' && passwordEnabled && password.trim().length === 0
+  const canSubmit =
+    !hasInvalidChips && !customExpiresInvalid && !customLimitInvalid && !missingRecipients && !passwordInvalid
 
   const mutation = useMutation({
     mutationFn: createShare,
@@ -136,7 +138,7 @@ export function ShareDialog({ open, item, onOpenChange, onViewShares }: ShareDia
     if (!item || !canSubmit) return
     const kind = modeToKind(mode)
     const body: CreateShareRequest = { matterId: item.id, kind }
-    if (mode === 'page' && passwordEnabled && password) body.password = password
+    if (mode === 'page' && passwordEnabled && password.trim()) body.password = password.trim()
     if (expiresOption !== 'never') {
       const days: Record<string, number> = { '1d': 1, '7d': 7, '30d': 30 }
       body.expiresAt = expiresOption === 'custom' ? new Date(customExpires).toISOString() : addDays(days[expiresOption])
@@ -215,7 +217,15 @@ export function ShareDialog({ open, item, onOpenChange, onViewShares }: ShareDia
                 />
               )}
 
-              {mode === 'page' && <PasswordField enabled={passwordEnabled} onToggle={handlePasswordToggle} />}
+              {mode === 'page' && (
+                <PasswordField
+                  enabled={passwordEnabled}
+                  password={password}
+                  onToggle={handlePasswordToggle}
+                  onPasswordChange={setPassword}
+                  onGenerate={() => setPassword(genPassword())}
+                />
+              )}
               {mode === 'page' && (
                 <div className="flex min-h-11 items-start justify-between gap-4 rounded-md border bg-background p-3">
                   <div className="min-w-0 space-y-1">
@@ -385,18 +395,48 @@ function RecipientsField({
   )
 }
 
-function PasswordField({ enabled, onToggle }: { enabled: boolean; onToggle: (v: boolean) => void }) {
+function PasswordField({
+  enabled,
+  password,
+  onToggle,
+  onPasswordChange,
+  onGenerate,
+}: {
+  enabled: boolean
+  password: string
+  onToggle: (v: boolean) => void
+  onPasswordChange: (v: string) => void
+  onGenerate: () => void
+}) {
   const { t } = useTranslation()
   return (
-    <div className="flex min-h-11 items-start justify-between gap-4 rounded-md border bg-background p-3">
-      <div className="min-w-0 space-y-1">
-        <div className="flex items-center gap-2">
-          <KeyRound className="h-4 w-4 text-muted-foreground" />
-          <Label htmlFor="share-pwd">{t('share.password')}</Label>
+    <div className="space-y-3 rounded-md border bg-background p-3">
+      <div className="flex min-h-11 items-start justify-between gap-4">
+        <div className="min-w-0 space-y-1">
+          <div className="flex items-center gap-2">
+            <KeyRound className="h-4 w-4 text-muted-foreground" />
+            <Label htmlFor="share-pwd">{t('share.password')}</Label>
+          </div>
+          <p className="text-xs leading-5 text-muted-foreground">{t('share.passwordHint')}</p>
         </div>
-        <p className="text-xs leading-5 text-muted-foreground">{t('share.passwordHint')}</p>
+        <Switch id="share-pwd" className="mt-0.5" checked={enabled} onCheckedChange={onToggle} />
       </div>
-      <Switch id="share-pwd" className="mt-0.5" checked={enabled} onCheckedChange={onToggle} />
+      {enabled && (
+        <div className="flex gap-2">
+          <Input
+            id="share-password-value"
+            value={password}
+            onChange={(e) => onPasswordChange(e.target.value)}
+            placeholder={t('share.passwordPlaceholder')}
+            autoComplete="new-password"
+            spellCheck={false}
+            className="font-mono"
+          />
+          <Button type="button" variant="outline" onClick={onGenerate}>
+            {t('share.generatePassword')}
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

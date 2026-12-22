@@ -1975,7 +1975,7 @@
   "share.recipientsPlaceholder": "email@example.com",
   "share.recipientsHint": "These email addresses get targeted access, still subject to expiry and download limits",
   "share.password": "Password",
-  "share.passwordHint": "Only access pages support password protection. Anyone with the link must enter the password first.",
+  "share.passwordHint": "Only access pages support password protection. Type a password or generate one; anyone with the link must enter it first.",
   "share.private": "Private share",
   "share.privateHint": "Hide this share from your public profile. Anyone with the URL can still access it.",
   "share.generatePassword": "Generate",
