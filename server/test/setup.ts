@@ -474,6 +474,18 @@ const APP_SCHEMA_SQL = `
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS upload_policies (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    priority INTEGER NOT NULL DEFAULT 0,
+    selector_json TEXT NOT NULL DEFAULT '{}',
+    storage_ids_json TEXT NOT NULL DEFAULT '[]',
+    selection_mode TEXT NOT NULL DEFAULT 'ordered',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS upload_policies_enabled_priority_idx ON upload_policies(enabled, priority);
   CREATE TABLE IF NOT EXISTS org_quotas (
     id TEXT PRIMARY KEY,
     org_id TEXT NOT NULL,
@@ -563,6 +575,85 @@ const APP_SCHEMA_SQL = `
   CREATE UNIQUE INDEX IF NOT EXISTS webhook_events_source_event_uniq ON webhook_events(source, event_id);
   CREATE INDEX IF NOT EXISTS webhook_events_source_created_idx ON webhook_events(source, created_at);
   CREATE INDEX IF NOT EXISTS webhook_events_status_idx ON webhook_events(status);
+  CREATE TABLE IF NOT EXISTS store_products (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    kind TEXT NOT NULL DEFAULT 'plan',
+    storage_bytes INTEGER NOT NULL,
+    traffic_bytes INTEGER NOT NULL DEFAULT 0,
+    credit_amount INTEGER NOT NULL DEFAULT 0,
+    amount_cents INTEGER NOT NULL,
+    currency TEXT NOT NULL DEFAULT 'usd',
+    interval TEXT,
+    active INTEGER NOT NULL DEFAULT 1,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS store_products_active_sort_idx ON store_products(active, sort_order, created_at);
+  CREATE TABLE IF NOT EXISTS store_gift_cards (
+    id TEXT PRIMARY KEY,
+    code_hash TEXT NOT NULL,
+    code_last4 TEXT NOT NULL,
+    storage_bytes INTEGER NOT NULL,
+    traffic_bytes INTEGER NOT NULL DEFAULT 0,
+    credit_amount INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'active',
+    expires_at INTEGER,
+    redeemed_org_id TEXT,
+    redeemed_at INTEGER,
+    note TEXT,
+    created_by TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS store_gift_cards_code_hash_uniq ON store_gift_cards(code_hash);
+  CREATE INDEX IF NOT EXISTS store_gift_cards_status_idx ON store_gift_cards(status, created_at);
+  CREATE TABLE IF NOT EXISTS store_orders (
+    id TEXT PRIMARY KEY,
+    org_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    product_id TEXT NOT NULL,
+    product_name TEXT NOT NULL,
+    storage_bytes INTEGER NOT NULL,
+    traffic_bytes INTEGER NOT NULL DEFAULT 0,
+    credit_amount INTEGER NOT NULL DEFAULT 0,
+    amount_cents INTEGER NOT NULL,
+    currency TEXT NOT NULL DEFAULT 'usd',
+    interval TEXT,
+    status TEXT NOT NULL DEFAULT 'pending',
+    stripe_session_id TEXT,
+    stripe_subscription_id TEXT,
+    stripe_customer_id TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS store_orders_org_created_idx ON store_orders(org_id, created_at);
+  CREATE UNIQUE INDEX IF NOT EXISTS store_orders_stripe_session_uniq ON store_orders(stripe_session_id) WHERE stripe_session_id IS NOT NULL;
+  CREATE TABLE IF NOT EXISTS store_credit_balances (
+    org_id TEXT PRIMARY KEY,
+    balance INTEGER NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS store_credit_ledger (
+    id TEXT PRIMARY KEY,
+    org_id TEXT NOT NULL,
+    delta INTEGER NOT NULL,
+    balance_after INTEGER NOT NULL,
+    reason TEXT NOT NULL,
+    source TEXT NOT NULL,
+    source_id TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS store_credit_ledger_org_created_idx ON store_credit_ledger(org_id, created_at);
+  CREATE UNIQUE INDEX IF NOT EXISTS store_credit_ledger_source_uniq ON store_credit_ledger(source, source_id);
+  CREATE TABLE IF NOT EXISTS store_customers (
+    org_id TEXT PRIMARY KEY,
+    stripe_customer_id TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS system_options (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL DEFAULT ''
@@ -883,6 +974,38 @@ const APP_SCHEMA_SQL = `
   CREATE INDEX IF NOT EXISTS resource_changes_resource_sequence_idx
     ON resource_changes(resource_type, resource_id, sequence);
   CREATE INDEX IF NOT EXISTS resource_changes_occurred_idx ON resource_changes(occurred_at);
+  CREATE TABLE IF NOT EXISTS sync_devices (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    org_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    platform TEXT NOT NULL DEFAULT 'unknown',
+    app_version TEXT NOT NULL DEFAULT 'unknown',
+    token_hash TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'active',
+    last_seen_at INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS sync_devices_user_idx ON sync_devices(user_id);
+  CREATE INDEX IF NOT EXISTS sync_devices_org_idx ON sync_devices(org_id);
+  CREATE INDEX IF NOT EXISTS sync_devices_token_hash_idx ON sync_devices(token_hash);
+  CREATE INDEX IF NOT EXISTS sync_devices_status_idx ON sync_devices(status);
+  CREATE TABLE IF NOT EXISTS sync_object_changes (
+    sequence INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    org_id TEXT NOT NULL,
+    object_id TEXT NOT NULL,
+    parent TEXT NOT NULL DEFAULT '',
+    name TEXT NOT NULL DEFAULT '',
+    action TEXT NOT NULL,
+    change_type TEXT NOT NULL,
+    actor_device_id TEXT,
+    metadata TEXT,
+    occurred_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS sync_object_changes_org_sequence_idx ON sync_object_changes(org_id, sequence);
+  CREATE INDEX IF NOT EXISTS sync_object_changes_object_idx ON sync_object_changes(object_id);
+  CREATE INDEX IF NOT EXISTS sync_object_changes_occurred_idx ON sync_object_changes(occurred_at);
   CREATE TABLE IF NOT EXISTS object_upload_sessions (
     id TEXT PRIMARY KEY,
     org_id TEXT NOT NULL,
@@ -934,6 +1057,53 @@ const APP_SCHEMA_SQL = `
   );
   CREATE INDEX IF NOT EXISTS announcements_status_priority_idx ON announcements(status, priority);
   CREATE INDEX IF NOT EXISTS announcements_published_idx ON announcements(published_at);
+  CREATE TABLE IF NOT EXISTS outbound_webhook_endpoints (
+    id TEXT PRIMARY KEY,
+    url TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    secret TEXT NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    event_types TEXT NOT NULL,
+    created_by TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS outbound_webhook_endpoints_enabled_idx ON outbound_webhook_endpoints(enabled);
+  CREATE TABLE IF NOT EXISTS outbound_webhook_deliveries (
+    id TEXT PRIMARY KEY,
+    endpoint_id TEXT NOT NULL,
+    event_type TEXT NOT NULL,
+    idempotency_key TEXT NOT NULL,
+    payload_json TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    attempt_count INTEGER NOT NULL DEFAULT 0,
+    next_attempt_at INTEGER,
+    last_status_code INTEGER,
+    last_error TEXT,
+    created_at INTEGER NOT NULL,
+    delivered_at INTEGER
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS outbound_webhook_deliveries_endpoint_key_uniq
+    ON outbound_webhook_deliveries(endpoint_id, idempotency_key);
+  CREATE INDEX IF NOT EXISTS outbound_webhook_deliveries_status_next_idx
+    ON outbound_webhook_deliveries(status, next_attempt_at);
+  CREATE INDEX IF NOT EXISTS outbound_webhook_deliveries_endpoint_created_idx
+    ON outbound_webhook_deliveries(endpoint_id, created_at);
+  CREATE TABLE IF NOT EXISTS music_app_credentials (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    org_id TEXT NOT NULL,
+    username TEXT NOT NULL,
+    token TEXT NOT NULL,
+    label TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'active',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    last_used_at INTEGER
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS music_app_credentials_username_uniq ON music_app_credentials(username);
+  CREATE INDEX IF NOT EXISTS music_app_credentials_user_idx ON music_app_credentials(user_id);
+  CREATE INDEX IF NOT EXISTS music_app_credentials_status_idx ON music_app_credentials(status);
   CREATE TABLE IF NOT EXISTS apikey (
     id TEXT PRIMARY KEY,
     config_id TEXT NOT NULL DEFAULT 'default',

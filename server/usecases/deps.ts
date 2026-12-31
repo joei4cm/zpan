@@ -31,14 +31,17 @@ import type {
   InviteRepo,
   LicenseBindingRepo,
   LicensingCloudGateway,
+  LocalStoreRepo,
   MatterRepo,
   MediaLibraryRepo,
   MemberCountRepo,
+  MusicAppCredentialRepo,
   NotificationRepo,
   OAuthGateway,
   ObjectChangeRepo,
   ObjectUploadSessionRepo,
   OrgRepo,
+  OutboundWebhookRepo,
   PieceHasherGateway,
   ProfileRepo,
   QuotaRepo,
@@ -52,11 +55,14 @@ import type {
   StorageUsageBreakdownRepo,
   StorageUsageRepo,
   StremThruLinkRepo,
+  StripeGateway,
+  SyncRepo,
   SystemOptionsRepo,
   TeamInviteRepo,
   TeamRepo,
   TorrentRepo,
   TorrentStreamRepo,
+  UploadPolicyRepo,
   UserAdminRepo,
   WebDavPathRepo,
   WebDavStateRepo,
@@ -97,13 +103,16 @@ export interface Deps {
   licenseBinding: LicenseBindingRepo
   licenseCloudBaseUrl?: string
   licensingCloud: LicensingCloudGateway
+  localStore: LocalStoreRepo
   matter: MatterRepo
   mediaLibraries: MediaLibraryRepo
   memberCount: MemberCountRepo
+  musicCredentials: MusicAppCredentialRepo
   notifications: NotificationRepo
   objectUploadSessions: ObjectUploadSessionRepo
   pieceHasher: PieceHasherGateway
   org: OrgRepo
+  outboundWebhooks: OutboundWebhookRepo
   profiles: ProfileRepo
   quota: QuotaRepo
   remoteDownloadUsage: RemoteDownloadUsageRepo
@@ -113,10 +122,13 @@ export interface Deps {
   shareNotifications: ShareNotificationRepo
   share: ShareRepo
   siteInvitations: SiteInvitationRepo
+  stripe: StripeGateway
+  sync: SyncRepo
   storages: StorageRepo
   storageUsage: StorageUsageRepo
   storageUsageBreakdowns: StorageUsageBreakdownRepo
   systemOptions: SystemOptionsRepo
+  uploadPolicies: UploadPolicyRepo
   teams: TeamRepo
   teamInvites: TeamInviteRepo
   torrents: TorrentRepo

@@ -13,7 +13,10 @@ import {
 } from 'zpan-cloud-sdk'
 import { ZPAN_CLOUD_URL_DEFAULT } from '../../../shared/constants'
 import type { Env } from '../../middleware/platform'
+import type { Platform } from '../../platform/interface'
+import type { SystemOptionsRepo } from '../../usecases/ports'
 import { buildBoundCloudClient } from '../../usecases/store/store'
+import { resolveStripeSecrets } from '../../usecases/store/stripe-config'
 
 // The cloud-proxy plumbing (bound client, timeout, response unwrapping) and all
 // CloudStoreRepo / LicensingCloudGateway access live in the cloud-store usecase.
@@ -90,6 +93,13 @@ export async function sha256Hex(payload: string): Promise<string> {
 
 export function getCloudBaseUrl(c: { get(key: 'platform'): { getEnv(k: string): string | undefined } }): string {
   return c.get('platform').getEnv('ZPAN_CLOUD_URL') ?? ZPAN_CLOUD_URL_DEFAULT
+}
+
+export async function getStripeConfig(c: {
+  get(key: 'platform'): Platform
+  get(key: 'deps'): { systemOptions: SystemOptionsRepo }
+}) {
+  return resolveStripeSecrets(c.get('deps'), c.get('platform'))
 }
 
 function hex(buffer: ArrayBuffer): string {

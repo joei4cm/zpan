@@ -52,6 +52,32 @@ export interface Storage {
   updatedAt: string
 }
 
+export type UploadSelectionMode = 'ordered' | 'balanced'
+
+export type UploadSelectorExpression = {
+  key: string
+  operator: 'In' | 'NotIn' | 'Exists' | 'DoesNotExist'
+  values?: string[]
+}
+
+export type UploadSelector = {
+  matchLabels?: Record<string, string>
+  matchExpressions?: UploadSelectorExpression[]
+}
+
+export interface UploadPolicy {
+  id: string
+  name: string
+  enabled: boolean
+  priority: number
+  selector: UploadSelector
+  storageIds: string[]
+  selectionMode: UploadSelectionMode
+  isDefault: boolean
+  createdAt: string
+  updatedAt: string
+}
+
 export interface OrgQuota {
   id: string
   orgId: string
@@ -633,6 +659,66 @@ export interface Announcement {
   createdBy: string
   createdAt: string
   updatedAt: string
+}
+
+export type OutboundWebhookDeliveryStatus = 'pending' | 'delivering' | 'succeeded' | 'failed' | 'dead'
+
+export interface OutboundWebhookEndpoint {
+  id: string
+  url: string
+  description: string
+  enabled: boolean
+  eventTypes: string[]
+  /** Masked signing secret (****last4). Full secret is only returned on create/rotate. */
+  secretMasked: string
+  /** Present only immediately after create or rotate. */
+  secret?: string
+  createdBy: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface OutboundWebhookDelivery {
+  id: string
+  endpointId: string
+  eventType: string
+  idempotencyKey: string
+  status: OutboundWebhookDeliveryStatus
+  attemptCount: number
+  nextAttemptAt: string | null
+  lastStatusCode: number | null
+  lastError: string | null
+  createdAt: string
+  deliveredAt: string | null
+}
+
+export type SyncDeviceStatus = 'active' | 'revoked'
+
+export interface SyncDevice {
+  id: string
+  userId: string
+  orgId: string
+  name: string
+  platform: string
+  appVersion: string
+  status: SyncDeviceStatus
+  lastSeenAt: string | null
+  createdAt: string
+  updatedAt: string
+  /** Present only immediately after registration. */
+  token?: string
+}
+
+export interface SyncObjectChange {
+  cursor: string
+  orgId: string
+  objectId: string
+  parent: string
+  name: string
+  action: string
+  changeType: 'upsert' | 'delete'
+  actorDeviceId: string | null
+  occurredAt: string
 }
 
 export type AuditActorType = 'user' | 'api_key' | 'oauth' | 'agent' | 'anonymous' | 'system' | 'device' | 'task-upload'

@@ -6,6 +6,7 @@ import { AdminFormDrawer, AdminFormField } from '@/components/admin/admin-form-d
 import { DATA_UNITS, DataAmountInput, type DataUnit } from '@/components/admin/data-amount-input'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { grantOrgEntitlement, grantUserEntitlement, updateOrgEntitlement, updateUserEntitlement } from '@/lib/api'
 
@@ -14,6 +15,7 @@ interface EditableEntitlement {
   bytes: number
   expiresAt: string | null
   metadata: string | null
+  source?: string
 }
 
 // One dialog for both user and team entitlements — only the API calls and the
@@ -29,7 +31,8 @@ interface GrantEntitlementDrawerProps {
   entitlement?: EditableEntitlement | null
 }
 
-type GrantPayload = { bytes: number; expiresAt: string | null; note: string | null }
+type EntitlementKind = 'grant' | 'plan'
+type GrantPayload = { bytes: number; expiresAt: string | null; note: string | null; kind?: EntitlementKind }
 
 // Bind the target to its API calls and the query keys its pages depend on.
 function targetBinding(target: EntitlementTarget) {
@@ -41,6 +44,7 @@ function targetBinding(target: EntitlementTarget) {
         ['admin', 'users'],
         ['admin', 'users', target.id],
         ['admin', 'users', target.id, 'entitlements'],
+        ['admin', 'user-quotas', target.id],
       ],
     }
   }
@@ -93,6 +97,7 @@ export function GrantEntitlementDrawer({ open, onOpenChange, target, entitlement
   const [unit, setUnit] = useState<DataUnit>('GB')
   const [expiresAt, setExpiresAt] = useState('')
   const [note, setNote] = useState('')
+  const [kind, setKind] = useState<EntitlementKind>('grant')
 
   useEffect(() => {
     if (!open) return
@@ -102,11 +107,13 @@ export function GrantEntitlementDrawer({ open, onOpenChange, target, entitlement
       setUnit(prefillUnit)
       setExpiresAt(isoToDatetimeLocal(entitlement.expiresAt))
       setNote(readNote(entitlement.metadata))
+      setKind(entitlement.source === 'local_plan' ? 'plan' : 'grant')
     } else {
       setAmount('')
       setUnit('GB')
       setExpiresAt('')
       setNote('')
+      setKind('grant')
     }
   }, [open, entitlement])
 
@@ -119,6 +126,7 @@ export function GrantEntitlementDrawer({ open, onOpenChange, target, entitlement
         bytes: Math.round(value * DATA_UNITS[unit]),
         expiresAt: expiresAt ? new Date(expiresAt).toISOString() : null,
         note: note.trim() || null,
+        ...(isEdit ? {} : { kind }),
       }
       const binding = targetBinding(target)
       return entitlement ? binding.update(entitlement.id, payload) : binding.grant(payload)
@@ -148,7 +156,13 @@ export function GrantEntitlementDrawer({ open, onOpenChange, target, entitlement
           ? t('admin.entitlement.editFor', { name: target.name })
           : t('admin.entitlement.grantFor', { name: target.name })
       }
-      description={isEdit ? t('admin.entitlement.editDescription') : t('admin.entitlement.grantDescription')}
+      description={
+        isEdit
+          ? t('admin.entitlement.editDescription')
+          : kind === 'plan'
+            ? t('admin.entitlement.grantDescriptionPlan')
+            : t('admin.entitlement.grantDescription')
+      }
       bodyClassName="grid auto-rows-min content-start gap-4"
       formProps={{
         onSubmit: (event) => {
@@ -171,6 +185,23 @@ export function GrantEntitlementDrawer({ open, onOpenChange, target, entitlement
         </>
       }
     >
+      {!isEdit && (
+        <AdminFormField
+          id="entitlement-kind"
+          label={t('admin.entitlement.kind')}
+          help={t('admin.entitlement.kindHint')}
+        >
+          <Select value={kind} onValueChange={(value) => setKind(value as EntitlementKind)}>
+            <SelectTrigger id="entitlement-kind">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="grant">{t('admin.entitlement.kindGrant')}</SelectItem>
+              <SelectItem value="plan">{t('admin.entitlement.kindPlan')}</SelectItem>
+            </SelectContent>
+          </Select>
+        </AdminFormField>
+      )}
       <AdminFormField id="entitlement-amount" label={t('admin.entitlement.amount')} required>
         <div>
           <DataAmountInput

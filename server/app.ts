@@ -26,6 +26,7 @@ import ihost from './http/image-hosting/images'
 import internal from './http/internal'
 import { media } from './http/media'
 import { mediaLibraries } from './http/media-libraries'
+import { musicCredentialsApi } from './http/music-credentials'
 import { notifications } from './http/notifications'
 import { oauthAuthorizationDetails } from './http/oauth-authorization-details'
 import { oauthGrants } from './http/oauth-grants'
@@ -34,6 +35,7 @@ import objects from './http/objects'
 import { addRequestIdOpenApi } from './http/openapi'
 import { adminQuotas, userQuotas } from './http/quotas'
 import redirect from './http/redirect'
+import { subsonicRest } from './http/rest/subsonic'
 import { createRouter } from './http/router'
 import { authedShares, publicShares } from './http/shares'
 import { announcements } from './http/site/announcements'
@@ -45,14 +47,17 @@ import imageDomainProvider from './http/site/image-domain-provider'
 import { adminSiteInvitations, publicSiteInvitations } from './http/site/invitations'
 import { adminInviteCodes, publicInviteCodes } from './http/site/invite-codes'
 import { licensing, licensingAdmin } from './http/site/licensing'
+import { outboundWebhooks } from './http/site/outbound-webhooks'
 import { siteSettings } from './http/site/settings'
 import storages from './http/site/storages'
 import system from './http/site/system'
 import { adminTorrentSettings, adminTorrents } from './http/site/torrents'
+import uploadPolicies from './http/site/upload-policies'
 import { setSiteConfigSavedCookie } from './http/site-config-saved'
 import storageUsage from './http/storage-usage'
-import { cloudStore, cloudStoreWebhooks } from './http/store'
+import { cloudStore, cloudStoreWebhooks, localStoreAdmin } from './http/store'
 import stremthru from './http/stremthru'
+import { syncApi } from './http/sync'
 import { adminTeams, publicTeams, teams } from './http/teams'
 import trash from './http/trash'
 import { users } from './http/users'
@@ -146,6 +151,8 @@ export function createApp(platform: Platform, auth: Auth, deps: Deps = createDep
   app.use('/dav/*', accessLog)
   // StremThru keys arrive in headers, which the access log never records.
   app.use('/stremthru/*', accessLog)
+  app.use('/rest', accessLog)
+  app.use('/rest/*', accessLog)
 
   app.use(
     '/api/*',
@@ -326,6 +333,7 @@ export function createApp(platform: Platform, auth: Auth, deps: Deps = createDep
 
   app.route('/dav', webdav)
   app.route('/stremthru', stremthru)
+  app.route('/rest', subsonicRest)
 
   // Resolve the caller's principal for API routes that can use it. Public,
   // identity-independent health/config responses skip session resolution so
@@ -368,6 +376,9 @@ export function createApp(platform: Platform, auth: Auth, deps: Deps = createDep
 
   app.route('/api/users', users)
   app.route('/api/site/announcements', announcements)
+  app.route('/api/site/outbound-webhooks', outboundWebhooks)
+  app.route('/api/sync', syncApi)
+  app.route('/api/music/credentials', musicCredentialsApi)
   app.route('/api/site/licensing', licensing)
 
   // Mount routes separately to avoid deep type chain accumulation.
@@ -382,6 +393,7 @@ export function createApp(platform: Platform, auth: Auth, deps: Deps = createDep
   app.route('/api/teams', teams)
   app.route('/api/teams', adminTeams)
   app.route('/api/site/storages', storages)
+  app.route('/api/site/upload-policies', uploadPolicies)
   app.route('/api/site/settings', siteSettings)
   app.route('/api/site/settings/email', emailConfig)
   app.route('/api/site/settings/image-domains', imageDomainProvider)
@@ -395,6 +407,7 @@ export function createApp(platform: Platform, auth: Auth, deps: Deps = createDep
   app.route('/api/quotas', adminQuotas)
   app.route('/api/storage', storageUsage)
   app.route('/api/store', cloudStore)
+  app.route('/api/store', localStoreAdmin)
   app.route('/api/site', system)
   app.route('/api/notifications', notifications)
   app.route('/api/background-jobs', backgroundJobs)
@@ -503,6 +516,7 @@ export type PublicSharesRoute = typeof publicShares
 export type AuthedSharesRoute = typeof authedShares
 export type TrashRoute = typeof trash
 export type StoragesRoute = typeof storages
+export type UploadPoliciesRoute = typeof uploadPolicies
 export type UsersRoute = typeof users
 export type AdminQuotasRoute = typeof adminQuotas
 export type AdminTeamsRoute = typeof adminTeams
@@ -518,6 +532,7 @@ export type AdminSiteInvitationsRoute = typeof adminSiteInvitations
 export type PublicSiteInvitationsRoute = typeof publicSiteInvitations
 export type AuthProvidersRoute = typeof authProviders
 export type CloudStoreRoute = typeof cloudStore
+export type LocalStoreAdminRoute = typeof localStoreAdmin
 export type CloudStoreWebhooksRoute = typeof cloudStoreWebhooks
 export type TeamsRoute = typeof teams
 export type PublicTeamsRoute = typeof publicTeams
@@ -534,6 +549,8 @@ export type DownloaderTasksRoute = typeof downloaderTasksRoute
 export type IhostRoute = typeof ihost
 export type IhostConfigRoute = typeof ihostConfig
 export type AnnouncementsRoute = typeof announcements
+export type OutboundWebhooksRoute = typeof outboundWebhooks
+export type SyncRoute = typeof syncApi
 export type LicensingRoute = typeof licensing
 export type LicensingAdminRoute = typeof licensingAdmin
 export type BrandingAdminRoute = typeof brandingAdmin

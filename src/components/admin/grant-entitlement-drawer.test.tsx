@@ -86,12 +86,35 @@ describe('GrantEntitlementDrawer', () => {
         bytes: 5 * 1024 * 1024 * 1024,
         expiresAt: null,
         note: null,
+        kind: 'grant',
       }),
     )
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['admin', 'users'] })
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['admin', 'users', 'user-1'] })
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['admin', 'users', 'user-1', 'entitlements'] })
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['admin', 'user-quotas', 'user-1'] })
     expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
+  it('grants a local plan that replaces the default quota', async () => {
+    vi.mocked(grantUserEntitlement).mockResolvedValue({} as Awaited<ReturnType<typeof grantUserEntitlement>>)
+    renderGrantEntitlementDrawer()
+    const user = userEvent.setup()
+
+    await user.click(screen.getByRole('combobox', { name: 'admin.entitlement.kind' }))
+    await user.click(screen.getByRole('option', { name: 'admin.entitlement.kindPlan' }))
+    fireEvent.change(screen.getByLabelText('admin.entitlement.amount'), { target: { value: '100' } })
+    fireEvent.click(screen.getByRole('button', { name: 'admin.entitlement.grant' }))
+
+    await waitFor(() =>
+      expect(grantUserEntitlement).toHaveBeenCalledWith('user-1', {
+        resourceType: 'storage',
+        bytes: 100 * 1024 * 1024 * 1024,
+        expiresAt: null,
+        note: null,
+        kind: 'plan',
+      }),
+    )
   })
 
   it('prefills and updates a team entitlement from editable metadata', async () => {
@@ -139,7 +162,8 @@ describe('GrantEntitlementDrawer', () => {
     renderGrantEntitlementDrawer()
 
     fireEvent.change(screen.getByLabelText('admin.entitlement.amount'), { target: { value: '1.5' } })
-    await user.click(screen.getByRole('combobox'))
+    const amountControl = screen.getByLabelText('admin.entitlement.amount').parentElement as HTMLElement
+    await user.click(within(amountControl).getByRole('combobox'))
     await user.click(await screen.findByRole('option', { name: 'TB' }))
     fireEvent.click(screen.getByRole('button', { name: 'admin.entitlement.grant' }))
 
@@ -149,6 +173,7 @@ describe('GrantEntitlementDrawer', () => {
         bytes: Math.round(1.5 * 1024 ** 4),
         expiresAt: null,
         note: null,
+        kind: 'grant',
       }),
     )
   })

@@ -113,11 +113,14 @@ ZPan 并不打算成为：
 2. 在你的 fork 中，进入 **Settings → Secrets and variables → Actions** 并添加：
    - `CLOUDFLARE_ACCOUNT_ID` — 可在 [Cloudflare 控制台](https://dash.cloudflare.com/) 侧边栏找到
    - `CLOUDFLARE_API_TOKEN` — 在[这里](https://dash.cloudflare.com/profile/api-tokens)创建一个，并赋予 **Workers Scripts:Edit**、**D1:Edit**、**Workers KV Storage:Edit** 和 **R2 Storage:Edit** 权限（R2 权限用于自动创建头像/Logo 存储桶）
+   - 可选本地商店：在 **管理后台 → 存储套餐** 配置 Stripe，或设置 `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET`（部署工作流可同步到 Worker secrets；环境变量优先于后台配置）。Stripe webhook 指向 `https://<你的 Worker>/api/store/webhook`。
 3. 进入 **Actions** 标签页，选择 **Deploy to Cloudflare Workers**，然后点击 **Run workflow**
 
 完成初始设置后，每次你将 fork 与最新版本同步时，该工作流都会自动运行。
 
 部署令牌仅供 GitHub Actions 和 Wrangler 使用。图片自定义域名和专用 WebDAV 主机名需要额外权限，详见 [Cloudflare Workers 指南](https://zpan.space/docs/deployment/cloudflare/)。
+
+工作流 **不会** 创建用户文件桶。注册完第一个管理员后，到 **Admin → Storages** 添加 Cloudflare R2（或其 S3 兼容存储）。Storages 需要单独的 R2 **S3 API Token**。Fork 说明见 [Cloudflare Workers 与 R2](deploy-cloudflare.zh-CN.md)。
 
 ### AWS Lambda
 
@@ -164,6 +167,8 @@ Vercel、Netlify、Azure Functions 和 Google Cloud Run 同样受支持。每种
 ## 文档
 
 用户、管理员和部署指南见 [zpan.space/docs](https://zpan.space/docs/)。
+
+Fork 的 Cloudflare R2 说明见 [Cloudflare Workers 与 R2](deploy-cloudflare.zh-CN.md)。
 
 接下来计划做什么，见[路线图](../../ROADMAP.md)。
 

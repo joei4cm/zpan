@@ -14,6 +14,7 @@ import { createImageUploadGateway } from './adapters/gateways/image-upload'
 import { createLicensingCloudGateway } from './adapters/gateways/licensing-cloud'
 import { createPieceHasherGateway } from './adapters/gateways/piece-hasher'
 import { S3Service } from './adapters/gateways/s3'
+import { createStripeGateway } from './adapters/gateways/stripe'
 import { createZipGateway } from './adapters/gateways/zip'
 import { createChangelogProvider } from './adapters/providers/changelog'
 import { createImageDomainProviderGateway } from './adapters/providers/image-domain-provider'
@@ -36,14 +37,17 @@ import { createImageHostingConfigRepo } from './adapters/repos/image-hosting-con
 import { createInstanceRepo } from './adapters/repos/instance'
 import { createInviteRepo } from './adapters/repos/invite'
 import { createLicenseBindingRepo } from './adapters/repos/license-binding'
+import { createLocalStoreRepo } from './adapters/repos/local-store'
 import { createMatterRepo } from './adapters/repos/matter'
 import { createMediaLibraryRepo } from './adapters/repos/media-library'
 import { createMemberCountRepo } from './adapters/repos/member-count'
+import { createMusicAppCredentialRepo } from './adapters/repos/music-credentials'
 import { createNotificationRepo } from './adapters/repos/notification'
 import { createOAuthGateway } from './adapters/repos/oauth'
 import { createObjectChangeRepo } from './adapters/repos/object-change'
 import { createObjectUploadSessionRepo } from './adapters/repos/object-upload-session'
 import { createOrgRepo } from './adapters/repos/org'
+import { createOutboundWebhookRepo } from './adapters/repos/outbound-webhooks'
 import { createProfileRepo } from './adapters/repos/profile'
 import { createQuotaRepo } from './adapters/repos/quota'
 import { createRemoteDownloadUsageRepo } from './adapters/repos/remote-download-usage'
@@ -54,11 +58,13 @@ import { createSiteInvitationRepo } from './adapters/repos/site-invitations'
 import { createStorageRepo } from './adapters/repos/storage'
 import { createStorageUsageRepo } from './adapters/repos/storage-usage'
 import { createStorageUsageBreakdownRepo } from './adapters/repos/storage-usage-breakdown'
+import { createSyncRepo } from './adapters/repos/sync'
 import { createSystemOptionsRepo } from './adapters/repos/system-options'
 import { createTeamRepo } from './adapters/repos/team'
 import { createTeamInviteRepo } from './adapters/repos/team-invite'
 import { createTorrentStreamRepo } from './adapters/repos/torrent-stream'
 import { createStremThruLinkRepo, createTorrentRepo } from './adapters/repos/torrents'
+import { createUploadPolicyRepo } from './adapters/repos/upload-policy'
 import { createUserAdminRepo } from './adapters/repos/user-admin'
 import { createWebDavPathRepo } from './adapters/repos/webdav-path'
 import { createWebDavStateRepo } from './adapters/repos/webdav-state'
@@ -121,13 +127,16 @@ export function createDeps(platform: Platform, options: CreateDepsOptions = {}):
     licenseBinding,
     licenseCloudBaseUrl: platform.getEnv('ZPAN_CLOUD_URL'),
     licensingCloud,
+    localStore: createLocalStoreRepo(db),
     matter: createMatterRepo(db),
     mediaLibraries: createMediaLibraryRepo(db),
     memberCount: createMemberCountRepo(db),
+    musicCredentials: createMusicAppCredentialRepo(db),
     notifications: createNotificationRepo(db),
     objectUploadSessions: createObjectUploadSessionRepo(db),
     pieceHasher: createPieceHasherGateway(),
     org: createOrgRepo(db),
+    outboundWebhooks: createOutboundWebhookRepo(db),
     profiles: createProfileRepo(db),
     quota: createQuotaRepo(db),
     remoteDownloadUsage: createRemoteDownloadUsageRepo(db),
@@ -137,10 +146,13 @@ export function createDeps(platform: Platform, options: CreateDepsOptions = {}):
     shareNotifications: createShareNotificationRepo(db),
     share: createShareRepo(db),
     siteInvitations: createSiteInvitationRepo(db),
+    stripe: createStripeGateway(),
+    sync: createSyncRepo(db),
     storages,
     storageUsage: createStorageUsageRepo(db),
     storageUsageBreakdowns: createStorageUsageBreakdownRepo(db),
     systemOptions,
+    uploadPolicies: createUploadPolicyRepo(db),
     teams: createTeamRepo(db),
     teamInvites: createTeamInviteRepo(db),
     torrents: createTorrentRepo(db),

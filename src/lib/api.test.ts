@@ -22,13 +22,17 @@ import {
   createDownloadTask,
   createIhostApiKey,
   createIhostImagePresign,
+  createLocalStoreGiftCards,
+  createLocalStoreProduct,
   createMediaLibrary,
   createObject,
+  createOutboundWebhookEndpoint,
   createRemoteDownloadApiKey,
   createShare,
   createSiteInvitation,
   createStorage,
   createStremThruApiKey,
+  createUploadPolicy,
   createWebDavAppPassword,
   createWorkspaceTorrentFileLink,
   deleteAnnouncement,
@@ -38,11 +42,15 @@ import {
   deleteIhostConfig,
   deleteIhostImage,
   deleteInviteCode,
+  deleteLocalStoreProduct,
   deleteMediaLibrary,
   deleteObject,
+  deleteOutboundWebhookEndpoint,
   deleteStorage,
   deleteTeamLogo,
+  deleteUploadPolicy,
   deleteWorkspaceTorrent,
+  disableLocalStoreGiftCard,
   disconnectCloud,
   downloadTasksLiveUrl,
   enableIhostFeature,
@@ -68,11 +76,13 @@ import {
   getInstanceInfo,
   getLicenseEntitlements,
   getLicensingStatus,
+  getLocalStoreStripeConfig,
   getMediaMatch,
   getMovie,
   getOAuthConsentContext,
   getObject,
   getObjectCreator,
+  getOutboundWebhookEndpoint,
   getProfile,
   getSession,
   getShare,
@@ -87,11 +97,13 @@ import {
   getTorrentSettings,
   getTrashObject,
   getUnreadCount,
+  getUploadPolicy,
   getUserQuota,
   getUserQuotaById,
   getWorkspaceTorrent,
   grantOrgEntitlement,
   grantUserEntitlement,
+  importStorageObjects,
   isNameConflictError,
   listActiveAnnouncements,
   listAdminAnnouncements,
@@ -110,12 +122,16 @@ import {
   listDownloadTasks,
   listIhostImages,
   listInviteCodes,
+  listLocalStoreGiftCards,
+  listLocalStoreProducts,
   listMediaLibraries,
   listMovies,
   listNotifications,
   listOAuthGrants,
   listObjectsByPath,
   listOrgEntitlements,
+  listOutboundWebhookDeliveries,
+  listOutboundWebhookEndpoints,
   listQuotas,
   listReceivedShares,
   listShareObjects,
@@ -129,12 +145,14 @@ import {
   listTeams,
   listTorrents,
   listTrash,
+  listUploadPolicies,
   listUserEntitlements,
   listUsers,
   listWorkspaceTorrents,
   markAllNotificationsRead,
   markNotificationRead,
   patchStorage,
+  patchUploadPolicy,
   pollPairing,
   presignObjectUploadParts,
   purgeTrashObject,
@@ -156,10 +174,12 @@ import {
   revokeStremThruApiKey,
   revokeUserEntitlement,
   revokeWebDavAppPassword,
+  rotateOutboundWebhookSecret,
   runDownloadTaskAction,
   saveBranding,
   saveEmailConfig,
   saveImageDomainProvider,
+  saveLocalStoreStripeConfig,
   saveShareToDrive,
   saveWorkspaceTorrentToDrive,
   scanMediaLibrary,
@@ -170,20 +190,24 @@ import {
   submitOAuthConsent,
   testEmail,
   testImageDomainProvider,
+  testOutboundWebhookEndpoint,
   transferObject,
   updateAnnouncement,
   updateDownloader,
   updateDownloaderCreditBilling,
   updateDownloadTask,
   updateIhostConfig,
+  updateLocalStoreProduct,
   updateObject,
   updateOrgEntitlement,
+  updateOutboundWebhookEndpoint,
   updateSiteCaptcha,
   updateSiteIdentity,
   updateSiteQuotas,
   updateSiteRegistration,
   updateSiteWebDav,
   updateStorageEgressBilling,
+  updateUploadPolicy,
   updateUserEntitlement,
   uploadAvatar,
   uploadPartToS3,
@@ -687,6 +711,178 @@ describe('api', () => {
       vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: 'quota store failed' }, false, 400))
 
       await expect(call()).rejects.toThrow('quota store failed')
+    })
+  })
+
+  describe('local store admin api', () => {
+    it('calls local store catalog endpoints', async () => {
+      vi.mocked(fetch)
+        .mockResolvedValueOnce(makeResponse({ items: [], total: 0 }))
+        .mockResolvedValueOnce(
+          makeResponse({
+            id: 'pkg-1',
+            name: 'Pro',
+            description: '',
+            kind: 'plan',
+            storageBytes: 1024,
+            trafficBytes: 0,
+            creditAmount: 0,
+            amountCents: 500,
+            currency: 'usd',
+            interval: 'month',
+            active: true,
+            sortOrder: 0,
+            createdAt: '2026-10-06T00:00:00.000Z',
+            updatedAt: '2026-10-06T00:00:00.000Z',
+          }),
+        )
+        .mockResolvedValueOnce(
+          makeResponse({
+            id: 'pkg-1',
+            name: 'Pro+',
+            description: '',
+            kind: 'plan',
+            storageBytes: 2048,
+            trafficBytes: 0,
+            creditAmount: 0,
+            amountCents: 900,
+            currency: 'usd',
+            interval: 'year',
+            active: false,
+            sortOrder: 0,
+            createdAt: '2026-10-06T00:00:00.000Z',
+            updatedAt: '2026-10-06T00:00:00.000Z',
+          }),
+        )
+        .mockResolvedValueOnce(makeResponse(null, true, 204))
+
+      await listLocalStoreProducts()
+      await createLocalStoreProduct({
+        name: 'Pro',
+        storageBytes: 1024,
+        amountCents: 500,
+        interval: 'month',
+      })
+      await updateLocalStoreProduct('pkg-1', { name: 'Pro+', active: false })
+      await deleteLocalStoreProduct('pkg-1')
+
+      const calls = vi.mocked(fetch).mock.calls as Array<[string, RequestInit]>
+      expect(calls[0][0]).toBe('/api/store/admin/products')
+      expect(calls[1][0]).toBe('/api/store/admin/products')
+      expect(calls[1][1].method).toBe('POST')
+      expect(JSON.parse(calls[1][1].body as string)).toEqual({
+        name: 'Pro',
+        storageBytes: 1024,
+        amountCents: 500,
+        interval: 'month',
+      })
+      expect(calls[2][0]).toBe('/api/store/admin/products/pkg-1')
+      expect(calls[2][1].method).toBe('PATCH')
+      expect(calls[3][0]).toBe('/api/store/admin/products/pkg-1')
+      expect(calls[3][1].method).toBe('DELETE')
+    })
+
+    it('calls local gift-card endpoints', async () => {
+      vi.mocked(fetch)
+        .mockResolvedValueOnce(makeResponse({ items: [], total: 0 }))
+        .mockResolvedValueOnce(
+          makeResponse({
+            items: [
+              {
+                id: 'gc-1',
+                code: 'ZS-ABCD-EFGH',
+                codeLast4: 'EFGH',
+                storageBytes: 1024,
+                trafficBytes: 0,
+                creditAmount: 0,
+                status: 'active',
+                expiresAt: null,
+                redeemedOrgId: null,
+                redeemedAt: null,
+                note: null,
+                createdBy: 'admin-1',
+                createdAt: '2026-10-06T00:00:00.000Z',
+                updatedAt: '2026-10-06T00:00:00.000Z',
+              },
+            ],
+          }),
+        )
+        .mockResolvedValueOnce(
+          makeResponse({
+            id: 'gc-1',
+            code: null,
+            codeLast4: 'EFGH',
+            storageBytes: 1024,
+            trafficBytes: 0,
+            creditAmount: 0,
+            status: 'disabled',
+            expiresAt: null,
+            redeemedOrgId: null,
+            redeemedAt: null,
+            note: null,
+            createdBy: 'admin-1',
+            createdAt: '2026-10-06T00:00:00.000Z',
+            updatedAt: '2026-10-06T00:00:00.000Z',
+          }),
+        )
+
+      await listLocalStoreGiftCards()
+      await createLocalStoreGiftCards({ storageBytes: 1024, count: 1 })
+      await disableLocalStoreGiftCard('gc-1')
+
+      const calls = vi.mocked(fetch).mock.calls as Array<[string, RequestInit]>
+      expect(calls[0][0]).toBe('/api/store/admin/gift-cards')
+      expect(calls[1][0]).toBe('/api/store/admin/gift-cards')
+      expect(calls[1][1].method).toBe('POST')
+      expect(JSON.parse(calls[1][1].body as string)).toEqual({ storageBytes: 1024, count: 1 })
+      expect(calls[2][0]).toBe('/api/store/admin/gift-cards/gc-1/disable')
+      expect(calls[2][1].method).toBe('POST')
+    })
+
+    it('calls local Stripe config endpoints', async () => {
+      vi.mocked(fetch)
+        .mockResolvedValueOnce(
+          makeResponse({
+            secretKey: '****efgh',
+            webhookSecret: '****1234',
+            secretKeyConfigured: true,
+            webhookSecretConfigured: true,
+            secretKeySource: 'database',
+            webhookSecretSource: 'database',
+          }),
+        )
+        .mockResolvedValueOnce(makeResponse({ success: true }))
+
+      await getLocalStoreStripeConfig()
+      await saveLocalStoreStripeConfig({ secretKey: 'sk_test_1', webhookSecret: 'whsec_1' })
+
+      const calls = vi.mocked(fetch).mock.calls as Array<[string, RequestInit]>
+      expect(calls[0][0]).toBe('/api/store/admin/settings/stripe')
+      expect(calls[0][1].method).toBe('GET')
+      expect(calls[1][0]).toBe('/api/store/admin/settings/stripe')
+      expect(calls[1][1].method).toBe('PUT')
+      expect(JSON.parse(calls[1][1].body as string)).toEqual({
+        secretKey: 'sk_test_1',
+        webhookSecret: 'whsec_1',
+      })
+    })
+
+    it.each([
+      ['listLocalStoreProducts', () => listLocalStoreProducts()],
+      ['createLocalStoreProduct', () => createLocalStoreProduct({ name: 'Pro', storageBytes: 1, amountCents: 1 })],
+      ['updateLocalStoreProduct', () => updateLocalStoreProduct('pkg-1', { active: false })],
+      ['deleteLocalStoreProduct', () => deleteLocalStoreProduct('pkg-1')],
+      ['listLocalStoreGiftCards', () => listLocalStoreGiftCards()],
+      ['createLocalStoreGiftCards', () => createLocalStoreGiftCards({ storageBytes: 1, count: 1 })],
+      ['disableLocalStoreGiftCard', () => disableLocalStoreGiftCard('gc-1')],
+      ['getLocalStoreStripeConfig', () => getLocalStoreStripeConfig()],
+      [
+        'saveLocalStoreStripeConfig',
+        () => saveLocalStoreStripeConfig({ secretKey: 'sk_test_1', webhookSecret: 'whsec_1' }),
+      ],
+    ])('throws ApiError for %s failures', async (_name, call) => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: 'local store failed' }, false, 400))
+      await expect(call()).rejects.toThrow('local store failed')
     })
   })
 
@@ -2184,6 +2380,164 @@ describe('api', () => {
     })
   })
 
+  describe('listUploadPolicies', () => {
+    it('fetches upload policies list', async () => {
+      const payload = { items: [{ id: 'default', name: 'Default' }], total: 1 }
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(payload))
+
+      const result = await listUploadPolicies()
+
+      expect(result).toEqual(payload)
+      const [url] = vi.mocked(fetch).mock.calls[0] as [string]
+      expect(url).toContain('/api/site/upload-policies')
+    })
+
+    it('throws on error response', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: 'forbidden' }, false, 403))
+
+      await expect(listUploadPolicies()).rejects.toThrow('forbidden')
+    })
+  })
+
+  describe('getUploadPolicy', () => {
+    it('fetches upload policy by id', async () => {
+      const policy = { id: 'default', name: 'Default' }
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(policy))
+
+      const result = await getUploadPolicy('default')
+
+      expect(result).toEqual(policy)
+      const [url] = vi.mocked(fetch).mock.calls[0] as [string]
+      expect(url).toContain('/api/site/upload-policies/default')
+    })
+
+    it('throws on error response', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: 'not found' }, false, 404))
+
+      await expect(getUploadPolicy('missing')).rejects.toThrow('not found')
+    })
+  })
+
+  describe('createUploadPolicy', () => {
+    const validInput = {
+      name: 'Images',
+      enabled: true,
+      priority: 50,
+      selector: { matchLabels: { 'file.category': 'image' } },
+      storageIds: ['st-1'],
+      selectionMode: 'ordered' as const,
+    }
+
+    it('posts upload policy data and returns created policy', async () => {
+      const policy = { id: 'p1', name: 'Images' }
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(policy))
+
+      const result = await createUploadPolicy(validInput)
+
+      expect(result).toEqual(policy)
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toContain('/api/site/upload-policies')
+      expect(init.method).toBe('POST')
+      const body = typeof init.body === 'string' ? JSON.parse(init.body) : null
+      expect(body).toMatchObject({ name: 'Images', storageIds: ['st-1'] })
+    })
+
+    it('throws on error response', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: 'Feature not available' }, false, 402))
+
+      await expect(createUploadPolicy(validInput)).rejects.toThrow('Feature not available')
+    })
+  })
+
+  describe('updateUploadPolicy', () => {
+    const validInput = {
+      name: 'Default',
+      enabled: true,
+      priority: 0,
+      selector: {},
+      storageIds: ['st-1', 'st-2'],
+      selectionMode: 'balanced' as const,
+    }
+
+    it('puts upload policy data and returns updated policy', async () => {
+      const policy = { id: 'default', selectionMode: 'balanced' }
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(policy))
+
+      const result = await updateUploadPolicy('default', validInput)
+
+      expect(result).toEqual(policy)
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toContain('/api/site/upload-policies/default')
+      expect(init.method).toBe('PUT')
+      expect(init.body).toBe(JSON.stringify(validInput))
+    })
+
+    it('throws on error response', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: 'not found' }, false, 404))
+
+      await expect(updateUploadPolicy('missing', validInput)).rejects.toThrow('not found')
+    })
+  })
+
+  describe('patchUploadPolicy', () => {
+    it('patches upload policy fields', async () => {
+      const policy = { id: 'default', enabled: true }
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(policy))
+
+      const result = await patchUploadPolicy('default', { storageIds: ['st-1'] })
+
+      expect(result).toEqual(policy)
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toContain('/api/site/upload-policies/default')
+      expect(init.method).toBe('PATCH')
+      expect(init.body).toBe(JSON.stringify({ storageIds: ['st-1'] }))
+    })
+
+    it('throws ApiError on error response', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: 'invalid' }, false, 400))
+
+      await expect(patchUploadPolicy('default', { enabled: false })).rejects.toBeInstanceOf(ApiError)
+    })
+  })
+
+  describe('deleteUploadPolicy', () => {
+    it('sends DELETE request (resolves on 204)', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(null, true, 204))
+
+      await expect(deleteUploadPolicy('p1')).resolves.toBeUndefined()
+
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toContain('/api/site/upload-policies/p1')
+      expect(init.method).toBe('DELETE')
+    })
+
+    it('throws on error response', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: 'conflict' }, false, 409))
+
+      await expect(deleteUploadPolicy('default')).rejects.toThrow('conflict')
+    })
+  })
+
+  describe('importStorageObjects', () => {
+    it('POSTs import-objects with dry-run payload', async () => {
+      const payload = { dryRun: true, scanned: 1, imported: 1, skipped: 0, samples: [] }
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(payload))
+
+      const result = await importStorageObjects('s1', { prefix: 'uploads/', dryRun: true })
+
+      expect(result).toEqual(payload)
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toContain('/api/site/storages/s1/import-objects')
+      expect(init.method).toBe('POST')
+      expect(JSON.parse(init.body as string)).toEqual({ prefix: 'uploads/', dryRun: true })
+    })
+
+    it('throws ApiError on failure', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: 'Storage is disabled' }, false, 400))
+      await expect(importStorageObjects('s1', { dryRun: true })).rejects.toThrow('Storage is disabled')
+    })
+  })
+
   describe('user entitlements', () => {
     it('lists user quota entitlements', async () => {
       const payload = {
@@ -2245,6 +2599,40 @@ describe('api', () => {
       expect(init.method).toBe('POST')
       const body = typeof init.body === 'string' ? JSON.parse(init.body) : null
       expect(body).toMatchObject({ resourceType: 'storage', bytes: 2048, expiresAt: null })
+    })
+
+    it('grants a local plan entitlement', async () => {
+      const payload = {
+        orgId: 'org-1',
+        entitlement: {
+          id: 'ent-plan',
+          orgId: 'org-1',
+          resourceType: 'storage',
+          entitlementType: 'plan',
+          source: 'local_plan',
+          sourceId: 'local_plan:org-1:storage',
+          bytes: 104857600,
+          startsAt: '2026-05-01T00:00:00.000Z',
+          expiresAt: null,
+          status: 'active',
+          metadata: null,
+          createdAt: '2026-05-01T00:00:00.000Z',
+          updatedAt: '2026-05-01T00:00:00.000Z',
+        },
+      }
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(payload))
+
+      const result = await grantUserEntitlement('u1', {
+        resourceType: 'storage',
+        bytes: 104857600,
+        kind: 'plan',
+        note: 'staff',
+      })
+
+      expect(result).toEqual(payload)
+      const [, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      const body = typeof init.body === 'string' ? JSON.parse(init.body) : null
+      expect(body).toMatchObject({ resourceType: 'storage', bytes: 104857600, kind: 'plan', note: 'staff' })
     })
 
     it('updates a user quota entitlement', async () => {
@@ -2426,6 +2814,23 @@ describe('api', () => {
       expect(init.method).toBe('POST')
       const body = typeof init.body === 'string' ? JSON.parse(init.body) : null
       expect(body).toMatchObject({ resourceType: 'storage', bytes: 1024, note: 'starter' })
+    })
+
+    it('grants a local plan entitlement to an org', async () => {
+      const payload = { orgId: 'team-1', entitlement: { id: 'ent-plan', bytes: 104857600, source: 'local_plan' } }
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(payload))
+
+      const result = await grantOrgEntitlement('team-1', {
+        resourceType: 'storage',
+        bytes: 104857600,
+        kind: 'plan',
+        note: 'team plan',
+      })
+
+      expect(result).toEqual(payload)
+      const [, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      const body = typeof init.body === 'string' ? JSON.parse(init.body) : null
+      expect(body).toMatchObject({ resourceType: 'storage', bytes: 104857600, kind: 'plan', note: 'team plan' })
     })
 
     it('updates an org entitlement', async () => {
@@ -3127,6 +3532,107 @@ describe('api', () => {
       vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: 'Invalid announcement' }, false, 400))
 
       await expect(createAnnouncement(input)).rejects.toThrow('Invalid announcement')
+    })
+  })
+
+  describe('outbound webhook wrappers', () => {
+    const endpoint = {
+      id: 'wh-1',
+      url: 'https://hooks.example.com/zpan',
+      description: 'CI',
+      enabled: true,
+      eventTypes: ['share.created'],
+      secretMasked: '****abcd',
+      createdBy: 'admin',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    }
+    const input = {
+      url: 'https://hooks.example.com/zpan',
+      description: 'CI',
+      enabled: true,
+      eventTypes: ['share.created' as const],
+    }
+
+    it('lists outbound webhook endpoints', async () => {
+      const payload = { items: [endpoint], total: 1, page: 1, pageSize: 20 }
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(payload))
+
+      const result = await listOutboundWebhookEndpoints(1, 20)
+      expect(result).toEqual(payload)
+      const [url] = vi.mocked(fetch).mock.calls[0] as [string]
+      expect(url).toContain('/api/site/outbound-webhooks')
+      expect(url).toContain('page=1')
+    })
+
+    it('throws ApiError when listing endpoints fails', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: 'Forbidden' }, false, 403))
+      await expect(listOutboundWebhookEndpoints()).rejects.toThrow('Forbidden')
+    })
+
+    it('creates an outbound webhook endpoint', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ ...endpoint, secret: 'whsec_test' }))
+      const result = await createOutboundWebhookEndpoint(input)
+      expect(result.secret).toBe('whsec_test')
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toBe('/api/site/outbound-webhooks')
+      expect(init.method).toBe('POST')
+      expect(JSON.parse(init.body as string)).toEqual(input)
+    })
+
+    it('gets an outbound webhook endpoint', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(endpoint))
+      await getOutboundWebhookEndpoint('wh-1')
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toBe('/api/site/outbound-webhooks/wh-1')
+      expect(init.method).toBe('GET')
+    })
+
+    it('updates an outbound webhook endpoint', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(endpoint))
+      await updateOutboundWebhookEndpoint('wh-1', { enabled: false })
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toBe('/api/site/outbound-webhooks/wh-1')
+      expect(init.method).toBe('PATCH')
+      expect(JSON.parse(init.body as string)).toEqual({ enabled: false })
+    })
+
+    it('rotates an outbound webhook secret', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ ...endpoint, secret: 'whsec_new' }))
+      await rotateOutboundWebhookSecret('wh-1')
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toBe('/api/site/outbound-webhooks/wh-1/secret-rotations')
+      expect(init.method).toBe('POST')
+    })
+
+    it('sends a test outbound webhook event', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ ok: true }))
+      await testOutboundWebhookEndpoint('wh-1')
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toBe('/api/site/outbound-webhooks/wh-1/tests')
+      expect(init.method).toBe('POST')
+    })
+
+    it('lists outbound webhook deliveries', async () => {
+      const payload = { items: [], total: 0, page: 1, pageSize: 20 }
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(payload))
+      await listOutboundWebhookDeliveries('wh-1', 1, 20, 'failed')
+      const [url] = vi.mocked(fetch).mock.calls[0] as [string]
+      expect(url).toContain('/api/site/outbound-webhooks/wh-1/deliveries')
+      expect(url).toContain('status=failed')
+    })
+
+    it('deletes an outbound webhook endpoint', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(null, true, 204))
+      await deleteOutboundWebhookEndpoint('wh-1')
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+      expect(url).toBe('/api/site/outbound-webhooks/wh-1')
+      expect(init.method).toBe('DELETE')
+    })
+
+    it('throws ApiError when create fails', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: 'Invalid webhook' }, false, 400))
+      await expect(createOutboundWebhookEndpoint(input)).rejects.toThrow('Invalid webhook')
     })
   })
 

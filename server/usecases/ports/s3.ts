@@ -68,6 +68,14 @@ export interface S3Gateway {
   // Every key under a torrent prefix (`bt/…`), so eviction also finds
   // objects no row records, such as an upload that arrived late.
   listTorrentKeys(storage: S3StorageCredentials, prefix: string): Promise<string[]>
+  listObjects(
+    storage: S3StorageCredentials,
+    params: { prefix?: string; continuationToken?: string; maxKeys?: number },
+  ): Promise<{
+    objects: Array<{ key: string; size: number; contentType?: string }>
+    nextContinuationToken?: string
+    isTruncated: boolean
+  }>
 }
 
 export class S3ObjectNotFoundError extends Error {

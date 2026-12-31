@@ -179,6 +179,20 @@ export { base62IdSchema, imageTokenSchema, opaqueIdSchema, opaqueTokenSchema, sh
 export type { InviteCode, InviteCodeListItem } from './invite-code'
 export { inviteCodeListItemSchema, inviteCodeRedeemerSchema, inviteCodeSchema } from './invite-code'
 export type {
+  LocalStoreGiftCardCreate,
+  LocalStoreProductInput,
+  LocalStoreProductPatch,
+  StripeConfigSettings,
+  UpdateStripeConfigInput,
+} from './local-store'
+export {
+  localStoreGiftCardCreateSchema,
+  localStoreProductInputSchema,
+  localStoreProductPatchSchema,
+  stripeConfigSettingsSchema,
+  updateStripeConfigSchema,
+} from './local-store'
+export type {
   EpisodeMediaMetadata,
   MatterMetadata,
   MediaMetadata,
@@ -243,6 +257,19 @@ export {
 } from './oauth-grants'
 export type { OAuthGrantScope, OAuthResourceScope } from './oauth-resource'
 export { oauthGrantScopeSchema, oauthResourceScopeSchema } from './oauth-resource'
+export type {
+  ListOutboundWebhookDeliveriesQuery,
+  OutboundWebhookEndpointInput,
+  OutboundWebhookEndpointPatch,
+  OutboundWebhookEventType,
+} from './outbound-webhooks'
+export {
+  listOutboundWebhookDeliveriesQuerySchema,
+  OUTBOUND_WEBHOOK_EVENT_TYPES,
+  outboundWebhookEndpointInputSchema,
+  outboundWebhookEndpointPatchSchema,
+  outboundWebhookEventTypeSchema,
+} from './outbound-webhooks'
 export type { CursorPage, CursorPageQuery, Page, PageQuery } from './pagination'
 export { cursorPageQuerySchema, cursorPageSchema, pageQuerySchema, pageSchema } from './pagination'
 export type { PublicProfile, PublicProfileShare, PublicUser } from './profile'
@@ -338,6 +365,13 @@ export {
   replaceStorageSchema,
   updateStorageEgressBillingSchema,
 } from './storage'
+export type { CreateSyncDeviceInput, ListSyncChangesQuery, SyncDeviceHeartbeatInput } from './sync'
+export {
+  createSyncDeviceSchema,
+  listSyncChangesQuerySchema,
+  syncDeviceHeartbeatSchema,
+  syncDevicePlatformSchema,
+} from './sync'
 export type { TorrentStreamState, TorrentVerifyJobRequest } from './torrents'
 export {
   torrentInfoSchema,
@@ -345,6 +379,23 @@ export {
   torrentStreamStateSchema,
   torrentVerifyJobRequestSchema,
 } from './torrents'
+export type {
+  CreateUploadPolicyInput,
+  PatchUploadPolicyInput,
+  UpdateUploadPolicyInput,
+  UploadSelectionModeInput,
+  UploadSelectorInput,
+} from './upload-policy'
+export {
+  createUploadPolicySchema,
+  patchUploadPolicySchema,
+  UPLOAD_SELECTOR_KEYS,
+  UPLOAD_SELECTOR_OPERATORS,
+  updateUploadPolicySchema,
+  uploadSelectionModeSchema,
+  uploadSelectorExpressionSchema,
+  uploadSelectorSchema,
+} from './upload-policy'
 
 export const signInSchema = z.object({
   email: z.string().email(),

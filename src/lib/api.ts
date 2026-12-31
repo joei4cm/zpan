@@ -14,6 +14,7 @@ import type {
   CreateDownloadTaskInput,
   CreateShareRequest,
   CreateStorageInput,
+  CreateUploadPolicyInput,
   DiscountQuote,
   DownloaderHeartbeatInput,
   DownloadTaskActionInput,
@@ -23,6 +24,9 @@ import type {
   ImageDomainProviderSaveResult,
   InviteCode,
   InviteCodeListItem,
+  LocalStoreGiftCardCreate,
+  LocalStoreProductInput,
+  LocalStoreProductPatch,
   MediaLibrary,
   MediaMetadata,
   MovieMediaMetadata,
@@ -31,7 +35,10 @@ import type {
   OAuthConsentSubmit,
   OAuthGrant,
   OAuthGrantList,
+  OutboundWebhookEndpointInput,
+  OutboundWebhookEndpointPatch,
   PatchStorageInput,
+  PatchUploadPolicyInput,
   PresignObjectUploadPartsInput,
   PublicProfile,
   PublicUser,
@@ -43,6 +50,7 @@ import type {
   ShareReadmeResponse,
   SiteConfig,
   SiteSettings,
+  StripeConfigSettings,
   TorrentSettings,
   TvShowMediaMetadata,
   UpdateDownloaderCreditBillingInput,
@@ -56,6 +64,8 @@ import type {
   UpdateSiteRegistrationInput,
   UpdateSiteWebDavInput,
   UpdateStorageEgressBillingInput,
+  UpdateStripeConfigInput,
+  UpdateUploadPolicyInput,
   WorkspaceTorrent,
   WorkspaceTorrentDetail,
   WorkspaceTorrentFileLink,
@@ -102,6 +112,8 @@ import type {
   ObjectUploadInstructions,
   OrgQuota,
   OrgQuotaEntitlement,
+  OutboundWebhookDelivery,
+  OutboundWebhookEndpoint,
   PaginatedResponse,
   ShareListItem,
   ShareView,
@@ -113,6 +125,7 @@ import type {
   StorageUsageResponse,
   StorageUsageSortDirection,
   StorageUsageSortField,
+  UploadPolicy,
 } from '@shared/types'
 import i18next from 'i18next'
 import { requestLanguageHeaders } from './request-language'
@@ -143,11 +156,13 @@ import {
   inviteCodes,
   licensingAdminApi,
   licensingApi,
+  localStoreAdminApi,
   mediaApi,
   mediaLibrariesApi,
   notificationsApi,
   oauthGrantsApi,
   objects,
+  outboundWebhooksApi,
   publicSharesApi,
   publicSiteInvitations,
   siteSettingsApi,
@@ -157,6 +172,7 @@ import {
   system,
   teamsApi,
   trash,
+  uploadPoliciesApi,
   userQuotas,
   users,
   workspaceTorrentsApi,
@@ -779,6 +795,45 @@ export function deleteStorage(id: string) {
   return discard(storages[':id'].$delete({ param: { id } }))
 }
 
+// Admin Upload Policies API
+
+export function listUploadPolicies() {
+  return unwrap<{ items: UploadPolicy[]; total: number }>(uploadPoliciesApi.index.$get())
+}
+
+export function getUploadPolicy(id: string) {
+  return unwrap<UploadPolicy>(uploadPoliciesApi[':id'].$get({ param: { id } }))
+}
+
+export function createUploadPolicy(data: CreateUploadPolicyInput) {
+  return unwrap<UploadPolicy>(uploadPoliciesApi.index.$post({ json: data }))
+}
+
+export function updateUploadPolicy(id: string, data: UpdateUploadPolicyInput) {
+  return unwrap<UploadPolicy>(uploadPoliciesApi[':id'].$put({ param: { id }, json: data }))
+}
+
+export function patchUploadPolicy(id: string, data: PatchUploadPolicyInput) {
+  return unwrap<UploadPolicy>(uploadPoliciesApi[':id'].$patch({ param: { id }, json: data }))
+}
+
+export function deleteUploadPolicy(id: string) {
+  return discard(uploadPoliciesApi[':id'].$delete({ param: { id } }))
+}
+
+export function importStorageObjects(
+  id: string,
+  data: { prefix?: string; stripPrefix?: string; dryRun?: boolean; limit?: number },
+) {
+  return unwrap<{
+    dryRun: boolean
+    scanned: number
+    imported: number
+    skipped: number
+    samples: Array<{ key: string; parent: string; name: string; action: 'import' | 'skip' }>
+  }>(storages[':id']['import-objects'].$post({ param: { id }, json: data }))
+}
+
 // User entitlements API (admin). User identity, listing, disable/enable and
 // delete are served directly by better-auth's /api/auth/admin/* endpoints (see
 // the admin client in auth-client.ts). Only the personal-org storage
@@ -792,7 +847,13 @@ export function listUserEntitlements(userId: string) {
 
 export function grantUserEntitlement(
   userId: string,
-  data: { resourceType: 'storage'; bytes: number; expiresAt?: string | null; note?: string | null },
+  data: {
+    resourceType: 'storage'
+    bytes: number
+    expiresAt?: string | null
+    note?: string | null
+    kind?: 'grant' | 'plan'
+  },
 ) {
   return unwrap<{ orgId: string; entitlement: OrgQuotaEntitlement }>(
     users[':userId'].entitlements.$post({ param: { userId }, json: data }),
@@ -875,7 +936,13 @@ export function listOrgEntitlements(orgId: string) {
 
 export function grantOrgEntitlement(
   orgId: string,
-  data: { resourceType: 'storage'; bytes: number; expiresAt?: string | null; note?: string | null },
+  data: {
+    resourceType: 'storage'
+    bytes: number
+    expiresAt?: string | null
+    note?: string | null
+    kind?: 'grant' | 'plan'
+  },
 ) {
   return unwrap<{ orgId: string; entitlement: OrgQuotaEntitlement }>(
     adminTeams[':teamId'].entitlements.$post({ param: { teamId: orgId }, json: data }),
@@ -960,6 +1027,78 @@ export function listCloudOrders(options: { limit?: number; offset?: number } = {
     ...(options.offset !== undefined ? { offset: String(options.offset) } : {}),
   }
   return unwrap<{ items: CloudOrder[]; total: number }>(cloudStoreApi.orders.$get({ query }))
+}
+
+export type LocalStoreProduct = {
+  id: string
+  name: string
+  description: string
+  kind: 'plan'
+  storageBytes: number
+  trafficBytes: number
+  creditAmount: number
+  amountCents: number
+  currency: string
+  interval: 'month' | 'year' | null
+  active: boolean
+  sortOrder: number
+  createdAt: string
+  updatedAt: string
+}
+
+export type LocalStoreGiftCard = {
+  id: string
+  code: string | null
+  codeLast4: string
+  storageBytes: number
+  trafficBytes: number
+  creditAmount: number
+  status: string
+  expiresAt: string | null
+  redeemedOrgId: string | null
+  redeemedAt: string | null
+  note: string | null
+  createdBy: string
+  createdAt: string
+  updatedAt: string
+}
+
+export function listLocalStoreProducts() {
+  return unwrap<{ items: LocalStoreProduct[]; total: number }>(localStoreAdminApi.admin.products.$get())
+}
+
+export function createLocalStoreProduct(data: LocalStoreProductInput) {
+  return unwrap<LocalStoreProduct>(localStoreAdminApi.admin.products.$post({ json: data }))
+}
+
+export function updateLocalStoreProduct(id: string, data: LocalStoreProductPatch) {
+  return unwrap<LocalStoreProduct>(localStoreAdminApi.admin.products[':id'].$patch({ param: { id }, json: data }))
+}
+
+export function deleteLocalStoreProduct(id: string) {
+  return discard(localStoreAdminApi.admin.products[':id'].$delete({ param: { id } }))
+}
+
+export function listLocalStoreGiftCards() {
+  return unwrap<{ items: LocalStoreGiftCard[]; total: number }>(localStoreAdminApi.admin['gift-cards'].$get())
+}
+
+export function createLocalStoreGiftCards(data: LocalStoreGiftCardCreate) {
+  return unwrap<{ items: LocalStoreGiftCard[] }>(localStoreAdminApi.admin['gift-cards'].$post({ json: data }))
+}
+
+export function disableLocalStoreGiftCard(id: string) {
+  return unwrap<LocalStoreGiftCard>(localStoreAdminApi.admin['gift-cards'][':id'].disable.$post({ param: { id } }))
+}
+
+export type { StripeConfigSettings, UpdateStripeConfigInput }
+
+export function getLocalStoreStripeConfig() {
+  return unwrap<StripeConfigSettings>(localStoreAdminApi.admin.settings.stripe.$get())
+}
+
+export function saveLocalStoreStripeConfig(data: UpdateStripeConfigInput) {
+  return unwrap<{ success: boolean }>(localStoreAdminApi.admin.settings.stripe.$put({ json: data }))
 }
 
 // Auth Providers API
@@ -1151,6 +1290,73 @@ export function updateAnnouncement(id: string, data: AnnouncementInput) {
 
 export function deleteAnnouncement(id: string) {
   return discard(announcementsApi[':id'].$delete({ param: { id } }))
+}
+
+// Outbound webhooks API
+
+export type {
+  OutboundWebhookDelivery,
+  OutboundWebhookEndpoint,
+  OutboundWebhookEndpointInput,
+  OutboundWebhookEndpointPatch,
+}
+
+export type OutboundWebhookEndpointListResult = {
+  items: OutboundWebhookEndpoint[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+export type OutboundWebhookDeliveryListResult = {
+  items: OutboundWebhookDelivery[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+export function listOutboundWebhookEndpoints(page = 1, pageSize = 20) {
+  return unwrap<OutboundWebhookEndpointListResult>(
+    outboundWebhooksApi.index.$get({ query: { page: String(page), pageSize: String(pageSize) } }),
+  )
+}
+
+export function createOutboundWebhookEndpoint(data: OutboundWebhookEndpointInput) {
+  return unwrap<OutboundWebhookEndpoint>(outboundWebhooksApi.index.$post({ json: data }))
+}
+
+export function getOutboundWebhookEndpoint(id: string) {
+  return unwrap<OutboundWebhookEndpoint>(outboundWebhooksApi[':id'].$get({ param: { id } }))
+}
+
+export function updateOutboundWebhookEndpoint(id: string, data: OutboundWebhookEndpointPatch) {
+  return unwrap<OutboundWebhookEndpoint>(outboundWebhooksApi[':id'].$patch({ param: { id }, json: data }))
+}
+
+export function rotateOutboundWebhookSecret(id: string) {
+  return unwrap<OutboundWebhookEndpoint>(outboundWebhooksApi[':id']['secret-rotations'].$post({ param: { id } }))
+}
+
+export function testOutboundWebhookEndpoint(id: string) {
+  return unwrap<{ ok: true }>(outboundWebhooksApi[':id'].tests.$post({ param: { id } }))
+}
+
+export function deleteOutboundWebhookEndpoint(id: string) {
+  return discard(outboundWebhooksApi[':id'].$delete({ param: { id } }))
+}
+
+export function listOutboundWebhookDeliveries(
+  id: string,
+  page = 1,
+  pageSize = 20,
+  status?: OutboundWebhookDelivery['status'],
+) {
+  const query: { page: string; pageSize: string; status?: OutboundWebhookDelivery['status'] } = {
+    page: String(page),
+    pageSize: String(pageSize),
+  }
+  if (status) query.status = status
+  return unwrap<OutboundWebhookDeliveryListResult>(outboundWebhooksApi[':id'].deliveries.$get({ param: { id }, query }))
 }
 
 // Shares API

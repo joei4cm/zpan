@@ -26,11 +26,13 @@ import type {
   ImageDomainProviderRoute,
   LicensingAdminRoute,
   LicensingRoute,
+  LocalStoreAdminRoute,
   MediaLibrariesRoute,
   MediaRoute,
   NotificationsRoute,
   OAuthGrantsRoute,
   ObjectsRoute,
+  OutboundWebhooksRoute,
   PublicSharesRoute,
   PublicSiteInvitationsRoute,
   PublicTeamsRoute,
@@ -40,6 +42,7 @@ import type {
   SystemRoute,
   TeamsRoute,
   TrashRoute,
+  UploadPoliciesRoute,
   UserQuotasRoute,
   UsersRoute,
   WorkspaceTorrentsRoute,
@@ -60,6 +63,7 @@ export const downloaderSelfApi = hc<DownloaderSelfRoute>('/api/downloads/downloa
 export const trash = hc<TrashRoute>('/api/trash', opts)
 export const oauthGrantsApi = hc<OAuthGrantsRoute>('/api', opts)
 export const storages = hc<StoragesRoute>('/api/site/storages', opts)
+export const uploadPoliciesApi = hc<UploadPoliciesRoute>('/api/site/upload-policies', opts)
 export const storageUsageApi = hc<StorageUsageRoute>('/api/storage', opts)
 export const adminDownloadersApi = hc<DownloadersRoute>('/api/downloads/downloaders', opts)
 // One users resource: self (/me/avatar), public profile (/:username), and admin management.
@@ -68,6 +72,7 @@ export const adminQuotas = hc<AdminQuotasRoute>('/api/quotas', opts)
 export const adminTeams = hc<AdminTeamsRoute>('/api/teams', opts)
 export const userQuotas = hc<UserQuotasRoute>('/api/quotas', opts)
 export const cloudStoreApi = hc<CloudStoreRoute>('/api/store', opts)
+export const localStoreAdminApi = hc<LocalStoreAdminRoute>('/api/store', opts)
 export const system = hc<SystemRoute>('/api/site', opts)
 export const configzApi = hc<ConfigzRoute>('/api/configz', opts)
 export const siteSettingsApi = hc<SiteSettingsRoute>('/api/site/settings', opts)
@@ -82,6 +87,7 @@ export const publicTeamsApi = hc<PublicTeamsRoute>('/api/teams', { headers: requ
 export const notificationsApi = hc<NotificationsRoute>('/api/notifications', opts)
 // One announcements resource (user feed + admin management, gated per-route).
 export const announcementsApi = hc<AnnouncementsRoute>('/api/site/announcements', opts)
+export const outboundWebhooksApi = hc<OutboundWebhooksRoute>('/api/site/outbound-webhooks', opts)
 export const backgroundJobsApi = hc<BackgroundJobsRoute>('/api/background-jobs', opts)
 export const mediaLibrariesApi = hc<MediaLibrariesRoute>('/api/media-libraries', opts)
 export const mediaApi = hc<MediaRoute>('/api/media', opts)

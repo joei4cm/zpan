@@ -35,6 +35,7 @@ import {
   releaseMatterObject,
   releaseMatterObjects,
 } from './matter-objects'
+import { emitOutboundEvent } from './outbound-webhooks'
 import { findMissingParentFolder } from './parent-folder'
 import {
   type ActorIdentity,
@@ -69,6 +70,7 @@ import {
   recordFillFolder,
 } from './torrents/fill-upload'
 import { createTrafficEventId } from './transfer-activity'
+import { resolveUploadStorage } from './upload-placement'
 
 export { ObjectUploadSessionError } from './ports'
 
@@ -192,7 +194,16 @@ export type CreateObjectOutcome =
 export async function createObject(
   deps: Pick<
     Deps,
-    'matter' | 'storages' | 's3' | 'objectUploadSessions' | 'downloaders' | 'downloadTasks' | 'quota' | 'torrents'
+    | 'matter'
+    | 'storages'
+    | 's3'
+    | 'objectUploadSessions'
+    | 'downloaders'
+    | 'downloadTasks'
+    | 'quota'
+    | 'torrents'
+    | 'uploadPolicies'
+    | 'org'
   >,
   params: { orgId: string; actor: ObjectActor; input: CreateMatterInput },
 ): Promise<CreateObjectOutcome> {
@@ -244,7 +255,37 @@ export async function createObject(
 
   let storage: StorageRecord
   try {
-    storage = fill ? fill.storage : await deps.storages.select(input.storageId)
+    if (fill) {
+      storage = fill.storage
+    } else {
+      const extension = fileExt(name).replace(/^\./, '').toLowerCase()
+      const mime = input.type?.toLowerCase() ?? ''
+      const category = mime.startsWith('image/')
+        ? 'image'
+        : mime.startsWith('video/')
+          ? 'video'
+          : mime.startsWith('audio/')
+            ? 'audio'
+            : ['zip', 'rar', '7z', 'tar', 'gz'].includes(extension)
+              ? 'archive'
+              : mime.includes('pdf') || ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'md'].includes(extension)
+                ? 'document'
+                : 'other'
+      const spaceType = (await deps.org.isPersonalOrg(orgId)) ? 'personal' : 'team'
+      const uploadSource = actor.kind === 'download-task-upload' ? 'download-task' : 'web'
+      storage = await resolveUploadStorage(deps, {
+        storageId: input.storageId,
+        bytesNeeded: isFolder ? 0 : size,
+        labels: {
+          'space.id': orgId,
+          'space.type': spaceType,
+          'file.category': category,
+          'file.mime': mime,
+          'file.extension': extension,
+          'upload.source': uploadSource,
+        },
+      })
+    }
   } catch (error) {
     if (error instanceof Error && error.message === 'No available storage') {
       return {
@@ -604,7 +645,8 @@ export async function completeUpload(
   deps: Pick<
     Deps,
     'matter' | 'storages' | 's3' | 'objectUploadSessions' | 'quota' | 'storageUsage' | 'audit' | 'share' | 'torrents'
-  >,
+  > &
+    Partial<Pick<Deps, 'outboundWebhooks'>>,
   params: {
     orgId: string
     objectId: string
@@ -679,6 +721,24 @@ export async function completeUpload(
   }
   // A fill task's upload landed under bt/: its torrent entry is uploaded.
   await markFillObjectUploaded(deps, { storageId: storage.id, objectKey: record.storageKey, size: head.size })
+  if (deps.outboundWebhooks) {
+    emitOutboundEvent(
+      { outboundWebhooks: deps.outboundWebhooks },
+      {
+        eventType: 'object.upload.confirmed',
+        idempotencyKey: `object.upload.confirmed:${matter.id}`,
+        data: {
+          objectId: matter.id,
+          orgId: params.orgId,
+          name: matter.name,
+          bytes: matter.size ?? 0,
+          storageId: matter.storageId,
+          parent: matter.parent,
+          actorId: params.actorId,
+        },
+      },
+    ).catch((err) => console.error('[webhooks] object.upload.confirmed emit failed:', err))
+  }
   return { ok: true, matter }
 }
 

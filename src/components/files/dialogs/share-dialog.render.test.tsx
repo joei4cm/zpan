@@ -111,4 +111,34 @@ describe('ShareDialog privacy selection', () => {
     await waitFor(() => expect(createShare).toHaveBeenCalled())
     expect(vi.mocked(createShare).mock.calls[0]?.[0]).not.toHaveProperty('private')
   })
+
+  it('lets the owner type a custom share password', async () => {
+    renderDialog()
+
+    fireEvent.click(screen.getByRole('switch', { name: 'share.password' }))
+    const input = screen.getByPlaceholderText('share.passwordPlaceholder')
+    fireEvent.change(input, { target: { value: 'my-secret' } })
+    fireEvent.click(screen.getByRole('button', { name: 'share.createButton' }))
+
+    await waitFor(() =>
+      expect(createShare).toHaveBeenCalledWith(
+        expect.objectContaining({
+          matterId: 'matter-1',
+          kind: 'landing',
+          password: 'my-secret',
+        }),
+        expect.anything(),
+      ),
+    )
+  })
+
+  it('blocks creating a password share with an empty password', () => {
+    renderDialog()
+
+    fireEvent.click(screen.getByRole('switch', { name: 'share.password' }))
+    fireEvent.change(screen.getByPlaceholderText('share.passwordPlaceholder'), { target: { value: '   ' } })
+
+    expect(screen.getByRole('button', { name: 'share.createButton' })).toHaveProperty('disabled', true)
+    expect(createShare).not.toHaveBeenCalled()
+  })
 })

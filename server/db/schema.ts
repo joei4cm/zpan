@@ -124,6 +124,22 @@ export const storages = sqliteTable('storages', {
   updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
 })
 
+export const uploadPolicies = sqliteTable(
+  'upload_policies',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
+    priority: integer('priority').notNull().default(0),
+    selectorJson: text('selector_json').notNull().default('{}'),
+    storageIdsJson: text('storage_ids_json').notNull().default('[]'),
+    selectionMode: text('selection_mode').notNull().default('ordered'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (t) => [index('upload_policies_enabled_priority_idx').on(t.enabled, t.priority)],
+)
+
 export const orgQuotas = sqliteTable(
   'org_quotas',
   {
@@ -229,6 +245,109 @@ export const webhookEvents = sqliteTable(
     index('webhook_events_processed_idx').on(t.processedAt),
   ],
 )
+
+export const storeProducts = sqliteTable(
+  'store_products',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    description: text('description').notNull().default(''),
+    kind: text('kind').notNull().default('plan'),
+    storageBytes: integer('storage_bytes').notNull(),
+    trafficBytes: integer('traffic_bytes').notNull().default(0),
+    creditAmount: integer('credit_amount').notNull().default(0),
+    amountCents: integer('amount_cents').notNull(),
+    currency: text('currency').notNull().default('usd'),
+    interval: text('interval'),
+    active: integer('active', { mode: 'boolean' }).notNull().default(true),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (t) => [index('store_products_active_sort_idx').on(t.active, t.sortOrder, t.createdAt)],
+)
+
+export const storeGiftCards = sqliteTable(
+  'store_gift_cards',
+  {
+    id: text('id').primaryKey(),
+    codeHash: text('code_hash').notNull(),
+    codeLast4: text('code_last4').notNull(),
+    storageBytes: integer('storage_bytes').notNull(),
+    trafficBytes: integer('traffic_bytes').notNull().default(0),
+    creditAmount: integer('credit_amount').notNull().default(0),
+    status: text('status').notNull().default('active'),
+    expiresAt: integer('expires_at', { mode: 'timestamp_ms' }),
+    redeemedOrgId: text('redeemed_org_id'),
+    redeemedAt: integer('redeemed_at', { mode: 'timestamp_ms' }),
+    note: text('note'),
+    createdBy: text('created_by').notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (t) => [
+    uniqueIndex('store_gift_cards_code_hash_uniq').on(t.codeHash),
+    index('store_gift_cards_status_idx').on(t.status, t.createdAt),
+  ],
+)
+
+export const storeOrders = sqliteTable(
+  'store_orders',
+  {
+    id: text('id').primaryKey(),
+    orgId: text('org_id').notNull(),
+    userId: text('user_id').notNull(),
+    productId: text('product_id').notNull(),
+    productName: text('product_name').notNull(),
+    storageBytes: integer('storage_bytes').notNull(),
+    trafficBytes: integer('traffic_bytes').notNull().default(0),
+    creditAmount: integer('credit_amount').notNull().default(0),
+    amountCents: integer('amount_cents').notNull(),
+    currency: text('currency').notNull().default('usd'),
+    interval: text('interval'),
+    status: text('status').notNull().default('pending'),
+    stripeSessionId: text('stripe_session_id'),
+    stripeSubscriptionId: text('stripe_subscription_id'),
+    stripeCustomerId: text('stripe_customer_id'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (t) => [
+    index('store_orders_org_created_idx').on(t.orgId, t.createdAt),
+    uniqueIndex('store_orders_stripe_session_uniq').on(t.stripeSessionId).where(sql`${t.stripeSessionId} IS NOT NULL`),
+  ],
+)
+
+export const storeCreditBalances = sqliteTable('store_credit_balances', {
+  orgId: text('org_id').primaryKey(),
+  balance: integer('balance').notNull().default(0),
+  updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+})
+
+export const storeCreditLedger = sqliteTable(
+  'store_credit_ledger',
+  {
+    id: text('id').primaryKey(),
+    orgId: text('org_id').notNull(),
+    delta: integer('delta').notNull(),
+    balanceAfter: integer('balance_after').notNull(),
+    reason: text('reason').notNull(),
+    source: text('source').notNull(),
+    sourceId: text('source_id').notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (t) => [
+    index('store_credit_ledger_org_created_idx').on(t.orgId, t.createdAt),
+    uniqueIndex('store_credit_ledger_source_uniq').on(t.source, t.sourceId),
+  ],
+)
+
+export const storeCustomers = sqliteTable('store_customers', {
+  orgId: text('org_id').primaryKey(),
+  stripeCustomerId: text('stripe_customer_id').notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+  updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+})
 
 export const x402CapacityPurchaseIntents = sqliteTable(
   'x402_capacity_purchase_intents',
@@ -592,6 +711,68 @@ export const announcements = sqliteTable(
   ],
 )
 
+export const outboundWebhookEndpoints = sqliteTable(
+  'outbound_webhook_endpoints',
+  {
+    id: text('id').primaryKey(),
+    url: text('url').notNull(),
+    description: text('description').notNull().default(''),
+    secret: text('secret').notNull(),
+    enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
+    eventTypes: text('event_types').notNull(),
+    createdBy: text('created_by').notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (t) => [index('outbound_webhook_endpoints_enabled_idx').on(t.enabled)],
+)
+
+export const outboundWebhookDeliveries = sqliteTable(
+  'outbound_webhook_deliveries',
+  {
+    id: text('id').primaryKey(),
+    endpointId: text('endpoint_id').notNull(),
+    eventType: text('event_type').notNull(),
+    idempotencyKey: text('idempotency_key').notNull(),
+    payloadJson: text('payload_json').notNull(),
+    status: text('status').notNull().default('pending'),
+    attemptCount: integer('attempt_count').notNull().default(0),
+    nextAttemptAt: integer('next_attempt_at', { mode: 'timestamp_ms' }),
+    lastStatusCode: integer('last_status_code'),
+    lastError: text('last_error'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    deliveredAt: integer('delivered_at', { mode: 'timestamp_ms' }),
+  },
+  (t) => [
+    uniqueIndex('outbound_webhook_deliveries_endpoint_key_uniq').on(t.endpointId, t.idempotencyKey),
+    index('outbound_webhook_deliveries_status_next_idx').on(t.status, t.nextAttemptAt),
+    index('outbound_webhook_deliveries_endpoint_created_idx').on(t.endpointId, t.createdAt),
+  ],
+)
+
+/** Dedicated Subsonic/OpenSubsonic app credentials (never the ZPan account password). */
+export const musicAppCredentials = sqliteTable(
+  'music_app_credentials',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull(),
+    orgId: text('org_id').notNull(),
+    username: text('username').notNull(),
+    // Stored so legacy Subsonic t+s auth can be verified. Treat as a secret.
+    token: text('token').notNull(),
+    label: text('label').notNull().default(''),
+    status: text('status').notNull().default('active'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+    lastUsedAt: integer('last_used_at', { mode: 'timestamp_ms' }),
+  },
+  (t) => [
+    uniqueIndex('music_app_credentials_username_uniq').on(t.username),
+    index('music_app_credentials_user_idx').on(t.userId),
+    index('music_app_credentials_status_idx').on(t.status),
+  ],
+)
+
 export const auditEvents = sqliteTable(
   'audit_events',
   {
@@ -653,6 +834,50 @@ export const objectChanges = sqliteTable(
     occurredAt: integer('occurred_at', { mode: 'timestamp_ms' }).notNull(),
   },
   (t) => [primaryKey({ columns: [t.orgId, t.sequence] }), index('object_changes_occurred_idx').on(t.occurredAt)],
+)
+
+export const syncDevices = sqliteTable(
+  'sync_devices',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull(),
+    orgId: text('org_id').notNull(),
+    name: text('name').notNull(),
+    platform: text('platform').notNull().default('unknown'),
+    appVersion: text('app_version').notNull().default('unknown'),
+    tokenHash: text('token_hash').notNull(),
+    status: text('status').notNull().default('active'),
+    lastSeenAt: integer('last_seen_at', { mode: 'timestamp_ms' }),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (t) => [
+    index('sync_devices_user_idx').on(t.userId),
+    index('sync_devices_org_idx').on(t.orgId),
+    index('sync_devices_token_hash_idx').on(t.tokenHash),
+    index('sync_devices_status_idx').on(t.status),
+  ],
+)
+
+export const syncObjectChanges = sqliteTable(
+  'sync_object_changes',
+  {
+    sequence: integer('sequence').primaryKey({ autoIncrement: true }),
+    orgId: text('org_id').notNull(),
+    objectId: text('object_id').notNull(),
+    parent: text('parent').notNull().default(''),
+    name: text('name').notNull().default(''),
+    action: text('action').notNull(),
+    changeType: text('change_type').notNull(),
+    actorDeviceId: text('actor_device_id'),
+    metadata: text('metadata'),
+    occurredAt: integer('occurred_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (t) => [
+    index('sync_object_changes_org_sequence_idx').on(t.orgId, t.sequence),
+    index('sync_object_changes_object_idx').on(t.objectId),
+    index('sync_object_changes_occurred_idx').on(t.occurredAt),
+  ],
 )
 
 export const statsRollupsHourly = sqliteTable(

@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release tag to deploy (e.g. v2.1.0). Leave empty for latest.'
+        description: 'Git ref on this repository (branch, tag, or SHA). Leave empty to deploy the current branch.'
         required: false
 
 # Prevent overlapping deployments.
@@ -43,27 +43,24 @@ jobs:
             exit 1
           fi
 
-      - name: Resolve release tag
+      # Deploy this repository (the fork), not the upstream saltbo/zpan release.
+      # Upstream's workflow pins saltbo/zpan tags so forks stay on official builds;
+      # this fork must ship local changes such as ZPAN_UNLOCK_FEATURES.
+      - name: Resolve deploy ref
         id: release
         env:
-          GH_TOKEN: ${{ github.token }}
-          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
           if [ -n "$INPUT_VERSION" ]; then
-            TAG="$INPUT_VERSION"
+            REF="$INPUT_VERSION"
           else
-            TAG=$(gh api repos/saltbo/zpan/releases/latest --jq '.tag_name')
+            REF="$GITHUB_SHA"
           fi
-          if [ -z "$TAG" ]; then
-            echo "::error::No release found in saltbo/zpan"
-            exit 1
-          fi
-          echo "version=$TAG" >> "$GITHUB_OUTPUT"
-          echo "### 🚀 Deploying $TAG" >> "$GITHUB_STEP_SUMMARY"
+          echo "version=$REF" >> "$GITHUB_OUTPUT"
+          echo "### 🚀 Deploying $REF from $GITHUB_REPOSITORY" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/checkout@v6
         with:
-          repository: saltbo/zpan
           ref: ${{ steps.release.outputs.version }}
 
       - uses: pnpm/action-setup@v6
@@ -94,44 +91,6 @@ jobs:
           fi
           echo "id=$DB_ID" >> "$GITHUB_OUTPUT"
 
-      - name: Ensure cache KV namespace exists
-        id: kv
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          KV_ID=$(pnpm exec wrangler kv namespace list | jq -r '.[] | select(.title == "zpan-cache") | .id')
-          if [ -z "$KV_ID" ]; then
-            KV_ID=$(curl --fail-with-body -sS -X POST \
-              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces" \
-              -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-              -H "Content-Type: application/json" \
-              -d '{"title":"zpan-cache"}' | jq -er '.result.id')
-          fi
-          if [[ ! "$KV_ID" =~ ^[a-f0-9]{32}$ ]]; then
-            echo "::error::Failed to obtain cache KV namespace ID. Check Workers KV Storage:Edit permission."
-            exit 1
-          fi
-          echo "id=$KV_ID" >> "$GITHUB_OUTPUT"
-
-      - name: Patch production cache KV binding
-        env:
-          KV_ID: ${{ steps.kv.outputs.id }}
-        run: |
-          python3 - <<'PYTHON'
-          import os
-          import re
-          from pathlib import Path
-
-          path = Path("wrangler.toml")
-          config = path.read_text()
-          pattern = r'(\[\[kv_namespaces\]\]\s*binding = "CACHE_KV"\s*id = ")[^"]*(")'
-          config, count = re.subn(pattern, lambda match: match[1] + os.environ["KV_ID"] + match[2], config)
-          if count != 1:
-              raise SystemExit("Expected exactly one production CACHE_KV binding")
-          path.write_text(config)
-          PYTHON
-
       - name: Ensure Queue exists
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -145,6 +104,46 @@ jobs:
             exit 1
           else
             echo "Created queue: zpan-archive-jobs"
+          fi
+
+      - name: Ensure KV namespace exists
+        id: kv
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set +e
+          LIST_JSON=$(pnpm exec wrangler kv namespace list 2>/tmp/kv-list.err)
+          KV_ID=$(printf '%s' "$LIST_JSON" | jq -r '.[]? | select(.title == "zpan-cache") | .id' 2>/dev/null | head -n1)
+          if [ -z "$KV_ID" ] || [ "$KV_ID" = "null" ]; then
+            # Already created in a previous run but list may still fail; also handle
+            # "already exists" / Success! output from wrangler kv namespace create.
+            CREATE_OUT=$(pnpm exec wrangler kv namespace create zpan-cache 2>&1)
+            # wrangler prints: id = "<32-hex>" (line starts with id, no leading space)
+            KV_ID=$(printf '%s' "$CREATE_OUT" | sed -n 's/^id = "\([^"]*\)"/\1/p' | head -n1)
+            if [ -z "$KV_ID" ] || [ "$KV_ID" = "null" ]; then
+              KV_ID=$(printf '%s' "$CREATE_OUT" | grep -oE '[0-9a-f]{32}' | head -n1)
+            fi
+            if [ -z "$KV_ID" ] || [ "$KV_ID" = "null" ]; then
+              # Re-list after a create race / already-exists case.
+              LIST_JSON=$(pnpm exec wrangler kv namespace list 2>/tmp/kv-list.err)
+              KV_ID=$(printf '%s' "$LIST_JSON" | jq -r '.[]? | select(.title == "zpan-cache") | .id' 2>/dev/null | head -n1)
+            fi
+            if [ -z "$KV_ID" ] || [ "$KV_ID" = "null" ]; then
+              echo "KV list stderr:" >&2
+              cat /tmp/kv-list.err >&2 || true
+              echo "KV create output:" >&2
+              printf '%s\n' "$CREATE_OUT" >&2
+            fi
+          fi
+          set -e
+          if [ -n "$KV_ID" ] && [ "$KV_ID" != "null" ]; then
+            echo "Using KV namespace: $KV_ID"
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+            echo "id=$KV_ID" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Workers KV is unavailable (token needs Account → Workers KV Storage:Edit, or recreate the token after editing). Deploying with in-memory cache."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
           fi
 
       # Avatars are self-hosted in R2 on Workers (the PUBLIC_IMAGES binding). Provision the
@@ -204,8 +203,25 @@ jobs:
           echo "${{ steps.r2.outputs.url }}" | pnpm exec wrangler secret put PUBLIC_IMAGES_URL
           echo "Set PUBLIC_IMAGES_URL = ${{ steps.r2.outputs.url }}"
 
-      - name: Patch wrangler.toml with D1 database ID
-        run: sed -i "s/database_id = \"[^\"]*\"/database_id = \"${{ steps.d1.outputs.id }}\"/" wrangler.toml
+      - name: Patch wrangler.toml with D1 and KV IDs
+        env:
+          KV_OK: ${{ steps.kv.outputs.ok }}
+          KV_ID: ${{ steps.kv.outputs.id }}
+          D1_ID: ${{ steps.d1.outputs.id }}
+        run: |
+          sed -i "s/database_id = \"[^\"]*\"/database_id = \"$D1_ID\"/" wrangler.toml
+          if [ "$KV_OK" = "true" ]; then
+            # First `id = "..."` is production CACHE_KV; preview KV keeps the stub id.
+            sed -i "0,/^id = \"/{s/^id = \"[^\"]*\"/id = \"$KV_ID\"/}" wrangler.toml
+          else
+            sed -i 's/ZPAN_CACHE_MODE = "distributed"/ZPAN_CACHE_MODE = "memory"/' wrangler.toml
+            awk '
+              /^\[\[kv_namespaces\]\]$/ { skip=1; next }
+              skip && /^\[/ { skip=0 }
+              !skip
+            ' wrangler.toml > wrangler.toml.tmp && mv wrangler.toml.tmp wrangler.toml
+            echo "Removed CACHE_KV binding; using ZPAN_CACHE_MODE=memory"
+          fi
 
       - name: Set BETTER_AUTH_SECRET (first deploy only)
         env:
@@ -224,6 +240,30 @@ jobs:
             echo "BETTER_AUTH_SECRET already set, skipping"
           fi
 
+      # Local commerce (ZPAN_UNLOCK_FEATURES) charges via the operator's Stripe
+      # account. Sync keys from GitHub Actions secrets into Worker secrets when
+      # present; leave existing Worker secrets untouched when the GitHub secret
+      # is empty so a redeploy without Stripe config does not wipe production.
+      - name: Sync Stripe secrets for local store
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+        run: |
+          if [ -n "$STRIPE_SECRET_KEY" ]; then
+            printf '%s' "$STRIPE_SECRET_KEY" | pnpm exec wrangler secret put STRIPE_SECRET_KEY
+            echo "Set STRIPE_SECRET_KEY from GitHub secret"
+          else
+            echo "STRIPE_SECRET_KEY not set in GitHub secrets; skipping"
+          fi
+          if [ -n "$STRIPE_WEBHOOK_SECRET" ]; then
+            printf '%s' "$STRIPE_WEBHOOK_SECRET" | pnpm exec wrangler secret put STRIPE_WEBHOOK_SECRET
+            echo "Set STRIPE_WEBHOOK_SECRET from GitHub secret"
+          else
+            echo "STRIPE_WEBHOOK_SECRET not set in GitHub secrets; skipping"
+          fi
+
       # vite build runs the @cloudflare/vite-plugin, which writes the deploy
       # config (dist/zpan/wrangler.json) that the subsequent wrangler deploy
       # consumes: it resolves the assets directory to dist/client and inlines
@@ -235,6 +275,28 @@ jobs:
           ZPAN_APP_VERSION: ${{ steps.release.outputs.version }}
           ZPAN_APP_COMMIT: ${{ github.sha }}
         run: pnpm build
+
+      # This fork's D1 predates upstream's 0098_drop-account-issuer. When the
+      # column is already gone, SQLite cannot make DROP COLUMN idempotent, so
+      # mark that migration as applied instead of failing the whole deploy.
+      - name: Reconcile D1 migration history
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          query() {
+            pnpm exec wrangler d1 execute zpan-db --remote --json --command "$1"
+          }
+          echo "Applied migrations (tail):"
+          query "SELECT name FROM d1_migrations ORDER BY id DESC LIMIT 10" | jq -r '.[0].results[]?.name' || true
+
+          HAS_ISSUER=$(query "SELECT COUNT(*) AS n FROM pragma_table_info('account') WHERE name = 'issuer'" | jq -r '.[0].results[0].n')
+          RECORDED=$(query "SELECT COUNT(*) AS n FROM d1_migrations WHERE name = '0098_drop-account-issuer.sql'" | jq -r '.[0].results[0].n')
+          echo "account.issuer present: $HAS_ISSUER; 0098 recorded: $RECORDED"
+          if [ "$HAS_ISSUER" = "0" ] && [ "$RECORDED" = "0" ]; then
+            query "INSERT INTO d1_migrations (name) VALUES ('0098_drop-account-issuer.sql')"
+            echo "Marked 0098_drop-account-issuer.sql as applied (column already dropped)"
+          fi
 
       - name: Deploy
         env:

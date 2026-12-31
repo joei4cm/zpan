@@ -113,11 +113,14 @@ Deploy via GitHub Actions with zero server management. Free tier covers personal
 2. In your fork, go to **Settings → Secrets and variables → Actions** and add:
    - `CLOUDFLARE_ACCOUNT_ID` — found on the [Cloudflare dashboard](https://dash.cloudflare.com/) sidebar
    - `CLOUDFLARE_API_TOKEN` — create one [here](https://dash.cloudflare.com/profile/api-tokens) with **Workers Scripts:Edit**, **D1:Edit**, **Workers KV Storage:Edit**, and **R2 Storage:Edit** permissions (R2 scope is needed to auto-provision the avatar/logo bucket)
+   - Optional local store: set Stripe keys in **Admin → Storage Plans**, or provide `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` (deploy workflow can sync these into Worker secrets; env overrides admin UI). Point the Stripe webhook at `https://<your-worker>/api/store/webhook`.
 3. Go to the **Actions** tab, select **Deploy to Cloudflare Workers**, and click **Run workflow**
 
 After initial setup, the workflow runs automatically every time you sync your fork with the latest release.
 
 The deployment token is used only by GitHub Actions and Wrangler. Image custom domains and a dedicated WebDAV hostname need extra permissions, described in the [Cloudflare Workers guide](https://zpan.space/docs/deployment/cloudflare/).
+
+The workflow does not create a user-file bucket. After you register the first admin, add Cloudflare R2 (or any S3-compatible bucket) under **Admin → Storages**. Storages needs a separate R2 **S3 API token** (Access Key + Secret). Fork-specific notes: [Cloudflare Workers and R2](docs/cloudflare.md).
 
 ### AWS Lambda
 
@@ -164,6 +167,8 @@ Vercel, Netlify, Azure Functions and Google Cloud Run are supported too. Every r
 ## Documentation
 
 User, administrator and deployment guides are at [zpan.space/docs](https://zpan.space/docs/).
+
+Fork notes for Cloudflare R2 after deploy: [Cloudflare Workers and R2](docs/cloudflare.md).
 
 What we plan to build next is in the [roadmap](ROADMAP.md).
 
