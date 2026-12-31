@@ -252,7 +252,7 @@ export async function listShareObjects(
   if (share.kind !== 'landing') return { ok: false, error: notFound('Share not found or revoked') }
   if (matter.dirtype === DirType.FILE) return { ok: false, error: badRequest('Not a folder share') }
 
-  if (checkAccessGate(share.passwordHash, recipients, viewerId, accessCookie) === 'password_required')
+  if (checkAccessGate(share.passwordHash, recipients, viewerId, accessCookie, share.creatorId) === 'password_required')
     return { ok: false, error: passwordRequired() }
 
   if (share.expiresAt && share.expiresAt < now) return { ok: false, error: expiredError('Share has expired') }
@@ -301,7 +301,7 @@ export async function readShareReadme(deps: ShareDeps, params: ReadShareReadmePa
   const { share, matter, recipients } = resolved
   if (share.kind !== 'landing' || matter.dirtype === DirType.FILE)
     return { ok: false, error: notFound('README.md not found') }
-  if (checkAccessGate(share.passwordHash, recipients, viewerId, accessCookie) === 'password_required')
+  if (checkAccessGate(share.passwordHash, recipients, viewerId, accessCookie, share.creatorId) === 'password_required')
     return { ok: false, error: passwordRequired() }
   if (share.expiresAt && share.expiresAt < now) return { ok: false, error: expiredError('Share has expired') }
 
@@ -381,7 +381,7 @@ export async function downloadShareObject(
 
   if (matterId === null) return { ok: false, error: badRequest('Invalid reference') }
 
-  if (checkAccessGate(share.passwordHash, recipients, viewerId, accessCookie) === 'password_required')
+  if (checkAccessGate(share.passwordHash, recipients, viewerId, accessCookie, share.creatorId) === 'password_required')
     return { ok: false, error: passwordRequired() }
 
   if (share.expiresAt && share.expiresAt < new Date()) return { ok: false, error: expiredError('Share has expired') }
@@ -712,7 +712,10 @@ export async function saveShare(deps: ShareDeps, params: SaveShareParams): Promi
       ),
     }
 
-  if (checkAccessGate(share.passwordHash, recipients, currentUserId, accessCookie) === 'password_required')
+  if (
+    checkAccessGate(share.passwordHash, recipients, currentUserId, accessCookie, share.creatorId) ===
+    'password_required'
+  )
     return { ok: false, error: passwordRequired('Authentication required for password-protected share') }
 
   if (params.boundTargetOrgId && targetOrgId !== params.boundTargetOrgId) return { ok: false, error: forbidden() }
@@ -855,8 +858,12 @@ export function checkAccessGate(
   recipients: ShareRecipientRecord[],
   userId: string | null,
   cookieValue: string | undefined,
+  creatorId?: string | null,
 ): 'ok' | 'password_required' {
   if (!passwordHash) return 'ok'
+  // The share page already treats the creator as unlocked. Content routes must
+  // use the same rule, or a signed-in owner sees the folder and then gets 401.
+  if (userId && creatorId && userId === creatorId) return 'ok'
   if (userId && isAccessibleByUser(recipients, userId)) return 'ok'
   if (cookieValue === 'ok') return 'ok'
   return 'password_required'

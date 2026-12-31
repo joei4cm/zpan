@@ -488,6 +488,18 @@ describe('listShareObjects', () => {
     )
   })
 
+  it('lets the signed-in creator list a password-protected folder [spec: shares/creator-password-bypass]', async () => {
+    const pw = { ...landingShare, passwordHash: 'hash' } as ShareRecord
+    const list = vi.fn(async () => emptyMatterList)
+    const { deps } = makeDeps({
+      share: { resolveByToken: async () => okResolution({ share: pw, matter: folderMatter }) },
+      matter: { list },
+    })
+    const out = await listShareObjects(deps, { ...baseParams, viewerId: 'creator-1', accessCookie: undefined })
+    expect(out.ok).toBe(true)
+    expect(list).toHaveBeenCalled()
+  })
+
   it('returns expired before checking the path', async () => {
     const expired = { ...landingShare, expiresAt: new Date('2000-01-01') } as ShareRecord
     const { deps } = makeDeps({
@@ -609,6 +621,22 @@ describe('readShareReadme', () => {
       undefined,
       'Password required',
     )
+  })
+
+  it('lets the signed-in creator read a password-protected README', async () => {
+    const protectedShare = { ...landingShare, passwordHash: 'hash' } as ShareRecord
+    const listDirectActiveChildren = vi.fn(async () => [readme])
+    const getObjectBytes = vi.fn(async () => new TextEncoder().encode('# Folder guide'))
+    const { deps } = makeDeps({
+      share: {
+        resolveByToken: async () => okResolution({ share: protectedShare, matter: folderMatter }),
+        listDirectActiveChildren,
+      },
+      s3: { getObjectBytes },
+    })
+
+    const out = await readShareReadme(deps, { ...baseParams, viewerId: 'creator-1', accessCookie: undefined })
+    expect(out).toEqual({ ok: true, content: '# Folder guide' })
   })
 
   it('rejects README access for file shares', async () => {

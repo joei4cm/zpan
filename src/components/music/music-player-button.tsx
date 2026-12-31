@@ -77,6 +77,12 @@ export function MusicPlayerButton() {
   const tracks = player.playlist
 
   async function handlePlay(track: MusicTrack) {
+    // Share pages already resolved a preview or download URL. Those refs are
+    // not drive object ids, so refreshing through getObject would fail.
+    if (track.previewUrl || track.downloadUrl.startsWith('/api/shares/')) {
+      player.play(track)
+      return
+    }
     try {
       const item = await getObject(track.id)
       player.play({ ...track, ...toPreviewFile(item) })

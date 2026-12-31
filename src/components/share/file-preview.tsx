@@ -1,10 +1,11 @@
 import type { ShareView } from '@shared/types'
 import { useQuery } from '@tanstack/react-query'
 import { AlertCircle, File } from 'lucide-react'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { loadErrorMessage } from '@/components/errors/load-error-alert'
 import { FilePreviewContent, type PreviewFile } from '@/components/preview/file-preview-content'
-import { buildShareObjectUrl, resolveSharePreviewUrl } from '@/lib/api'
+import { ApiError, buildShareObjectUrl, resolveSharePreviewUrl } from '@/lib/api'
 import { getPreviewType } from '@/lib/file-types'
 
 // A preview grant stays valid for an hour; fetch a new one before it lapses
@@ -18,9 +19,10 @@ export function isPreviewable(name: string, type: string): boolean {
 interface FilePreviewProps {
   token: string
   share: ShareView
+  onPasswordRequired?: () => void
 }
 
-export function FilePreview({ token, share }: FilePreviewProps) {
+export function FilePreview({ token, share, onPasswordRequired }: FilePreviewProps) {
   const { t } = useTranslation()
   const previewType = getPreviewType(share.matter.name, share.matter.type)
   const previewable = previewType !== 'unsupported'
@@ -32,6 +34,9 @@ export function FilePreview({ token, share }: FilePreviewProps) {
     refetchOnWindowFocus: false,
     retry: false,
   })
+  useEffect(() => {
+    if (grant.error instanceof ApiError && grant.error.status === 401) onPasswordRequired?.()
+  }, [grant.error, onPasswordRequired])
   const file: PreviewFile = {
     id: share.rootRef,
     name: share.matter.name,

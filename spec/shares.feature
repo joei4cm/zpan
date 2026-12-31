@@ -21,6 +21,12 @@ Feature: Shares
     When they create a landing share with a password
     Then the password hash is stored
 
+  @shares/creator-password-bypass @api
+  Scenario: The signed-in creator can open their own password-protected share
+    Given a password-protected folder share
+    When the creator lists its contents while signed in
+    Then the listing succeeds without a share password cookie
+
   @shares/create-recipients @api
   Scenario: A landing share can name recipients
     Given an authenticated user

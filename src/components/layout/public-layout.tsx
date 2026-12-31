@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { useBranding } from '@/components/branding/BrandingProvider'
 import { PreferenceControls } from '@/components/layout/preference-controls'
+import { MusicPlayerButton } from '@/components/music/music-player-button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import {
@@ -68,6 +69,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
 
           <div className="flex items-center gap-2">
             <PreferenceControls />
+            <MusicPlayerButton />
 
             {user ? (
               <DropdownMenu>
