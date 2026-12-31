@@ -207,7 +207,7 @@ export function ShareLanding({ token, share, onPasswordRequired }: ShareLandingP
   return (
     <>
       <ShareSummary token={token} share={share} canSave={canSave} onSave={() => setSaveDialogOpen(true)} />
-      {share.previewOnly && <p className="text-sm text-muted-foreground">{t('share.previewOnlyNotice')}</p>}
+      {share.previewOnly && <p className="mb-3 text-sm text-muted-foreground">{t('share.previewOnlyNotice')}</p>}
       {share.mediaMode ? (
         <ShareMediaPlaylist token={token} previewOnly={!!share.previewOnly} onPasswordRequired={onPasswordRequired} />
       ) : share.matter.isFolder ? (
