@@ -2279,6 +2279,58 @@ describe('Public share routes', () => {
       expect(body.items.map((item) => item.name)).toContain('song.mp3')
     })
 
+    it('refuses download and save for a preview-only share [spec: shares/preview-only]', async () => {
+      const { app, db } = await createTestApp()
+      const headers = await authedHeaders(app)
+      await insertStorage(db)
+      const orgId = await getOrgId(db)
+      const creatorId = await getUserId(db)
+      await insertFile(db, orgId, { id: 'PrevOnly1', name: 'clip.mp4' })
+      const created = await createShare(app, headers, {
+        matterId: 'PrevOnly1',
+        kind: 'landing',
+        previewOnly: true,
+      })
+      expect(created.status).toBe(201)
+      const share = (await created.json()) as { token: string; previewOnly: boolean }
+      expect(share.previewOnly).toBe(true)
+
+      const view = await app.request(`/api/shares/${share.token}`)
+      const viewBody = (await view.json()) as { previewOnly: boolean; rootRef: string }
+      expect(viewBody.previewOnly).toBe(true)
+
+      const download = await app.request(`/api/shares/${share.token}/objects/${viewBody.rootRef}`, { redirect: 'manual' })
+      expect(download.status).toBe(403)
+
+      const save = await app.request(`/api/shares/${share.token}/objects`, {
+        method: 'POST',
+        headers: { ...headers, 'content-type': 'application/json' },
+        body: JSON.stringify({ targetOrgId: orgId, targetParent: '' }),
+      })
+      expect(save.status).toBe(403)
+    })
+
+    it('lists folder audio and video when media mode is on [spec: shares/media-mode]', async () => {
+      const { app, db } = await createTestApp()
+      const headers = await authedHeaders(app)
+      await insertStorage(db)
+      const orgId = await getOrgId(db)
+      const creatorId = await getUserId(db)
+      await insertFolder(db, orgId, { id: 'MediaDir1', name: 'Album' })
+      await insertFile(db, orgId, { id: 'MediaSong1', name: 'song.mp3', parent: 'Album' })
+      await db.run(sql`UPDATE matters SET type = 'audio/mpeg' WHERE id = 'MediaSong1'`)
+      await insertFile(db, orgId, { id: 'MediaNote1', name: 'notes.txt', parent: 'Album' })
+      const created = await createShare(app, headers, { matterId: 'MediaDir1', kind: 'landing', mediaMode: true })
+      expect(created.status).toBe(201)
+      const share = (await created.json()) as { token: string; mediaMode: boolean }
+      expect(share.mediaMode).toBe(true)
+
+      const res = await app.request(`/api/shares/${share.token}/media`)
+      expect(res.status).toBe(200)
+      const body = (await res.json()) as { items: Array<{ name: string }> }
+      expect(body.items.map((item) => item.name)).toEqual(['song.mp3'])
+    })
+
     it('returns items and breadcrumb for folder share', async () => {
       const { app, db } = await createTestApp()
       await authedHeaders(app)

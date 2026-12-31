@@ -22,6 +22,7 @@ interface MediaPreviewProps {
   previewType: PreviewType
   /** Subtitle files found next to a video. */
   subtitles?: readonly SidecarSubtitle[]
+  allowDownload?: boolean
 }
 
 const NO_SUBTITLES: readonly SidecarSubtitle[] = []
@@ -66,14 +67,42 @@ export function MediaPreview({
   filename,
   previewType,
   subtitles = NO_SUBTITLES,
+  allowDownload = true,
 }: MediaPreviewProps) {
-  if (previewType === 'audio') return <AudioPreview url={url} downloadUrl={downloadUrl} filename={filename} />
-  return <VideoPreview url={url} downloadUrl={downloadUrl} filename={filename} subtitles={subtitles} />
+  if (previewType === 'audio')
+    return <AudioPreview url={url} downloadUrl={downloadUrl} filename={filename} allowDownload={allowDownload} />
+  return (
+    <VideoPreview
+      url={url}
+      downloadUrl={downloadUrl}
+      filename={filename}
+      subtitles={subtitles}
+      allowDownload={allowDownload}
+    />
+  )
 }
 
-function AudioPreview({ url, downloadUrl, filename }: { url: string; downloadUrl: string; filename: string }) {
+function AudioPreview({
+  url,
+  downloadUrl,
+  filename,
+  allowDownload,
+}: {
+  url: string
+  downloadUrl: string
+  filename: string
+  allowDownload: boolean
+}) {
   const [failed, setFailed] = useState(false)
-  if (failed) return <PlaybackUnavailable url={downloadUrl} filename={filename} message="preview.audioUnsupported" />
+  if (failed)
+    return (
+      <PlaybackUnavailable
+        url={downloadUrl}
+        filename={filename}
+        message="preview.audioUnsupported"
+        allowDownload={allowDownload}
+      />
+    )
   return <Player src={url} title={filename} viewType="audio" onFailure={() => setFailed(true)} />
 }
 
@@ -82,11 +111,13 @@ function VideoPreview({
   downloadUrl,
   filename,
   subtitles,
+  allowDownload,
 }: {
   url: string
   downloadUrl: string
   filename: string
   subtitles: readonly SidecarSubtitle[]
+  allowDownload: boolean
 }) {
   const { t } = useTranslation()
   const [source, setSource] = useState<VideoSource>({ kind: 'probing' })
@@ -135,7 +166,14 @@ function VideoPreview({
   }
 
   if (source.kind === 'unsupported') {
-    return <PlaybackUnavailable url={downloadUrl} filename={filename} message={unsupportedMessage(source.reason)} />
+    return (
+      <PlaybackUnavailable
+        url={downloadUrl}
+        filename={filename}
+        message={unsupportedMessage(source.reason)}
+        allowDownload={allowDownload}
+      />
+    )
   }
 
   const src: MediaSrc =
@@ -220,7 +258,17 @@ function Player({ src, title, viewType, onFailure, onProviderSetup, children }: 
   )
 }
 
-function PlaybackUnavailable({ url, filename, message }: { url: string; filename: string; message: string }) {
+function PlaybackUnavailable({
+  url,
+  filename,
+  message,
+  allowDownload = true,
+}: {
+  url: string
+  filename: string
+  message: string
+  allowDownload?: boolean
+}) {
   const { t } = useTranslation()
   return (
     <div className="flex h-full min-h-[300px] flex-col items-center justify-center gap-4 p-8 text-center">
@@ -233,12 +281,14 @@ function PlaybackUnavailable({ url, filename, message }: { url: string; filename
       </div>
       <div className="mt-2 flex flex-wrap justify-center gap-2">
         <ExternalPlayerMenu url={url} />
-        <Button asChild size="sm">
-          <a href={url} download={filename} target="_blank" rel="noopener noreferrer">
-            <DownloadIcon className="mr-2 size-4" />
-            {t('preview.download')}
-          </a>
-        </Button>
+        {allowDownload && (
+          <Button asChild size="sm">
+            <a href={url} download={filename} target="_blank" rel="noopener noreferrer">
+              <DownloadIcon className="mr-2 size-4" />
+              {t('preview.download')}
+            </a>
+          </Button>
+        )}
       </div>
     </div>
   )

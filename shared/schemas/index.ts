@@ -288,6 +288,7 @@ export {
   listSharesQuerySchema,
   shareKindSchema,
   shareObjectItemSchema,
+  shareMediaResponseSchema,
   shareObjectsResponseSchema,
   shareReadmeResponseSchema,
   shareRecipientSchema,

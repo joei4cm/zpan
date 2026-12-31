@@ -21,6 +21,18 @@ Feature: Shares
     When they create a landing share with a password
     Then the password hash is stored
 
+  @shares/preview-only @api
+  Scenario: A preview-only share refuses downloads and saves
+    Given a landing share created with preview-only
+    When a visitor downloads or saves it
+    Then those actions are refused and preview still works
+
+  @shares/media-mode @api
+  Scenario: Media mode lists audio and video in a shared folder
+    Given a folder share created with media mode
+    When a visitor lists share media
+    Then audio and video files are returned
+
   @shares/creator-password-bypass @api
   Scenario: The signed-in creator can open their own password-protected share
     Given a password-protected folder share

@@ -134,6 +134,7 @@ import {
   listOutboundWebhookEndpoints,
   listQuotas,
   listReceivedShares,
+  listShareMedia,
   listShareObjects,
   listShares,
   listShowEpisodes,
@@ -3701,6 +3702,8 @@ describe('api', () => {
         creatorName: 'Alice',
         creatorUsername: 'alice',
         requiresPassword: false,
+        previewOnly: false,
+        mediaMode: false,
         expired: false,
         exhausted: false,
         accessibleByUser: false,
@@ -3823,6 +3826,22 @@ describe('api', () => {
       vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: 'Invalid password' }, false, 403))
 
       await expect(verifySharePassword('tok123', 'wrong')).rejects.toThrow('Invalid password')
+    })
+  })
+
+  describe('listShareMedia', () => {
+    it('calls GET /api/shares/:token/media and returns items', async () => {
+      const payload = { items: [{ ref: 'r1', name: 'song.mp3', type: 'audio/mpeg', size: 12, isFolder: false }] }
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(payload))
+      const result = await listShareMedia('tok123')
+      expect(result).toEqual(payload)
+      const [url] = vi.mocked(fetch).mock.calls[0] as [string]
+      expect(url).toContain('/api/shares/tok123/media')
+    })
+
+    it('throws on error response', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: 'Password required' }, false, 401))
+      await expect(listShareMedia('tok123')).rejects.toThrow('Password required')
     })
   })
 

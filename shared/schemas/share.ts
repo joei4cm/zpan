@@ -29,6 +29,8 @@ export const createShareSchema = z.object({
   downloadLimit: z.number().int().positive().optional(),
   recipients: z.array(shareRecipientSchema).optional(),
   private: z.boolean().default(false),
+  previewOnly: z.boolean().default(false),
+  mediaMode: z.boolean().default(false),
 })
 
 export type CreateShareInput = z.input<typeof createShareSchema>
@@ -46,6 +48,8 @@ export const createShareRequestSchema = z.object({
   downloadLimit: z.number().int().positive().optional(),
   recipients: z.array(shareRecipientSchema).optional(),
   private: z.boolean().default(false),
+  previewOnly: z.boolean().default(false),
+  mediaMode: z.boolean().default(false),
 })
 
 export type CreateShareRequest = z.input<typeof createShareRequestSchema>
@@ -72,6 +76,12 @@ export const shareReadmeResponseSchema = z.object({
 })
 
 export type ShareReadmeResponse = z.infer<typeof shareReadmeResponseSchema>
+
+export const shareMediaResponseSchema = z.object({
+  items: z.array(shareObjectItemSchema),
+})
+
+export type ShareMediaResponse = z.infer<typeof shareMediaResponseSchema>
 
 export const saveShareRequestSchema = z.object({
   targetOrgId: opaqueIdSchema,

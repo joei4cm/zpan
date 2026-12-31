@@ -16,6 +16,7 @@ export interface PreviewFile {
   // share previews through a grant that does not count against its download limit.
   previewUrl?: string
   subtitles?: SidecarSubtitle[]
+  allowDownload?: boolean
 }
 
 export function previewSource(file: PreviewFile): string {
@@ -52,7 +53,15 @@ export function PreviewDownloadButton({ url, filename, compact }: PreviewDownloa
   )
 }
 
-function FilePreviewContentInner({ file, previewType }: { file: PreviewFile; previewType: PreviewType }) {
+function FilePreviewContentInner({
+  file,
+  previewType,
+  allowDownload,
+}: {
+  file: PreviewFile
+  previewType: PreviewType
+  allowDownload: boolean
+}) {
   const { t } = useTranslation()
   const url = previewSource(file)
 
@@ -78,23 +87,32 @@ function FilePreviewContentInner({ file, previewType }: { file: PreviewFile; pre
           filename={file.name}
           previewType={previewType}
           subtitles={file.subtitles}
+          allowDownload={allowDownload}
         />
       )
     default:
       return (
         <div className="flex h-full min-h-64 flex-col items-center justify-center gap-4 p-8 text-center">
           <p className="text-muted-foreground">{t('preview.unsupported')}</p>
-          <PreviewDownloadButton url={file.downloadUrl} filename={file.name} />
+          {allowDownload && <PreviewDownloadButton url={file.downloadUrl} filename={file.name} />}
         </div>
       )
   }
 }
 
-export function FilePreviewContent({ file, previewType }: { file: PreviewFile; previewType: PreviewType }) {
+export function FilePreviewContent({
+  file,
+  previewType,
+  allowDownload = true,
+}: {
+  file: PreviewFile
+  previewType: PreviewType
+  allowDownload?: boolean
+}) {
   const { t } = useTranslation()
   return (
     <Suspense fallback={<p className="p-4 text-center text-muted-foreground">{t('common.loading')}</p>}>
-      <FilePreviewContentInner file={file} previewType={previewType} />
+      <FilePreviewContentInner file={file} previewType={previewType} allowDownload={allowDownload} />
     </Suspense>
   )
 }

@@ -11,7 +11,7 @@
 
 import { createHmac } from 'node:crypto'
 import { DirType } from '@shared/constants'
-import type { CreateShareRequest, ShareObjectsResponse } from '@shared/schemas/share'
+import type { CreateShareRequest, ShareObjectItem, ShareObjectsResponse } from '@shared/schemas/share'
 import { isAccessibleByUser } from '../domain/share'
 import { escapeHtml } from '../lib/html'
 import { verifyPassword as verifyPasswordHash } from '../lib/password'
@@ -94,6 +94,8 @@ export type ShareViewerDto = {
   accessibleByUser: boolean
   downloads: number
   views: number
+  previewOnly: boolean
+  mediaMode: boolean
   rootRef: string
 }
 
@@ -145,6 +147,8 @@ async function composeShareView(
     accessibleByUser,
     downloads: share.downloads,
     views: share.views,
+    previewOnly: !!share.previewOnly,
+    mediaMode: !!share.mediaMode,
     rootRef: encodeChildRef(share.token, matter.id),
   }
 
@@ -280,6 +284,53 @@ export async function listShareObjects(
   }
 }
 
+export function isShareMediaFile(matter: { dirtype?: number | null; name: string; type: string }): boolean {
+  if (matter.dirtype != null && matter.dirtype !== DirType.FILE) return false
+  const type = matter.type.toLowerCase()
+  return (
+    type.startsWith('audio/') ||
+    type.startsWith('video/') ||
+    /\.(mp3|wav|ogg|flac|aac|m4a|wma|mp4|m4v|mov|webm|mkv)$/i.test(matter.name)
+  )
+}
+
+export async function listShareMedia(
+  deps: ShareDeps,
+  params: { token: string; viewerId: string | null; accessCookie: string | undefined; now?: Date },
+): Promise<{ ok: true; items: ShareObjectItem[] } | { ok: false; error: AppError }> {
+  const { token, viewerId, accessCookie, now = new Date() } = params
+  const resolved = await deps.share.resolveByToken(token)
+  if (resolved.status !== 'ok') {
+    if (resolved.status === 'matter_trashed') return { ok: false, error: expiredError('File no longer available') }
+    return { ok: false, error: notFound('Share not found or revoked') }
+  }
+  const { share, matter, recipients } = resolved
+  if (share.kind !== 'landing') return { ok: false, error: notFound('Share not found or revoked') }
+  if (checkAccessGate(share.passwordHash, recipients, viewerId, accessCookie, share.creatorId) === 'password_required')
+    return { ok: false, error: passwordRequired() }
+  if (share.expiresAt && share.expiresAt < now) return { ok: false, error: expiredError('Share has expired') }
+
+  const media =
+    matter.dirtype === DirType.FILE
+      ? isShareMediaFile(matter)
+        ? [matter]
+        : []
+      : (await deps.share.listActiveDescendants(matter.orgId, folderRootPath(matter))).filter((child) =>
+          isShareMediaFile(child),
+        )
+
+  return {
+    ok: true,
+    items: media.map((child) => ({
+      ref: encodeChildRef(token, child.id),
+      name: child.name,
+      type: child.type,
+      size: child.size,
+      isFolder: false,
+    })),
+  }
+}
+
 // ─── GET /:token/readme — root README.md content ────────────────────────────
 
 const MAX_SHARE_README_BYTES = 1024 * 1024
@@ -396,7 +447,9 @@ export async function downloadShareObject(
     return { ok: false, error: badRequest('Cannot download a folder directly') }
   }
 
-  if (!(await deps.share.hasDownloadsAvailable(share.id)))
+  if (share.previewOnly && purpose !== 'preview') return { ok: false, error: forbidden('This share is preview-only') }
+
+  if (!share.previewOnly && !(await deps.share.hasDownloadsAvailable(share.id)))
     return { ok: false, error: expiredError('Download limit exceeded') }
 
   const storage = await deps.storages.get(targetMatter.storageId)
@@ -513,6 +566,8 @@ export type CreatedShare = {
   expiresAt: Date | null
   downloadLimit: number | null
   private: boolean
+  previewOnly: boolean
+  mediaMode: boolean
 }
 
 export type CreateShareOutcome = { ok: true; share: CreatedShare } | { ok: false; error: AppError }
@@ -524,6 +579,12 @@ const CREATE_SHARE_ERRORS: Record<CreateShareError['code'], AppError> = {
   DIRECT_NO_FOLDER: badRequest('Direct shares cannot be folders', 'DIRECT_NO_FOLDER'),
   DIRECT_NO_PASSWORD: badRequest('Direct shares cannot have a password', 'DIRECT_NO_PASSWORD'),
   DIRECT_NO_RECIPIENTS: badRequest('Direct shares cannot have recipients', 'DIRECT_NO_RECIPIENTS'),
+  DIRECT_NO_PREVIEW_ONLY: badRequest('Direct shares cannot be preview-only', 'DIRECT_NO_PREVIEW_ONLY'),
+  DIRECT_NO_MEDIA_MODE: badRequest('Direct shares cannot use media mode', 'DIRECT_NO_MEDIA_MODE'),
+  MEDIA_MODE_REQUIRES_MEDIA: badRequest(
+    'Media mode needs at least one audio or video file',
+    'MEDIA_MODE_REQUIRES_MEDIA',
+  ),
 }
 
 export async function createShare(
@@ -553,6 +614,8 @@ export async function createShare(
       downloadLimit: input.downloadLimit,
       recipients: input.recipients,
       private: input.private,
+      previewOnly: input.previewOnly,
+      mediaMode: input.mediaMode,
     })
   } catch (err) {
     if (err instanceof CreateShareError) return { ok: false, error: CREATE_SHARE_ERRORS[err.code] }
@@ -602,6 +665,8 @@ export async function createShare(
       expiresAt: share.expiresAt,
       downloadLimit: share.downloadLimit,
       private: share.private,
+      previewOnly: share.previewOnly,
+      mediaMode: share.mediaMode,
     },
   }
 }
@@ -717,6 +782,8 @@ export async function saveShare(deps: ShareDeps, params: SaveShareParams): Promi
     'password_required'
   )
     return { ok: false, error: passwordRequired('Authentication required for password-protected share') }
+
+  if (share.previewOnly) return { ok: false, error: forbidden('Preview-only shares cannot be saved') }
 
   if (params.boundTargetOrgId && targetOrgId !== params.boundTargetOrgId) return { ok: false, error: forbidden() }
   if (!(await deps.org.canWriteToOrg(currentUserId, targetOrgId))) return { ok: false, error: forbidden() }
