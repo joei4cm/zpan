@@ -141,6 +141,24 @@ describe('MusicPlayerButton', () => {
     expect(view.getByTestId('media-player').dataset.title).toBe('song.mp3')
   })
 
+  it('removes one track and can clear the whole playlist', () => {
+    const first = makeTrack({ id: 'track-1', name: 'first.mp3' })
+    const second = makeTrack({ id: 'track-2', name: 'second.mp3' })
+    const view = renderButton([first, second])
+
+    fireEvent.click(view.getByText('add track-1'))
+    fireEvent.click(view.getByText('add track-2'))
+    fireEvent.click(view.getAllByLabelText('music.removeFromQueue')[0]!)
+
+    expect(view.queryByText('first.mp3')).toBeNull()
+    expect(view.getAllByText('second.mp3').length).toBeGreaterThan(0)
+
+    fireEvent.click(view.getByText('music.clearQueue'))
+
+    expect(view.getByText('music.queueEmpty')).toBeTruthy()
+    expect(view.getByText('music.emptyHint')).toBeTruthy()
+  })
+
   it('replays a share track from its existing preview URL', async () => {
     const track = makeTrack({
       id: 'share-ref',

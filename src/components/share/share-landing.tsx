@@ -9,7 +9,14 @@ import { useTranslation } from 'react-i18next'
 import { MarkdownContent } from '@/components/announcements/markdown-content'
 import { FileManager } from '@/components/files/file-manager'
 import { Button } from '@/components/ui/button'
-import { ApiError, buildShareObjectUrl, getShareReadme, listShareObjects, resolveSharePreviewUrl } from '@/lib/api'
+import {
+  ApiError,
+  buildShareObjectUrl,
+  getShareReadme,
+  listShareMedia,
+  listShareObjects,
+  resolveSharePreviewUrl,
+} from '@/lib/api'
 import { useSession } from '@/lib/auth-client'
 import { formatSize } from '@/lib/format'
 import { FilePreview, isPreviewable } from './file-preview'
@@ -203,14 +210,39 @@ export function ShareLanding({ token, share, onPasswordRequired }: ShareLandingP
   const [saveDialogOpen, setSaveDialogOpen] = useState(false)
   const [currentPath, setCurrentPath] = useState('')
   const canSave = isLoggedIn && share.kind === 'landing' && !share.previewOnly
+  const media = useQuery({
+    queryKey: ['share-media', token],
+    queryFn: async () => {
+      try {
+        return await listShareMedia(token)
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 401) onPasswordRequired?.()
+        throw error
+      }
+    },
+    enabled: share.kind === 'landing',
+    retry: false,
+  })
+  const hasMedia = (media.data?.items.length ?? 0) > 0
+  const showPlaylist = share.kind === 'landing' && hasMedia
+  const mediaPending = share.kind === 'landing' && media.isPending
+  const showBrowser = !mediaPending && (!showPlaylist || (share.matter.isFolder && !share.mediaMode))
 
   return (
     <>
       <ShareSummary token={token} share={share} canSave={canSave} onSave={() => setSaveDialogOpen(true)} />
       {share.previewOnly && <p className="mb-3 text-sm text-muted-foreground">{t('share.previewOnlyNotice')}</p>}
-      {share.mediaMode ? (
-        <ShareMediaPlaylist token={token} previewOnly={!!share.previewOnly} onPasswordRequired={onPasswordRequired} />
-      ) : share.matter.isFolder ? (
+      {share.kind === 'landing' && media.isPending && <div className="h-72 animate-pulse rounded-3xl bg-muted/50" />}
+      {showPlaylist && (
+        <ShareMediaPlaylist
+          token={token}
+          title={share.matter.name}
+          previewOnly={!!share.previewOnly}
+          onPasswordRequired={onPasswordRequired}
+        />
+      )}
+      {showPlaylist && showBrowser && share.matter.isFolder ? <div className="mt-4" /> : null}
+      {showBrowser && share.matter.isFolder ? (
         <>
           <FileManager
             initialPath={currentPath}
@@ -271,7 +303,7 @@ export function ShareLanding({ token, share, onPasswordRequired }: ShareLandingP
           />
           <FolderReadme token={token} isCreator={isCreator} />
         </>
-      ) : (
+      ) : showPlaylist ? null : (
         <>
           <FilePreview token={token} share={share} onPasswordRequired={onPasswordRequired} />
           <ShareInformation share={share} />
