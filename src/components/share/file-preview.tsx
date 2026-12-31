@@ -46,7 +46,7 @@ export function FilePreview({ token, share, onPasswordRequired }: FilePreviewPro
     previewUrl: grant.data,
   }
 
-  let body = <FilePreviewContent file={file} previewType={previewType} />
+  let body = <FilePreviewContent file={file} previewType={previewType} allowDownload={!share.previewOnly} />
   if (previewable && grant.isPending) {
     body = <p className="p-4 text-center text-muted-foreground">{t('common.loading')}</p>
   } else if (previewable && grant.isError) {

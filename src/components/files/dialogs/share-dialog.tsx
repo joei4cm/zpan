@@ -14,7 +14,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useClipboard } from '@/hooks/use-clipboard'
-import { type CreateShareResult, createShare } from '@/lib/api'
+import { type CreateShareResult, createShare, listObjectsByPath } from '@/lib/api'
+import { getPreviewType } from '@/lib/file-types'
 import { formatSize } from '@/lib/format'
 
 interface RecipientChip {
@@ -49,6 +50,56 @@ export function buildShareUrl(result: CreateShareResult, origin: string): string
   return `${origin}${rawPath}`
 }
 
+function isMediaFile(name: string, type: string): boolean {
+  const kind = getPreviewType(name, type)
+  return kind === 'audio' || kind === 'video'
+}
+
+async function shareTargetHasMedia(item: StorageObject): Promise<boolean> {
+  if (item.dirtype === DirType.FILE) return isMediaFile(item.name, item.type)
+  const root = item.parent ? `${item.parent}/${item.name}` : item.name
+  const queue = [root]
+  while (queue.length > 0) {
+    const path = queue.shift()!
+    let pageToken: string | undefined
+    do {
+      const page = await listObjectsByPath(path, pageToken, 100)
+      for (const child of page.items) {
+        if (child.dirtype === DirType.FILE && isMediaFile(child.name, child.type)) return true
+        if (child.dirtype !== DirType.FILE) queue.push(child.parent ? `${child.parent}/${child.name}` : child.name)
+      }
+      pageToken = page.nextPageToken ?? undefined
+    } while (pageToken)
+  }
+  return false
+}
+
+function ShareToggle({
+  id,
+  label,
+  hint,
+  checked,
+  disabled,
+  onCheckedChange,
+}: {
+  id: string
+  label: string
+  hint: string
+  checked: boolean
+  disabled?: boolean
+  onCheckedChange: (value: boolean) => void
+}) {
+  return (
+    <div className="flex min-h-11 items-start justify-between gap-4 rounded-md border bg-background p-3">
+      <div className="min-w-0 space-y-1">
+        <Label htmlFor={id}>{label}</Label>
+        <p className="text-xs leading-5 text-muted-foreground">{hint}</p>
+      </div>
+      <Switch id={id} className="mt-0.5" checked={checked} disabled={disabled} onCheckedChange={onCheckedChange} />
+    </div>
+  )
+}
+
 export function isCustomLimitInvalid(option: string, value: string): boolean {
   if (option !== 'custom') return false
   const n = Number.parseInt(value, 10)
@@ -80,6 +131,9 @@ export function ShareDialog({ open, item, onOpenChange, onViewShares }: ShareDia
   const [limitOption, setLimitOption] = useState('unlimited')
   const [customLimit, setCustomLimit] = useState('')
   const [privateShare, setPrivateShare] = useState(false)
+  const [previewOnly, setPreviewOnly] = useState(false)
+  const [mediaMode, setMediaMode] = useState(false)
+  const [mediaAvailable, setMediaAvailable] = useState(false)
   const [result, setResult] = useState<CreateShareResult | null>(null)
 
   useEffect(() => {
@@ -94,8 +148,22 @@ export function ShareDialog({ open, item, onOpenChange, onViewShares }: ShareDia
     setLimitOption('unlimited')
     setCustomLimit('')
     setPrivateShare(false)
+    setPreviewOnly(false)
+    setMediaMode(false)
+    setMediaAvailable(false)
     setResult(null)
   }, [open])
+
+  useEffect(() => {
+    if (!open || !item) return
+    let cancelled = false
+    void shareTargetHasMedia(item).then((hasMedia) => {
+      if (!cancelled) setMediaAvailable(hasMedia)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [open, item])
 
   function handlePasswordToggle(enabled: boolean) {
     setPasswordEnabled(enabled)
@@ -150,6 +218,8 @@ export function ShareDialog({ open, item, onOpenChange, onViewShares }: ShareDia
       body.recipients = chips.filter((c) => c.valid).map((c) => ({ recipientEmail: c.value }))
     }
     if (mode === 'page' && privateShare) body.private = true
+    if (mode === 'page' && previewOnly) body.previewOnly = true
+    if (mode === 'page' && mediaMode && mediaAvailable) body.mediaMode = true
     mutation.mutate(body)
   }
 
@@ -224,6 +294,25 @@ export function ShareDialog({ open, item, onOpenChange, onViewShares }: ShareDia
                   onToggle={handlePasswordToggle}
                   onPasswordChange={setPassword}
                   onGenerate={() => setPassword(genPassword())}
+                />
+              )}
+              {mode === 'page' && (
+                <ShareToggle
+                  id="preview-only"
+                  label={t('share.previewOnly')}
+                  hint={t('share.previewOnlyHint')}
+                  checked={previewOnly}
+                  onCheckedChange={setPreviewOnly}
+                />
+              )}
+              {mode === 'page' && (
+                <ShareToggle
+                  id="media-mode"
+                  label={t('share.mediaMode')}
+                  hint={mediaAvailable ? t('share.mediaModeHint') : t('share.mediaModeUnavailable')}
+                  checked={mediaMode && mediaAvailable}
+                  disabled={!mediaAvailable}
+                  onCheckedChange={setMediaMode}
                 />
               )}
               {mode === 'page' && (

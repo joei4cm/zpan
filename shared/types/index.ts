@@ -583,6 +583,8 @@ export interface Share {
   downloads: number
   status: 'active' | 'revoked'
   private: boolean
+  previewOnly?: boolean
+  mediaMode?: boolean
   createdAt: string
 }
 
@@ -622,6 +624,8 @@ export interface ShareView {
   accessibleByUser: boolean
   downloads: number
   views: number
+  previewOnly?: boolean
+  mediaMode?: boolean
   rootRef: string
 
   id?: string

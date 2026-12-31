@@ -14,6 +14,7 @@ import { useSession } from '@/lib/auth-client'
 import { formatSize } from '@/lib/format'
 import { FilePreview, isPreviewable } from './file-preview'
 import { SaveToDriveDialog } from './save-to-drive-dialog'
+import { ShareMediaPlaylist } from './share-media-playlist'
 
 interface ShareLandingProps {
   token: string
@@ -111,7 +112,7 @@ function ShareSummary({
             {t('share.saveToDrive')}
           </Button>
         )}
-        {!share.matter.isFolder && (
+        {!share.matter.isFolder && !share.previewOnly && (
           <Button asChild className="h-11">
             <a href={downloadUrl} download={share.matter.name}>
               <Download className="size-4" />
@@ -201,12 +202,15 @@ export function ShareLanding({ token, share, onPasswordRequired }: ShareLandingP
   const isCreator = !!share.creatorId && session?.user?.id === share.creatorId
   const [saveDialogOpen, setSaveDialogOpen] = useState(false)
   const [currentPath, setCurrentPath] = useState('')
-  const canSave = isLoggedIn && share.kind === 'landing'
+  const canSave = isLoggedIn && share.kind === 'landing' && !share.previewOnly
 
   return (
     <>
       <ShareSummary token={token} share={share} canSave={canSave} onSave={() => setSaveDialogOpen(true)} />
-      {share.matter.isFolder ? (
+      {share.previewOnly && <p className="text-sm text-muted-foreground">{t('share.previewOnlyNotice')}</p>}
+      {share.mediaMode ? (
+        <ShareMediaPlaylist token={token} previewOnly={!!share.previewOnly} onPasswordRequired={onPasswordRequired} />
+      ) : share.matter.isFolder ? (
         <>
           <FileManager
             initialPath={currentPath}
@@ -245,9 +249,11 @@ export function ShareLanding({ token, share, onPasswordRequired }: ShareLandingP
                   throw error
                 }
               },
-              download: async (item) => {
-                window.open(buildShareObjectUrl(token, item.id), '_blank', 'noopener,noreferrer')
-              },
+              download: share.previewOnly
+                ? undefined
+                : async (item) => {
+                    window.open(buildShareObjectUrl(token, item.id), '_blank', 'noopener,noreferrer')
+                  },
             }}
             capabilities={{
               selection: false,
@@ -259,6 +265,7 @@ export function ShareLanding({ token, share, onPasswordRequired }: ShareLandingP
               move: false,
               trash: false,
               share: false,
+              download: !share.previewOnly,
             }}
             emptyStateLabel={t('share.folderEmpty')}
           />

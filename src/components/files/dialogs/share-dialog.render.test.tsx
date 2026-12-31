@@ -25,6 +25,7 @@ vi.mock('@/hooks/use-clipboard', () => ({
 
 vi.mock('@/lib/api', () => ({
   createShare: vi.fn(),
+  listObjectsByPath: vi.fn(async () => ({ items: [], nextPageToken: null })),
 }))
 
 const item: StorageObject = {
@@ -76,6 +77,8 @@ beforeEach(() => {
     expiresAt: null,
     downloadLimit: null,
     private: false,
+    previewOnly: false,
+    mediaMode: false,
   })
 })
 

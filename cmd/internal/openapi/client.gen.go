@@ -6692,6 +6692,8 @@ type CreatedShare struct {
 	DownloadLimit *int    `json:"downloadLimit"`
 	ExpiresAt     *string `json:"expiresAt"`
 	Kind          string  `json:"kind"`
+	MediaMode     bool    `json:"mediaMode"`
+	PreviewOnly   bool    `json:"previewOnly"`
 	Private       bool    `json:"private"`
 	Token         string  `json:"token"`
 	Urls          struct {
@@ -7908,9 +7910,11 @@ type ShareView struct {
 		Size     *int   `json:"size"`
 		Type     string `json:"type"`
 	} `json:"matter"`
-	MatterId   *string `json:"matterId,omitempty"`
-	OrgId      *string `json:"orgId,omitempty"`
-	Recipients *[]struct {
+	MatterId    *string `json:"matterId,omitempty"`
+	MediaMode   bool    `json:"mediaMode"`
+	OrgId       *string `json:"orgId,omitempty"`
+	PreviewOnly bool    `json:"previewOnly"`
+	Recipients  *[]struct {
 		CreatedAt       string  `json:"createdAt"`
 		Id              string  `json:"id"`
 		RecipientEmail  *string `json:"recipientEmail"`
@@ -9347,7 +9351,9 @@ type CreateShareJSONBody struct {
 	ExpiresAt     *time.Time              `json:"expiresAt,omitempty"`
 	Kind          CreateShareJSONBodyKind `json:"kind"`
 	MatterId      string                  `json:"matterId"`
+	MediaMode     *bool                   `json:"mediaMode,omitempty"`
 	Password      *string                 `json:"password,omitempty"`
+	PreviewOnly   *bool                   `json:"previewOnly,omitempty"`
 	Private       *bool                   `json:"private,omitempty"`
 	Recipients    *[]struct {
 		RecipientEmail  *openapi_types.Email `json:"recipientEmail,omitempty"`
@@ -13772,6 +13778,9 @@ type ClientInterface interface {
 	// GetShare request
 	GetShare(ctx context.Context, token string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListShareMedia request
+	ListShareMedia(ctx context.Context, token string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListShareObjects request
 	ListShareObjects(ctx context.Context, token string, params *ListShareObjectsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -15599,6 +15608,18 @@ func (c *Client) CreateShare(ctx context.Context, body CreateShareJSONRequestBod
 
 func (c *Client) GetShare(ctx context.Context, token string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetShareRequest(c.Server, token)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListShareMedia(ctx context.Context, token string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListShareMediaRequest(c.Server, token)
 	if err != nil {
 		return nil, err
 	}
@@ -21568,6 +21589,40 @@ func NewGetShareRequest(server string, token string) (*http.Request, error) {
 	}
 
 	operationPath := fmt.Sprintf("/api/shares/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListShareMediaRequest generates requests for ListShareMedia
+func NewListShareMediaRequest(server string, token string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "token", token, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/shares/%s/media", pathParam0)
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -27995,6 +28050,9 @@ type ClientWithResponsesInterface interface {
 	// GetShareWithResponse request
 	GetShareWithResponse(ctx context.Context, token string, reqEditors ...RequestEditorFn) (*GetShareResponse, error)
 
+	// ListShareMediaWithResponse request
+	ListShareMediaWithResponse(ctx context.Context, token string, reqEditors ...RequestEditorFn) (*ListShareMediaResponse, error)
+
 	// ListShareObjectsWithResponse request
 	ListShareObjectsWithResponse(ctx context.Context, token string, params *ListShareObjectsParams, reqEditors ...RequestEditorFn) (*ListShareObjectsResponse, error)
 
@@ -31371,6 +31429,47 @@ func (r GetShareResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetShareResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListShareMediaResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Items []struct {
+			IsFolder bool   `json:"isFolder"`
+			Name     string `json:"name"`
+			Ref      string `json:"ref"`
+			Size     *int   `json:"size"`
+			Type     string `json:"type"`
+		} `json:"items"`
+	}
+	JSON401 *Error
+	JSON404 *Error
+	JSON410 *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r ListShareMediaResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListShareMediaResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListShareMediaResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -36806,6 +36905,15 @@ func (c *ClientWithResponses) GetShareWithResponse(ctx context.Context, token st
 	return ParseGetShareResponse(rsp)
 }
 
+// ListShareMediaWithResponse request returning *ListShareMediaResponse
+func (c *ClientWithResponses) ListShareMediaWithResponse(ctx context.Context, token string, reqEditors ...RequestEditorFn) (*ListShareMediaResponse, error) {
+	rsp, err := c.ListShareMedia(ctx, token, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListShareMediaResponse(rsp)
+}
+
 // ListShareObjectsWithResponse request returning *ListShareObjectsResponse
 func (c *ClientWithResponses) ListShareObjectsWithResponse(ctx context.Context, token string, params *ListShareObjectsParams, reqEditors ...RequestEditorFn) (*ListShareObjectsResponse, error) {
 	rsp, err := c.ListShareObjects(ctx, token, params, reqEditors...)
@@ -42004,6 +42112,61 @@ func ParseGetShareResponse(rsp *http.Response) (*GetShareResponse, error) {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 410:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON410 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListShareMediaResponse parses an HTTP response from a ListShareMediaWithResponse call
+func ParseListShareMediaResponse(rsp *http.Response) (*ListShareMediaResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListShareMediaResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Items []struct {
+				IsFolder bool   `json:"isFolder"`
+				Name     string `json:"name"`
+				Ref      string `json:"ref"`
+				Size     *int   `json:"size"`
+				Type     string `json:"type"`
+			} `json:"items"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
 		var dest Error

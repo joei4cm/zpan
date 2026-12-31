@@ -20,6 +20,8 @@ export interface ShareRecord {
   downloads: number
   status: string
   private: boolean
+  previewOnly: boolean
+  mediaMode: boolean
   createdAt: Date
 }
 
@@ -66,7 +68,16 @@ export type ShareResolution =
 // Thrown by createShare on invalid share-shape combinations. Carries a stable
 // code the http layer maps to a 400/404.
 export class CreateShareError extends Error {
-  constructor(public code: 'MATTER_NOT_FOUND' | 'DIRECT_NO_FOLDER' | 'DIRECT_NO_PASSWORD' | 'DIRECT_NO_RECIPIENTS') {
+  constructor(
+    public code:
+      | 'MATTER_NOT_FOUND'
+      | 'DIRECT_NO_FOLDER'
+      | 'DIRECT_NO_PASSWORD'
+      | 'DIRECT_NO_RECIPIENTS'
+      | 'DIRECT_NO_PREVIEW_ONLY'
+      | 'DIRECT_NO_MEDIA_MODE'
+      | 'MEDIA_MODE_REQUIRES_MEDIA',
+  ) {
     super(code)
   }
 }
@@ -101,6 +112,7 @@ export interface ShareRepo {
   // and are co-located in the share repo while matter remains unmigrated.
   computeSourceBytes(matter: Matter): Promise<number>
   listDirectActiveChildren(orgId: string, folderPath: string): Promise<Matter[]>
+  listActiveDescendants(orgId: string, folderPath: string): Promise<Matter[]>
   hasQuotaForBytes(orgId: string, bytes: number): Promise<boolean>
   // Lookups the share routes need; co-located here while user/matter are
   // unmigrated so the share http layer holds no drizzle.

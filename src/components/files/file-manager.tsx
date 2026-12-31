@@ -172,6 +172,7 @@ interface FileManagerProps {
     share?: boolean
     copyUrl?: boolean
     delete?: boolean
+    download?: boolean
     archive?: boolean
     mediaLibrary?: boolean
     mediaMatch?: boolean
@@ -234,6 +235,7 @@ export function FileManager({
       share: capabilities?.share ?? !dataSource,
       copyUrl: capabilities?.copyUrl ?? false,
       delete: capabilities?.delete ?? false,
+      download: capabilities?.download ?? true,
       archive: backgroundJobsEnabled && (capabilities?.archive ?? !dataSource),
       mediaLibrary: backgroundJobsEnabled && (capabilities?.mediaLibrary ?? !dataSource),
       mediaMatch: canEditWorkspace && (capabilities?.mediaMatch ?? !dataSource),
@@ -487,7 +489,7 @@ export function FileManager({
       onCopy: resolvedCapabilities.copy ? (item) => setFolderPick({ mode: 'copy', ids: [item.id] }) : undefined,
       onMove: resolvedCapabilities.move ? (item) => setFolderPick({ mode: 'move', ids: [item.id] }) : undefined,
       onTransfer: resolvedCapabilities.transfer ? (item) => setTransferTarget(item) : undefined,
-      onDownload: handleDownload,
+      onDownload: resolvedCapabilities.download ? handleDownload : undefined,
       onShare: resolvedCapabilities.share ? (item) => setShareTarget(item) : undefined,
       onCopyUrl: resolvedCapabilities.copyUrl && onCopyUrl ? onCopyUrl : undefined,
       onCompress: resolvedCapabilities.archive

@@ -25,6 +25,8 @@ const share: ShareView = {
   creatorName: 'Alice',
   creatorUsername: 'alice',
   requiresPassword: false,
+  previewOnly: false,
+  mediaMode: false,
   expired: false,
   exhausted: false,
   accessibleByUser: false,

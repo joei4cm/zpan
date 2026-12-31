@@ -1397,6 +1397,8 @@ export interface CreateShareResult {
   expiresAt: string | null
   downloadLimit: number | null
   private: boolean
+  previewOnly?: boolean
+  mediaMode?: boolean
 }
 
 export function createShare(data: CreateShareRequest) {
@@ -1421,6 +1423,10 @@ export function listShareObjects(token: string, parent = '', pageToken?: string,
 
 export function getShareReadme(token: string) {
   return unwrap<ShareReadmeResponse>(publicSharesApi[':token'].readme.$get({ param: { token } }))
+}
+
+export function listShareMedia(token: string) {
+  return unwrap<{ items: ShareObjectItem[] }>(publicSharesApi[':token'].media.$get({ param: { token } }))
 }
 
 export function buildShareObjectUrl(token: string, ref: string): string {

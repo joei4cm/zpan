@@ -22,6 +22,37 @@ function buildPath(parent: string, name: string): string {
   return parent ? `${parent}/${name}` : name
 }
 
+const MEDIA_EXT = /\.(mp3|wav|ogg|flac|aac|m4a|wma|mp4|m4v|mov|webm|mkv)$/i
+
+export function isShareMediaFile(matter: { dirtype: number | null; name: string; type: string }): boolean {
+  if (matter.dirtype !== DirType.FILE) return false
+  const type = matter.type.toLowerCase()
+  return type.startsWith('audio/') || type.startsWith('video/') || MEDIA_EXT.test(matter.name)
+}
+
+async function shareTargetHasMedia(
+  db: Database,
+  matter: { orgId: string; dirtype: number | null; name: string; type: string; parent: string },
+): Promise<boolean> {
+  if (isShareMediaFile(matter)) return true
+  if (matter.dirtype === DirType.FILE) return false
+  const folderPath = buildPath(matter.parent, matter.name)
+  const prefix = `${folderPath}/`
+  const rows = await db
+    .select({ dirtype: matters.dirtype, name: matters.name, type: matters.type })
+    .from(matters)
+    .where(
+      and(
+        eq(matters.orgId, matter.orgId),
+        or(eq(matters.parent, folderPath), sql`SUBSTR(${matters.parent}, 1, LENGTH(${prefix})) = ${prefix}`),
+        eq(matters.status, 'active'),
+        isNull(matters.trashedAt),
+        isNull(matters.purgedAt),
+      ),
+    )
+  return rows.some((row) => isShareMediaFile(row))
+}
+
 function folderChildrenCondition(folderPath: string) {
   const prefix = `${folderPath}/`
   // Literal prefixes avoid D1's LIKE pattern limit and preserve path case/wildcards.
@@ -34,6 +65,8 @@ export function createShareRepo(db: Database): ShareRepo {
   return {
     async create(input: CreateShareInput): Promise<ShareRecord> {
       if (input.kind === 'direct' && input.password) throw new CreateShareError('DIRECT_NO_PASSWORD')
+      if (input.kind === 'direct' && input.previewOnly) throw new CreateShareError('DIRECT_NO_PREVIEW_ONLY')
+      if (input.kind === 'direct' && input.mediaMode) throw new CreateShareError('DIRECT_NO_MEDIA_MODE')
       if (input.kind === 'direct' && input.recipients && input.recipients.length > 0)
         throw new CreateShareError('DIRECT_NO_RECIPIENTS')
       const matter = await db
@@ -44,6 +77,8 @@ export function createShareRepo(db: Database): ShareRepo {
 
       if (!matter) throw new CreateShareError('MATTER_NOT_FOUND')
       if (input.kind === 'direct' && matter.dirtype !== DirType.FILE) throw new CreateShareError('DIRECT_NO_FOLDER')
+      if (input.mediaMode && !(await shareTargetHasMedia(db, matter)))
+        throw new CreateShareError('MEDIA_MODE_REQUIRES_MEDIA')
 
       const now = new Date()
       const token = generateShareToken()
@@ -61,6 +96,8 @@ export function createShareRepo(db: Database): ShareRepo {
         downloads: 0,
         status: 'active',
         private: input.private ?? false,
+        previewOnly: input.previewOnly ?? false,
+        mediaMode: input.mediaMode ?? false,
         createdAt: now,
       }
 
@@ -175,6 +212,7 @@ export function createShareRepo(db: Database): ShareRepo {
             eq(shares.id, shareId),
             eq(shares.status, 'active'),
             or(
+              eq(shares.previewOnly, true),
               isNull(shares.downloadLimit),
               and(
                 sql`${shares.downloads} < ${shares.downloadLimit}`,
@@ -449,6 +487,22 @@ export function createShareRepo(db: Database): ShareRepo {
           and(
             eq(matters.orgId, orgId),
             eq(matters.parent, folderPath),
+            eq(matters.status, 'active'),
+            isNull(matters.trashedAt),
+            isNull(matters.purgedAt),
+          ),
+        )
+    },
+
+    async listActiveDescendants(orgId: string, folderPath: string): Promise<Matter[]> {
+      const prefix = `${folderPath}/`
+      return db
+        .select()
+        .from(matters)
+        .where(
+          and(
+            eq(matters.orgId, orgId),
+            or(eq(matters.parent, folderPath), sql`SUBSTR(${matters.parent}, 1, LENGTH(${prefix})) = ${prefix}`),
             eq(matters.status, 'active'),
             isNull(matters.trashedAt),
             isNull(matters.purgedAt),

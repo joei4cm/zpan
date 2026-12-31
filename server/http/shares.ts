@@ -8,6 +8,7 @@ import {
   createShareRequestSchema,
   listSharesQuerySchema,
   saveShareRequestSchema,
+  shareMediaResponseSchema,
   shareObjectsResponseSchema,
   shareReadmeResponseSchema,
   shareRecipientViewSchema,
@@ -19,6 +20,7 @@ import { badRequest, notFound } from '../usecases/ports'
 import {
   createShare,
   downloadShareObject,
+  listShareMedia,
   listShareObjects,
   listShares,
   readShareReadme,
@@ -71,6 +73,8 @@ const shareViewSchema = z
     accessibleByUser: z.boolean(),
     downloads: z.number().int(),
     views: z.number().int(),
+    previewOnly: z.boolean(),
+    mediaMode: z.boolean(),
     rootRef: z.string(),
     // creator-only fields
     id: opaqueIdSchema.optional(),
@@ -98,6 +102,8 @@ function toShareViewDTO(dto: ShareViewerDto | ShareCreatorDto): z.infer<typeof s
     accessibleByUser: dto.accessibleByUser,
     downloads: dto.downloads,
     views: dto.views,
+    previewOnly: dto.previewOnly,
+    mediaMode: dto.mediaMode,
     rootRef: dto.rootRef,
   }
   if ('createdAt' in dto) {
@@ -158,6 +164,8 @@ const createdShareSchema = z
     expiresAt: z.string().nullable(),
     downloadLimit: z.number().int().nullable(),
     private: z.boolean(),
+    previewOnly: z.boolean(),
+    mediaMode: z.boolean(),
   })
   .openapi('CreatedShare')
 
@@ -249,6 +257,24 @@ const listShareObjectsRoute = authRoute(
       401: errorResponse('Password required'),
       404: errorResponse('Share not found'),
       410: errorResponse('Share expired or unavailable'),
+    },
+  },
+)
+
+const listShareMediaRoute = authRoute(
+  { public: true },
+  {
+    operationId: 'listShareMedia',
+    summary: 'List audio and video in a share',
+    tags: ['Shares'],
+    method: 'get',
+    path: '/{token}/media',
+    request: { params: z.object({ token: shareTokenSchema }) },
+    responses: {
+      200: jsonContent(shareMediaResponseSchema, 'Share media'),
+      401: errorResponse('Password required'),
+      404: errorResponse('Share not found'),
+      410: errorResponse('Share expired'),
     },
   },
 )
@@ -401,6 +427,17 @@ export const publicShares = pub
         200,
       )
     }
+    throw out.error
+  })
+  .openapi(listShareMediaRoute, async (c) => {
+    const token = c.req.valid('param').token
+    const viewerId = await readUserId(c)
+    const out = await listShareMedia(c.get('deps'), {
+      token,
+      viewerId,
+      accessCookie: getCookie(c, cookieName(token)),
+    })
+    if (out.ok) return c.json({ items: out.items }, 200)
     throw out.error
   })
   .openapi(readShareReadmeRoute, async (c) => {
@@ -556,6 +593,8 @@ export const authedShares = authedApp
           expiresAt: out.share.expiresAt ? out.share.expiresAt.toISOString() : null,
           downloadLimit: out.share.downloadLimit,
           private: out.share.private,
+          previewOnly: out.share.previewOnly,
+          mediaMode: out.share.mediaMode,
         },
         201,
       )

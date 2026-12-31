@@ -947,6 +947,8 @@ export const shares = sqliteTable(
     previews: integer('previews').notNull().default(0),
     status: text('status').notNull().default('active'), // 'active' | 'revoked'
     private: integer('private', { mode: 'boolean' }).notNull().default(false),
+    previewOnly: integer('preview_only', { mode: 'boolean' }).notNull().default(false),
+    mediaMode: integer('media_mode', { mode: 'boolean' }).notNull().default(false),
     createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
   },
   (t) => [

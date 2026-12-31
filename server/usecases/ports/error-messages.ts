@@ -168,6 +168,11 @@ export const ZH_ERROR_MESSAGES = {
   'Direct shares cannot be folders': '直链分享不能是文件夹',
   'Direct shares cannot have a password': '直链分享不能设置密码',
   'Direct shares cannot have recipients': '直链分享不能指定接收人',
+  'Direct shares cannot be preview-only': '直链分享不能设为仅在线播放',
+  'Direct shares cannot use media mode': '直链分享不能开启媒体模式',
+  'Media mode needs at least one audio or video file': '媒体模式需要至少一个音频或视频文件',
+  'This share is preview-only': '此分享仅支持在线播放',
+  'Preview-only shares cannot be saved': '仅在线播放的分享不能保存到网盘',
   'Only untargeted landing shares have configurable privacy': '只有未指定接收人的落地页分享可以设置隐私',
 
   // Media libraries
