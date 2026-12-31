@@ -2254,6 +2254,31 @@ describe('Public share routes', () => {
       expect(body.error.status).toBe('NOT_FOUND')
     })
 
+    it('lets the signed-in creator list a password folder without a share cookie [spec: shares/creator-password-bypass]', async () => {
+      const { app, db } = await createTestApp()
+      const headers = await authedHeaders(app)
+      await insertStorage(db)
+      const orgId = await getOrgId(db)
+      const creatorId = await getUserId(db)
+      await insertFolder(db, orgId, { id: 'PwFolder1', name: 'Secret Album' })
+      await insertFile(db, orgId, { id: 'PwTrack01', name: 'song.mp3', parent: 'Secret Album' })
+      const share = await createShareRepo(db).create({
+        matterId: 'PwFolder1',
+        orgId,
+        creatorId,
+        kind: 'landing',
+        password: 'secret123',
+      })
+
+      const anonymous = await app.request(`/api/shares/${share.token}/objects`)
+      expect(anonymous.status).toBe(401)
+
+      const creator = await app.request(`/api/shares/${share.token}/objects`, { headers })
+      expect(creator.status).toBe(200)
+      const body = (await creator.json()) as { items: Array<{ name: string }> }
+      expect(body.items.map((item) => item.name)).toContain('song.mp3')
+    })
+
     it('returns items and breadcrumb for folder share', async () => {
       const { app, db } = await createTestApp()
       await authedHeaders(app)

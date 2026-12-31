@@ -140,4 +140,19 @@ describe('MusicPlayerButton', () => {
     await waitFor(() => expect(getObject).toHaveBeenCalledWith('track-1'))
     expect(view.getByTestId('media-player').dataset.title).toBe('song.mp3')
   })
+
+  it('replays a share track from its existing preview URL', async () => {
+    const track = makeTrack({
+      id: 'share-ref',
+      downloadUrl: '/api/shares/stoken/objects/share-ref',
+      previewUrl: '/api/shares/stoken/objects/share-ref?purpose=preview',
+    })
+    const view = renderButton([track])
+
+    fireEvent.click(view.getByText('add share-ref'))
+    fireEvent.doubleClick(view.getAllByText('song.mp3').at(-1)!)
+
+    await waitFor(() => expect(view.getByTestId('media-player').dataset.title).toBe('song.mp3'))
+    expect(getObject).not.toHaveBeenCalled()
+  })
 })

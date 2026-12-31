@@ -216,25 +216,35 @@ export function ShareLanding({ token, share, onPasswordRequired }: ShareLandingP
               queryKeyPrefix: ['share-objects', token],
               resourceTypes: [],
               list: async (path, opts) => {
-                const response = await listShareObjects(token, path, opts.pageToken)
-                return {
-                  items: response.items.map(toStorageObject),
-                  nextPageToken: response.nextPageToken,
+                try {
+                  const response = await listShareObjects(token, path, opts.pageToken)
+                  return {
+                    items: response.items.map(toStorageObject),
+                    nextPageToken: response.nextPageToken,
+                  }
+                } catch (error) {
+                  if (error instanceof ApiError && error.status === 401) onPasswordRequired?.()
+                  throw error
                 }
               },
-              getPreviewFile: async (item) =>
-                item.dirtype === DirType.FILE
-                  ? {
-                      id: item.id,
-                      name: item.name,
-                      type: item.type,
-                      size: item.size,
-                      downloadUrl: buildShareObjectUrl(token, item.id),
-                      previewUrl: isPreviewable(item.name, item.type)
-                        ? await resolveSharePreviewUrl(token, item.id)
-                        : undefined,
-                    }
-                  : null,
+              getPreviewFile: async (item) => {
+                if (item.dirtype !== DirType.FILE) return null
+                try {
+                  return {
+                    id: item.id,
+                    name: item.name,
+                    type: item.type,
+                    size: item.size,
+                    downloadUrl: buildShareObjectUrl(token, item.id),
+                    previewUrl: isPreviewable(item.name, item.type)
+                      ? await resolveSharePreviewUrl(token, item.id)
+                      : undefined,
+                  }
+                } catch (error) {
+                  if (error instanceof ApiError && error.status === 401) onPasswordRequired?.()
+                  throw error
+                }
+              },
               download: async (item) => {
                 window.open(buildShareObjectUrl(token, item.id), '_blank', 'noopener,noreferrer')
               },
@@ -256,7 +266,7 @@ export function ShareLanding({ token, share, onPasswordRequired }: ShareLandingP
         </>
       ) : (
         <>
-          <FilePreview token={token} share={share} />
+          <FilePreview token={token} share={share} onPasswordRequired={onPasswordRequired} />
           <ShareInformation share={share} />
         </>
       )}
