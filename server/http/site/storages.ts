@@ -8,7 +8,6 @@ import {
   replaceStorageSchema,
   updateStorageEgressBillingSchema,
 } from '@shared/schemas'
-import type { Env } from '../../middleware/platform'
 import { badRequest, type StorageRecord, storageNotFound, unauthorized } from '../../usecases/ports'
 import {
   createStorage,

@@ -9,7 +9,7 @@ import {
   x402PaymentRequiredSchema,
 } from '@shared/schemas'
 import { requireFeature } from '../../middleware/require-feature'
-import { badGateway, badRequest, forbidden } from '../../usecases/ports'
+import { badRequest } from '../../usecases/ports'
 import { usesLocalCommerce } from '../../usecases/store/local-commerce'
 import {
   cancelOrder,
