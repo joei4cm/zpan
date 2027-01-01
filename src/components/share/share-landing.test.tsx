@@ -150,6 +150,22 @@ describe('public share landing', () => {
     expect(screen.queryByText('share.readmeOwnerHint')).toBeNull()
   })
 
+  it('does not open a file preview while a folder share is still loading media', async () => {
+    let finish: (value: { items: [] }) => void = () => {}
+    vi.mocked(listShareMedia).mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve
+      }),
+    )
+    renderLanding(folderShare)
+
+    expect(screen.queryByText('file-preview')).toBeNull()
+    expect(screen.queryByText('folder-browser')).toBeNull()
+    finish({ items: [] })
+    expect(await screen.findByText('folder-browser')).toBeTruthy()
+    expect(screen.queryByText('file-preview')).toBeNull()
+  })
+
   it('shows an Apple Music playlist when a landing share contains media', async () => {
     vi.mocked(listShareMedia).mockResolvedValue({
       items: [{ ref: 't1', name: 'song.mp3', type: 'audio/mpeg', size: 12, isFolder: false }],
