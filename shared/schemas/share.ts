@@ -85,6 +85,7 @@ export const shareAudioInfoQuerySchema = z.object({
   title: z.string().trim().min(1).max(200),
   artist: z.string().trim().max(200).optional(),
   album: z.string().trim().max(200).optional(),
+  ref: z.string().trim().min(1).max(200).optional(),
 })
 
 export const shareAudioInfoSchema = z.object({

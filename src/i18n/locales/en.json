@@ -2005,6 +2005,8 @@
   "share.mediaExitFullscreen": "Exit fullscreen",
   "share.mediaPlaybackError": "This file could not be played. Try another track.",
   "share.mediaLyrics": "Lyrics",
+  "share.mediaLyricsEmpty": "No lyrics for this song yet",
+  "share.mediaLyricsLoading": "Looking up lyrics",
   "share.mediaAudioTrack": "Audio",
   "share.mediaSubtitles": "Subtitles",
   "share.mediaSubtitlesOff": "Off",

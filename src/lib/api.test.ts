@@ -3856,11 +3856,12 @@ describe('api', () => {
         lyrics: 'Is this the real life?',
       }
       vi.mocked(fetch).mockResolvedValueOnce(makeResponse(payload))
-      const result = await lookupShareAudio('tok123', { title: 'Bohemian Rhapsody', artist: 'Queen' })
+      const result = await lookupShareAudio('tok123', { title: 'Bohemian Rhapsody', artist: 'Queen', ref: 'track-ref' })
       expect(result).toEqual(payload)
       const [url] = vi.mocked(fetch).mock.calls[0] as [string]
       expect(url).toContain('/api/shares/tok123/audio-info')
       expect(url).toContain('title=Bohemian')
+      expect(url).toContain('ref=track-ref')
     })
 
     it('throws on error response', async () => {

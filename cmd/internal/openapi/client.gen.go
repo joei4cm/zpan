@@ -9369,6 +9369,7 @@ type LookupShareAudioParams struct {
 	Title  string  `form:"title" json:"title"`
 	Artist *string `form:"artist,omitempty" json:"artist,omitempty"`
 	Album  *string `form:"album,omitempty" json:"album,omitempty"`
+	Ref    *string `form:"ref,omitempty" json:"ref,omitempty"`
 }
 
 // ListShareObjectsParams defines parameters for ListShareObjects.
@@ -21686,6 +21687,18 @@ func NewLookupShareAudioRequest(server string, token string, params *LookupShare
 		if params.Album != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "album", *params.Album, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Ref != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "ref", *params.Ref, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {

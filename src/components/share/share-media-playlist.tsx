@@ -54,7 +54,8 @@ export function ShareMediaPlaylist({
   const [subtitles, setSubtitles] = useState<Array<{ id: string; label: string }>>([])
   const [subtitleId, setSubtitleId] = useState<string | null>(null)
   const loadedTrackRef = useRef<string | null>(null)
-  const [playbackUrl, setPlaybackUrl] = useState<string | null>(null)
+  const [playback, setPlayback] = useState<{ ref: string; url: string } | null>(null)
+  const [lookupPending, setLookupPending] = useState(false)
 
   const media = useQuery({
     queryKey: ['share-media', token],
@@ -77,6 +78,7 @@ export function ShareMediaPlaylist({
   const currentTags = current ? tagsByRef[current.ref] : undefined
   const currentTitle = currentTags?.title || (current ? mediaTitle(current.name) : '')
   const albumCover = items.map((item) => tagsByRef[item.ref]?.coverUrl).find(Boolean)
+  const playbackUrl = playback && playback.ref === current?.ref ? playback.url : null
 
   const grant = useQuery({
     queryKey: ['share-preview', token, current?.ref],
@@ -97,15 +99,32 @@ export function ShareMediaPlaylist({
     setSubtitleId(null)
     setAudioTracks([])
     setSubtitles([])
-    setShowLyrics(false)
-    setPlaybackUrl(null)
+    setPlayback(null)
     loadedTrackRef.current = null
+    mediaRef.current?.pause()
   }, [current?.ref])
 
   useEffect(() => {
     if (!current?.ref || !grant.data) return
-    setPlaybackUrl((url) => url ?? grant.data ?? null)
+    setPlayback({ ref: current.ref, url: grant.data })
   }, [current?.ref, grant.data])
+
+  useEffect(() => {
+    if (!current || getPreviewType(current.name, current.type) !== 'audio') return
+    const controller = new AbortController()
+    setLookupPending(true)
+    void lookupShareAudio(token, { ...audioSearchQuery(current.name), ref: current.ref })
+      .catch(() => null)
+      .then((online) => {
+        if (controller.signal.aborted) return
+        setTagsByRef((loaded) => ({ ...loaded, [current.ref]: mergeAudioInfo(loaded[current.ref] ?? {}, online) }))
+        setLookupPending(false)
+      })
+    return () => {
+      controller.abort()
+      setLookupPending(false)
+    }
+  }, [current, token])
 
   useEffect(() => {
     const audioItems = items.filter((item) => getPreviewType(item.name, item.type) === 'audio')
@@ -114,39 +133,37 @@ export function ShareMediaPlaylist({
     void (async () => {
       for (const item of audioItems) {
         if (controller.signal.aborted) return
-        const online = await lookupShareAudio(token, audioSearchQuery(item.name)).catch(() => null)
+        if (item.ref === current?.ref) continue
+        const online = await lookupShareAudio(token, { ...audioSearchQuery(item.name), ref: item.ref }).catch(
+          () => null,
+        )
         if (controller.signal.aborted) return
         setTagsByRef((loaded) => ({ ...loaded, [item.ref]: mergeAudioInfo(loaded[item.ref] ?? {}, online) }))
       }
     })()
     return () => controller.abort()
-  }, [items, token])
+  }, [current?.ref, items, token])
 
   useEffect(() => {
     if (!playbackUrl || !current || getPreviewType(current.name, current.type) !== 'audio') return
     const controller = new AbortController()
     void readMediaTags(playbackUrl, controller.signal)
       .catch(() => ({}))
-      .then(async (local) => {
-        if (controller.signal.aborted) return
-        const tagged = audioSearchQuery(current.name, local)
-        const filenameQuery = audioSearchQuery(current.name)
-        const shouldRelookup = tagged.title !== filenameQuery.title || tagged.artist !== filenameQuery.artist
-        const online = shouldRelookup ? await lookupShareAudio(token, tagged).catch(() => null) : null
+      .then((local) => {
         if (controller.signal.aborted) return
         setTagsByRef((loaded) => ({
           ...loaded,
-          [current.ref]: mergeAudioInfo(local, online ?? onlineFromTags(loaded[current.ref])),
+          [current.ref]: mergeAudioInfo(local, onlineFromTags(loaded[current.ref])),
         }))
       })
     return () => controller.abort()
-  }, [current, playbackUrl, token])
+  }, [current, playbackUrl])
 
   useEffect(() => {
     if (kind === 'video') return
     const node = mediaRef.current
     if (!node || !playbackUrl || !current) return
-    const sameTrack = loadedTrackRef.current === current.ref && !!node.getAttribute('src')
+    const sameTrack = loadedTrackRef.current === current.ref && node.getAttribute('src') === playbackUrl
     if (sameTrack) return
     const resumeAt = sameTrack ? node.currentTime : 0
     const resumePlaying = !sameTrack || !node.paused
@@ -357,10 +374,18 @@ export function ShareMediaPlaylist({
         ))}
       </ol>
 
-      {current && <div className={showLyrics && currentTags?.lyrics ? 'h-72' : 'h-36'} aria-hidden="true" />}
+      {current && <div className={showLyrics && kind === 'audio' ? 'h-72' : 'h-36'} aria-hidden="true" />}
       {current && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 px-4 py-3 shadow-[0_-8px_30px_rgba(15,23,42,0.08)] backdrop-blur sm:px-5">
-          {showLyrics && currentTags?.lyrics && <LyricPanel lyrics={currentTags.lyrics} currentTime={currentTime} />}
+          {showLyrics &&
+            kind === 'audio' &&
+            (currentTags?.lyrics ? (
+              <LyricPanel lyrics={currentTags.lyrics} currentTime={currentTime} />
+            ) : (
+              <p className="mx-auto mb-3 max-w-[1180px] text-center text-sm text-muted-foreground">
+                {lookupPending ? t('share.mediaLyricsLoading') : t('share.mediaLyricsEmpty')}
+              </p>
+            ))}
           <div className="mx-auto mb-2 flex max-w-[1180px] items-center gap-3">
             <CoverArt
               name={current.name}
@@ -395,7 +420,10 @@ export function ShareMediaPlaylist({
                 value={muted ? 0 : volume}
                 onChange={(event) => changeVolume(Number(event.target.value))}
                 aria-label={t('share.mediaVolume')}
-                className="hidden h-1.5 w-16 cursor-pointer appearance-none rounded-full bg-muted accent-primary sm:block"
+                className="hidden h-1.5 w-16 cursor-pointer appearance-none rounded-full accent-primary sm:block"
+                style={{
+                  background: `linear-gradient(to right, var(--color-primary) ${(muted ? 0 : volume) * 100}%, var(--color-muted) ${(muted ? 0 : volume) * 100}%)`,
+                }}
               />
               <Button
                 type="button"
@@ -442,7 +470,7 @@ export function ShareMediaPlaylist({
               )}
             </div>
           </div>
-          {(audioTracks.length > 1 || subtitles.length > 0 || currentTags?.lyrics) && (
+          {(audioTracks.length > 1 || subtitles.length > 0 || kind === 'audio') && (
             <div className="mx-auto mb-2 flex max-w-[1180px] flex-wrap items-center gap-2">
               {audioTracks.length > 1 && (
                 <label className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -477,7 +505,7 @@ export function ShareMediaPlaylist({
                   </select>
                 </label>
               )}
-              {currentTags?.lyrics && (
+              {kind === 'audio' && (
                 <Button type="button" variant="ghost" size="sm" onClick={() => setShowLyrics((open) => !open)}>
                   {t('share.mediaLyrics')}
                 </Button>
