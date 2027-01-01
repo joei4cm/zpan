@@ -1429,6 +1429,16 @@ export function listShareMedia(token: string) {
   return unwrap<{ items: ShareObjectItem[] }>(publicSharesApi[':token'].media.$get({ param: { token } }))
 }
 
+export function lookupShareAudio(token: string, query: { title: string; artist?: string; album?: string }) {
+  return unwrap<{
+    title: string | null
+    artist: string | null
+    album: string | null
+    coverUrl: string | null
+    lyrics: string | null
+  }>(publicSharesApi[':token']['audio-info'].$get({ param: { token }, query }))
+}
+
 export function buildShareObjectUrl(token: string, ref: string): string {
   return `/api/shares/${token}/objects/${ref}`
 }

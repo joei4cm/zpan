@@ -2331,6 +2331,74 @@ describe('Public share routes', () => {
       expect(body.items.map((item) => item.name)).toEqual(['song.mp3'])
     })
 
+    it('looks up online title, cover, and lyrics for a readable share [spec: shares/media-mode]', async () => {
+      const { app, db } = await createTestApp()
+      const headers = await authedHeaders(app)
+      await insertStorage(db)
+      const orgId = await getOrgId(db)
+      await insertFile(db, orgId, { id: 'AudioInfo1', name: '晴天.mp3' })
+      const created = await createShare(app, headers, { matterId: 'AudioInfo1', kind: 'landing', mediaMode: true })
+      const share = (await created.json()) as { token: string }
+      const originalFetch = globalThis.fetch
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+          const url = String(input)
+          if (url.includes('itunes.apple.com')) {
+            return Response.json({
+              results: [
+                {
+                  trackName: '晴天',
+                  artistName: '周杰倫',
+                  collectionName: '葉惠美',
+                  artworkUrl100: 'https://example.com/100x100bb.jpg',
+                },
+              ],
+            })
+          }
+          if (url.includes('lrclib.net')) {
+            return Response.json({
+              trackName: '晴天',
+              artistName: '周杰倫',
+              syncedLyrics: '[00:12.00]故事的小黃花',
+            })
+          }
+          return originalFetch(input, init)
+        }),
+      )
+      try {
+        const res = await app.request(
+          `/api/shares/${share.token}/audio-info?title=${encodeURIComponent('晴天')}&artist=${encodeURIComponent('周杰伦')}`,
+        )
+        expect(res.status).toBe(200)
+        await expect(res.json()).resolves.toEqual({
+          title: '晴天',
+          artist: '周杰倫',
+          album: '葉惠美',
+          coverUrl: 'https://example.com/600x600bb.jpg',
+          lyrics: '[00:12.00]故事的小黃花',
+        })
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    })
+
+    it('requires the share password before looking up audio info', async () => {
+      const { app, db } = await createTestApp()
+      const headers = await authedHeaders(app)
+      await insertStorage(db)
+      const orgId = await getOrgId(db)
+      await insertFile(db, orgId, { id: 'AudioLock1', name: 'locked.mp3' })
+      const created = await createShare(app, headers, {
+        matterId: 'AudioLock1',
+        kind: 'landing',
+        password: 'hunter2',
+      })
+      const share = (await created.json()) as { token: string }
+      const res = await app.request(`/api/shares/${share.token}/audio-info?title=locked`)
+      expect(res.status).toBe(401)
+    })
+
     it('returns items and breadcrumb for folder share', async () => {
       const { app, db } = await createTestApp()
       await authedHeaders(app)

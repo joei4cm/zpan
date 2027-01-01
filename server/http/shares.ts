@@ -8,6 +8,8 @@ import {
   createShareRequestSchema,
   listSharesQuerySchema,
   saveShareRequestSchema,
+  shareAudioInfoQuerySchema,
+  shareAudioInfoSchema,
   shareMediaResponseSchema,
   shareObjectsResponseSchema,
   shareReadmeResponseSchema,
@@ -23,6 +25,7 @@ import {
   listShareMedia,
   listShareObjects,
   listShares,
+  lookupShareAudioInfo,
   readShareReadme,
   revokeShare,
   type ShareCreatorDto,
@@ -279,6 +282,27 @@ const listShareMediaRoute = authRoute(
   },
 )
 
+const lookupShareAudioRoute = authRoute(
+  { public: true },
+  {
+    operationId: 'lookupShareAudio',
+    summary: 'Look up online title, cover art, and lyrics for a shared song',
+    tags: ['Shares'],
+    method: 'get',
+    path: '/{token}/audio-info',
+    request: {
+      params: z.object({ token: shareTokenSchema }),
+      query: shareAudioInfoQuerySchema,
+    },
+    responses: {
+      200: jsonContent(shareAudioInfoSchema, 'Audio info'),
+      401: errorResponse('Password required'),
+      404: errorResponse('Share not found'),
+      410: errorResponse('Share expired'),
+    },
+  },
+)
+
 const readShareReadmeRoute = authRoute(
   { public: true },
   {
@@ -438,6 +462,18 @@ export const publicShares = pub
       accessCookie: getCookie(c, cookieName(token)),
     })
     if (out.ok) return c.json({ items: out.items }, 200)
+    throw out.error
+  })
+  .openapi(lookupShareAudioRoute, async (c) => {
+    const token = c.req.valid('param').token
+    const viewerId = await readUserId(c)
+    const out = await lookupShareAudioInfo(c.get('deps'), {
+      token,
+      viewerId,
+      accessCookie: getCookie(c, cookieName(token)),
+      query: c.req.valid('query'),
+    })
+    if (out.ok) return c.json(out.info, 200)
     throw out.error
   })
   .openapi(readShareReadmeRoute, async (c) => {

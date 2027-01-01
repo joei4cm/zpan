@@ -9364,6 +9364,13 @@ type CreateShareJSONBody struct {
 // CreateShareJSONBodyKind defines parameters for CreateShare.
 type CreateShareJSONBodyKind string
 
+// LookupShareAudioParams defines parameters for LookupShareAudio.
+type LookupShareAudioParams struct {
+	Title  string  `form:"title" json:"title"`
+	Artist *string `form:"artist,omitempty" json:"artist,omitempty"`
+	Album  *string `form:"album,omitempty" json:"album,omitempty"`
+}
+
 // ListShareObjectsParams defines parameters for ListShareObjects.
 type ListShareObjectsParams struct {
 	Parent    *string `form:"parent,omitempty" json:"parent,omitempty"`
@@ -13778,6 +13785,9 @@ type ClientInterface interface {
 	// GetShare request
 	GetShare(ctx context.Context, token string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// LookupShareAudio request
+	LookupShareAudio(ctx context.Context, token string, params *LookupShareAudioParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListShareMedia request
 	ListShareMedia(ctx context.Context, token string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -15608,6 +15618,18 @@ func (c *Client) CreateShare(ctx context.Context, body CreateShareJSONRequestBod
 
 func (c *Client) GetShare(ctx context.Context, token string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetShareRequest(c.Server, token)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) LookupShareAudio(ctx context.Context, token string, params *LookupShareAudioParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewLookupShareAudioRequest(c.Server, token, params)
 	if err != nil {
 		return nil, err
 	}
@@ -21596,6 +21618,87 @@ func NewGetShareRequest(server string, token string) (*http.Request, error) {
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewLookupShareAudioRequest generates requests for LookupShareAudio
+func NewLookupShareAudioRequest(server string, token string, params *LookupShareAudioParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "token", token, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/shares/%s/audio-info", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "title", params.Title, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Artist != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "artist", *params.Artist, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Album != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "album", *params.Album, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -28050,6 +28153,9 @@ type ClientWithResponsesInterface interface {
 	// GetShareWithResponse request
 	GetShareWithResponse(ctx context.Context, token string, reqEditors ...RequestEditorFn) (*GetShareResponse, error)
 
+	// LookupShareAudioWithResponse request
+	LookupShareAudioWithResponse(ctx context.Context, token string, params *LookupShareAudioParams, reqEditors ...RequestEditorFn) (*LookupShareAudioResponse, error)
+
 	// ListShareMediaWithResponse request
 	ListShareMediaWithResponse(ctx context.Context, token string, reqEditors ...RequestEditorFn) (*ListShareMediaResponse, error)
 
@@ -31429,6 +31535,45 @@ func (r GetShareResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetShareResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type LookupShareAudioResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Album    *string `json:"album"`
+		Artist   *string `json:"artist"`
+		CoverUrl *string `json:"coverUrl"`
+		Lyrics   *string `json:"lyrics"`
+		Title    *string `json:"title"`
+	}
+	JSON401 *Error
+	JSON404 *Error
+	JSON410 *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r LookupShareAudioResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r LookupShareAudioResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r LookupShareAudioResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -36905,6 +37050,15 @@ func (c *ClientWithResponses) GetShareWithResponse(ctx context.Context, token st
 	return ParseGetShareResponse(rsp)
 }
 
+// LookupShareAudioWithResponse request returning *LookupShareAudioResponse
+func (c *ClientWithResponses) LookupShareAudioWithResponse(ctx context.Context, token string, params *LookupShareAudioParams, reqEditors ...RequestEditorFn) (*LookupShareAudioResponse, error) {
+	rsp, err := c.LookupShareAudio(ctx, token, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseLookupShareAudioResponse(rsp)
+}
+
 // ListShareMediaWithResponse request returning *ListShareMediaResponse
 func (c *ClientWithResponses) ListShareMediaWithResponse(ctx context.Context, token string, reqEditors ...RequestEditorFn) (*ListShareMediaResponse, error) {
 	rsp, err := c.ListShareMedia(ctx, token, reqEditors...)
@@ -42112,6 +42266,59 @@ func ParseGetShareResponse(rsp *http.Response) (*GetShareResponse, error) {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 410:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON410 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseLookupShareAudioResponse parses an HTTP response from a LookupShareAudioWithResponse call
+func ParseLookupShareAudioResponse(rsp *http.Response) (*LookupShareAudioResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &LookupShareAudioResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Album    *string `json:"album"`
+			Artist   *string `json:"artist"`
+			CoverUrl *string `json:"coverUrl"`
+			Lyrics   *string `json:"lyrics"`
+			Title    *string `json:"title"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
 		var dest Error
