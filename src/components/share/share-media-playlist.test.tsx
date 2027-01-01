@@ -7,6 +7,7 @@ import { mediaTitle, ShareMediaPlaylist } from './share-media-playlist'
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, values?: Record<string, string | number>) => (values ? `${key}:${JSON.stringify(values)}` : key),
+    i18n: { language: 'zh' },
   }),
 }))
 
@@ -14,6 +15,10 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
   listShareMedia: vi.fn(),
   resolveSharePreviewUrl: vi.fn(),
+}))
+
+vi.mock('./share-video-stage', () => ({
+  ShareVideoStage: () => <div>video-stage</div>,
 }))
 
 const items = [
@@ -62,8 +67,6 @@ describe('share media playlist', () => {
     expect(screen.getByRole('button', { name: /01 开场/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: /03 现场视频/ })).toBeTruthy()
     expect(screen.queryByText('01 开场.wav')).toBeNull()
-    expect(resolveSharePreviewUrl).not.toHaveBeenCalled()
-
     fireEvent.click(screen.getByRole('button', { name: 'share.mediaPlay' }))
     await waitFor(() => expect(resolveSharePreviewUrl).toHaveBeenCalledWith('sPlayerTok1', 't1'))
   })

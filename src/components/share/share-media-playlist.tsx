@@ -18,7 +18,10 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { ApiError, listShareMedia, resolveSharePreviewUrl } from '@/lib/api'
 import { getPreviewType } from '@/lib/file-types'
+import { type MediaTags, parseLyricLines, readMediaTags } from '@/lib/media-tags'
+import type { ShareAudioTrack } from '@/lib/share-video-tracks'
 import { cn } from '@/lib/utils'
+import { ShareVideoStage } from './share-video-stage'
 
 export function ShareMediaPlaylist({
   token,
@@ -43,6 +46,14 @@ export function ShareMediaPlaylist({
   const [muted, setMuted] = useState(false)
   const [fullscreen, setFullscreen] = useState(false)
   const [shuffled, setShuffled] = useState(false)
+  const [tagsByRef, setTagsByRef] = useState<Record<string, MediaTags>>({})
+  const [showLyrics, setShowLyrics] = useState(false)
+  const [audioTracks, setAudioTracks] = useState<ShareAudioTrack[]>([])
+  const [audioTrackId, setAudioTrackId] = useState<number | null>(null)
+  const [subtitles, setSubtitles] = useState<Array<{ id: string; label: string }>>([])
+  const [subtitleId, setSubtitleId] = useState<string | null>(null)
+  const loadedTrackRef = useRef<string | null>(null)
+  const [playbackUrl, setPlaybackUrl] = useState<string | null>(null)
 
   const media = useQuery({
     queryKey: ['share-media', token],
@@ -62,13 +73,17 @@ export function ShareMediaPlaylist({
   const currentIndex = playQueue.findIndex((item) => item.ref === activeRef)
   const current = currentIndex >= 0 ? playQueue[currentIndex] : null
   const kind = current ? getPreviewType(current.name, current.type) : 'unsupported'
-  const currentTitle = current ? mediaTitle(current.name) : ''
+  const currentTags = current ? tagsByRef[current.ref] : undefined
+  const currentTitle = currentTags?.title || (current ? mediaTitle(current.name) : '')
 
   const grant = useQuery({
     queryKey: ['share-preview', token, current?.ref],
     queryFn: () => resolveSharePreviewUrl(token, current!.ref),
     enabled: !!current,
     retry: false,
+    staleTime: 50 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   })
 
   useEffect(() => {
@@ -76,17 +91,72 @@ export function ShareMediaPlaylist({
     setPlaying(false)
     setCurrentTime(0)
     setDuration(0)
+    setAudioTrackId(null)
+    setSubtitleId(null)
+    setAudioTracks([])
+    setSubtitles([])
+    setShowLyrics(false)
+    setPlaybackUrl(null)
+    loadedTrackRef.current = null
   }, [current?.ref])
 
   useEffect(() => {
+    if (!current?.ref || !grant.data) return
+    setPlaybackUrl((url) => url ?? grant.data ?? null)
+  }, [current?.ref, grant.data])
+
+  useEffect(() => {
+    if (!playbackUrl || !current || getPreviewType(current.name, current.type) !== 'audio') return
+    const controller = new AbortController()
+    void readMediaTags(playbackUrl, controller.signal)
+      .then((tags) => {
+        if (!controller.signal.aborted) setTagsByRef((loaded) => ({ ...loaded, [current.ref]: tags }))
+      })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [current, playbackUrl])
+
+  useEffect(() => {
+    const audioItems = items.filter((item) => getPreviewType(item.name, item.type) === 'audio')
+    if (audioItems.length === 0) return
+    const controller = new AbortController()
+    void (async () => {
+      for (const item of audioItems) {
+        if (controller.signal.aborted) return
+        try {
+          const url = await resolveSharePreviewUrl(token, item.ref)
+          const tags = await readMediaTags(url, controller.signal)
+          if (!controller.signal.aborted) setTagsByRef((loaded) => ({ ...loaded, [item.ref]: tags }))
+        } catch {
+          // Filename fallback stays visible when the file has no readable tags.
+        }
+      }
+    })()
+    return () => controller.abort()
+  }, [items, token])
+
+  useEffect(() => {
+    if (kind === 'video') return
     const node = mediaRef.current
-    if (!node || !grant.data) return
-    node.src = grant.data
-    void node.play().then(
-      () => setPlaying(true),
-      () => setPlaying(false),
-    )
-  }, [grant.data])
+    if (!node || !playbackUrl || !current) return
+    const sameTrack = loadedTrackRef.current === current.ref && !!node.getAttribute('src')
+    if (sameTrack) return
+    const resumeAt = sameTrack ? node.currentTime : 0
+    const resumePlaying = !sameTrack || !node.paused
+    loadedTrackRef.current = current.ref
+    node.src = playbackUrl
+    const restore = () => {
+      if (resumeAt > 0) node.currentTime = resumeAt
+      if (resumePlaying) {
+        void node.play().then(
+          () => setPlaying(true),
+          () => setPlaying(false),
+        )
+      }
+    }
+    if (node.readyState >= 1) restore()
+    else node.addEventListener('loadedmetadata', restore, { once: true })
+  }, [current, kind, playbackUrl])
 
   useEffect(() => {
     const node = mediaRef.current
@@ -228,32 +298,24 @@ export function ShareMediaPlaylist({
         </div>
       </div>
 
-      {kind === 'video' && current && (
-        <div className="relative bg-black">
-          <video
-            ref={(node) => {
-              mediaRef.current = node
-            }}
-            className="aspect-video w-full bg-black object-contain"
-            playsInline
-            controlsList={previewOnly ? 'nodownload noplaybackrate' : undefined}
-            disablePictureInPicture={previewOnly}
-            onContextMenu={previewOnly ? (event) => event.preventDefault() : undefined}
-            onClick={() => togglePlayback(mediaRef.current, setPlaying)}
-            onPlay={() => setPlaying(true)}
-            onPause={() => setPlaying(false)}
-            onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
-            onDurationChange={(event) => setDuration(event.currentTarget.duration || 0)}
-            onEnded={() => playOffset(1)}
-          >
-            <track kind="captions" />
-          </video>
-          {grant.isPending && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-sm text-white/80">
-              {t('common.loading')}
-            </div>
-          )}
-        </div>
+      {kind === 'video' && current && playbackUrl && (
+        <ShareVideoStage
+          token={token}
+          url={playbackUrl}
+          filename={current.name}
+          previewOnly={previewOnly}
+          audioTrackId={audioTrackId}
+          subtitleId={subtitleId}
+          mediaRef={mediaRef}
+          onAudioTracks={setAudioTracks}
+          onSubtitles={setSubtitles}
+          onDefaultSubtitle={setSubtitleId}
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          onTime={setCurrentTime}
+          onDuration={setDuration}
+          onEnded={() => playOffset(1)}
+        />
       )}
 
       {kind !== 'video' && (
@@ -278,6 +340,7 @@ export function ShareMediaPlaylist({
           <li key={item.ref}>
             <MediaRow
               item={item}
+              tags={tagsByRef[item.ref]}
               index={index}
               active={item.ref === current?.ref}
               playing={playing && item.ref === current?.ref}
@@ -287,14 +350,22 @@ export function ShareMediaPlaylist({
         ))}
       </ol>
 
+      {current && <div className={showLyrics && currentTags?.lyrics ? 'h-72' : 'h-36'} aria-hidden="true" />}
       {current && (
-        <div className="sticky bottom-0 border-t bg-background/95 px-4 py-3 backdrop-blur sm:px-5">
-          <div className="mb-2 flex items-center gap-3">
-            <CoverArt name={current.name} kind={kind === 'video' ? 'video' : 'audio'} playing={playing} />
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 px-4 py-3 shadow-[0_-8px_30px_rgba(15,23,42,0.08)] backdrop-blur sm:px-5">
+          {showLyrics && currentTags?.lyrics && <LyricPanel lyrics={currentTags.lyrics} currentTime={currentTime} />}
+          <div className="mx-auto mb-2 flex max-w-[1180px] items-center gap-3">
+            <CoverArt
+              name={current.name}
+              kind={kind === 'video' ? 'video' : 'audio'}
+              playing={playing}
+              coverUrl={currentTags?.coverUrl}
+            />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{currentTitle}</p>
               <p className="truncate text-xs text-muted-foreground">
-                {kind === 'video' ? t('share.mediaVideo') : t('share.mediaAudio')}
+                {currentTags?.artist || (kind === 'video' ? t('share.mediaVideo') : t('share.mediaAudio'))}
+                {currentTags?.album ? ` · ${currentTags.album}` : ''}
                 {shuffled ? ` · ${t('share.mediaShuffle')}` : ''}
               </p>
             </div>
@@ -364,7 +435,49 @@ export function ShareMediaPlaylist({
               )}
             </div>
           </div>
-          <label className="block">
+          {(audioTracks.length > 1 || subtitles.length > 0 || currentTags?.lyrics) && (
+            <div className="mx-auto mb-2 flex max-w-[1180px] flex-wrap items-center gap-2">
+              {audioTracks.length > 1 && (
+                <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                  {t('share.mediaAudioTrack')}
+                  <select
+                    className="h-8 rounded-md border bg-background px-2 text-foreground"
+                    value={audioTrackId ?? audioTracks.find((track) => track.isDefault)?.id ?? audioTracks[0]?.id}
+                    onChange={(event) => setAudioTrackId(Number(event.target.value))}
+                  >
+                    {audioTracks.map((track) => (
+                      <option key={track.id} value={track.id}>
+                        {track.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {subtitles.length > 0 && (
+                <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                  {t('share.mediaSubtitles')}
+                  <select
+                    className="h-8 rounded-md border bg-background px-2 text-foreground"
+                    value={subtitleId ?? ''}
+                    onChange={(event) => setSubtitleId(event.target.value || null)}
+                  >
+                    <option value="">{t('share.mediaSubtitlesOff')}</option>
+                    {subtitles.map((track) => (
+                      <option key={track.id} value={track.id}>
+                        {track.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {currentTags?.lyrics && (
+                <Button type="button" variant="ghost" size="sm" onClick={() => setShowLyrics((open) => !open)}>
+                  {t('share.mediaLyrics')}
+                </Button>
+              )}
+            </div>
+          )}
+          <label className="mx-auto block max-w-[1180px]">
             <span className="sr-only">{timeLabel}</span>
             <input
               type="range"
@@ -379,7 +492,7 @@ export function ShareMediaPlaylist({
               }}
             />
           </label>
-          <div className="mt-1 flex items-center justify-between text-[11px] tabular-nums text-muted-foreground">
+          <div className="mx-auto mt-1 flex max-w-[1180px] items-center justify-between text-[11px] tabular-nums text-muted-foreground">
             <span>{formatClock(currentTime)}</span>
             <span>-{formatClock(remaining)}</span>
           </div>
@@ -392,12 +505,14 @@ export function ShareMediaPlaylist({
 
 function MediaRow({
   item,
+  tags,
   index,
   active,
   playing,
   onPlay,
 }: {
   item: ShareObjectItem
+  tags?: MediaTags
   index: number
   active: boolean
   playing: boolean
@@ -417,16 +532,36 @@ function MediaRow({
       <span className="flex w-6 shrink-0 items-center justify-center text-sm tabular-nums text-muted-foreground">
         {playing ? <PlayingBars /> : index + 1}
       </span>
-      <CoverArt name={item.name} kind={kind === 'video' ? 'video' : 'audio'} />
+      <CoverArt name={item.name} kind={kind === 'video' ? 'video' : 'audio'} coverUrl={tags?.coverUrl} />
       <span className="min-w-0 flex-1">
         <span className={cn('block truncate text-sm font-medium', active && 'text-primary')}>
-          {mediaTitle(item.name)}
+          {tags?.title || mediaTitle(item.name)}
         </span>
         <span className="block text-xs text-muted-foreground">
-          {kind === 'video' ? t('share.mediaVideo') : t('share.mediaAudio')}
+          {tags?.artist || (kind === 'video' ? t('share.mediaVideo') : t('share.mediaAudio'))}
         </span>
       </span>
     </button>
+  )
+}
+
+function LyricPanel({ lyrics, currentTime }: { lyrics: string; currentTime: number }) {
+  const lines = parseLyricLines(lyrics)
+  const activeIndex = lines.reduce(
+    (found, line, index) => (line.time != null && line.time <= currentTime ? index : found),
+    -1,
+  )
+  return (
+    <div className="mx-auto mb-3 max-h-48 max-w-[1180px] overflow-auto px-5 text-center text-sm leading-7">
+      {lines.map((line, index) => (
+        <p
+          key={`${line.time ?? 'plain'}-${line.text}`}
+          className={index === activeIndex ? 'font-medium text-primary' : 'text-muted-foreground'}
+        >
+          {line.text}
+        </p>
+      ))}
+    </div>
   )
 }
 
@@ -435,11 +570,13 @@ function CoverArt({
   kind,
   large = false,
   playing = false,
+  coverUrl,
 }: {
   name: string
   kind: 'audio' | 'video'
   large?: boolean
   playing?: boolean
+  coverUrl?: string
 }) {
   const hue = coverHue(name)
   const Icon = kind === 'video' ? Video : Music
@@ -453,11 +590,17 @@ function CoverArt({
         background: `linear-gradient(145deg, hsl(${hue} 48% 46%), hsl(${(hue + 36) % 360} 42% 22%))`,
       }}
     >
-      <span className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.28),transparent_46%)]" />
-      {playing && !large ? (
-        <PlayingBars />
+      {coverUrl ? (
+        <img src={coverUrl} alt="" className="absolute inset-0 size-full object-cover" />
       ) : (
-        <Icon className={large ? 'relative size-14 text-white/92' : 'relative size-4'} />
+        <>
+          <span className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.28),transparent_46%)]" />
+          {playing && !large ? (
+            <PlayingBars />
+          ) : (
+            <Icon className={large ? 'relative size-14 text-white/92' : 'relative size-4'} />
+          )}
+        </>
       )}
     </span>
   )

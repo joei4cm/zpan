@@ -13,13 +13,17 @@ export type PreparedPlayback =
  * Inspects the file's container and codecs (range-reading only metadata) and prepares the cheapest way to play
  * it: the URL as-is, a Media Source stream with remuxed/transcoded audio, or nothing at all.
  */
-export async function preparePlayback(url: string, onStreamError: (error: unknown) => void): Promise<PreparedPlayback> {
+export async function preparePlayback(
+  url: string,
+  onStreamError: (error: unknown) => void,
+  options?: { audioTrackId?: number },
+): Promise<PreparedPlayback> {
   const input = openMediaInput(url)
   const release = () => input.dispose()
   try {
     const facts = await readMediaFacts(input)
     if (!facts) return { kind: 'unsupported', reason: 'container', dispose: release }
-    const plan = decidePlaybackPlan(facts, browserCapabilities())
+    const plan = decidePlaybackPlan(facts, browserCapabilities(), options?.audioTrackId)
     if (plan.kind === 'native') return { kind: 'native', dispose: release }
     if (plan.kind === 'unsupported') return { kind: 'unsupported', reason: plan.reason, dispose: release }
     let stream: MseStream

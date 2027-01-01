@@ -32,25 +32,38 @@ export type PlaybackPlan =
 const mp4Type = (kind: 'video' | 'audio', codecString: string) => `${kind}/mp4; codecs="${codecString}"`
 const unsupported = (reason: UnsupportedReason): PlaybackPlan => ({ kind: 'unsupported', reason })
 
-export function decidePlaybackPlan(facts: MediaFacts, caps: PlaybackCapabilities): PlaybackPlan {
+export function decidePlaybackPlan(
+  facts: MediaFacts,
+  caps: PlaybackCapabilities,
+  preferredAudioTrackId?: number,
+): PlaybackPlan {
   const { video } = facts
   const primaryAudio = facts.audio.find((track) => track.isDefault) ?? facts.audio[0] ?? null
+  const preferredAudio =
+    preferredAudioTrackId == null
+      ? primaryAudio
+      : (facts.audio.find((track) => track.id === preferredAudioTrackId) ?? primaryAudio)
+  const switchingAudio = !!preferredAudio && !!primaryAudio && preferredAudio.id !== primaryAudio.id
   // Unknown codecs (codecString null) are never handed to the browser: Chromium may play MKV audio with no picture.
   if (!video?.codecString) return unsupported('video-codec')
-  if (caps.canPlayNatively(fullMime(facts.containerMime, [video, primaryAudio]))) return { kind: 'native' }
+  if (!switchingAudio && caps.canPlayNatively(fullMime(facts.containerMime, [video, preferredAudio]))) {
+    return { kind: 'native' }
+  }
 
   if (!caps.mseAvailable) {
     if (caps.canPlayNatively(fullMime(facts.containerMime, [video]))) return unsupported('audio-codec')
     return unsupported(caps.canPlayNatively(mp4Type('video', video.codecString)) ? 'container' : 'video-codec')
   }
   if (!caps.canPlayThroughMse(mp4Type('video', video.codecString))) return unsupported('video-codec')
-  if (!primaryAudio) return { kind: 'remux', videoTrackId: video.id, audioTrackId: null, transcodeAudio: false }
+  if (!preferredAudio) return { kind: 'remux', videoTrackId: video.id, audioTrackId: null, transcodeAudio: false }
 
   const copyable = (track: MediaTrackFacts) =>
     track.codecString !== null && caps.canPlayThroughMse(mp4Type('audio', track.codecString))
   const decodable = (track: MediaTrackFacts) => track.codec !== null && caps.softDecodableAudio.has(track.codec)
-  // The default track wins even when it needs transcoding; other tracks are fallbacks for an undecodable default.
-  const candidates = [primaryAudio, ...facts.audio.filter((track) => track !== primaryAudio)]
+  // A chosen track is used as-is. Otherwise the default track wins even when it needs transcoding.
+  const candidates = switchingAudio
+    ? [preferredAudio]
+    : [preferredAudio, ...facts.audio.filter((track) => track !== preferredAudio)]
   const audio = candidates.find((track) => copyable(track) || decodable(track))
   if (!audio) return unsupported('audio-codec')
 

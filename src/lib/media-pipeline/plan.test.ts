@@ -33,6 +33,18 @@ describe('decidePlaybackPlan', () => {
     expect(decidePlaybackPlan(facts(), caps())).toEqual({ kind: 'native' })
   })
 
+  it('remuxes a non-default audio track even when native playback is available', () => {
+    const plan = decidePlaybackPlan(
+      facts({
+        containerMime: 'video/mp4',
+        audio: [track(2, 'aac', AAC, true), track(3, 'aac', AAC, false)],
+      }),
+      caps(),
+      3,
+    )
+    expect(plan).toEqual({ kind: 'remux', videoTrackId: 1, audioTrackId: 3, transcodeAudio: false })
+  })
+
   it('transcodes AC-3 audio while copying the video', () => {
     const plan = decidePlaybackPlan(facts({ audio: [track(2, 'ac3', 'ac-3', true)] }), caps())
     expect(plan).toEqual({ kind: 'remux', videoTrackId: 1, audioTrackId: 2, transcodeAudio: true })
