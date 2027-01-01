@@ -92,6 +92,23 @@ describe('share media playlist', () => {
     expect(screen.getByRole('button', { name: 'share.mediaPrevious' })).toHaveProperty('disabled', false)
   })
 
+  it('loads the newly selected song instead of keeping the previous audio source', async () => {
+    vi.mocked(listShareMedia).mockResolvedValue({
+      items: [
+        { ref: 't1', name: 'First Song.wav', type: 'audio/wav', size: 1200, isFolder: false },
+        { ref: 't2', name: 'Second Song.wav', type: 'audio/wav', size: 1200, isFolder: false },
+      ],
+    })
+    renderPlayer()
+    await screen.findByRole('heading', { name: '音乐祷宣告会' })
+
+    fireEvent.click(screen.getByRole('button', { name: /First Song/ }))
+    await waitFor(() => expect(document.querySelector('audio')?.getAttribute('src')).toBe('https://media.test/t1'))
+    fireEvent.click(screen.getByRole('button', { name: /Second Song/ }))
+    await waitFor(() => expect(document.querySelector('audio')?.getAttribute('src')).toBe('https://media.test/t2'))
+    expect(screen.getAllByText('Second Song').length).toBeGreaterThan(0)
+  })
+
   it('shows the online song title, artist, and cover', async () => {
     vi.mocked(lookupShareAudio).mockResolvedValue({
       title: '晴天',
@@ -104,6 +121,9 @@ describe('share media playlist', () => {
     expect(await screen.findByRole('button', { name: /晴天/ })).toBeTruthy()
     expect(screen.getAllByText('周杰伦').length).toBeGreaterThan(0)
     expect(document.querySelector('img[src="https://example.com/sunny.jpg"]')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /晴天/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'share.mediaLyrics' }))
+    expect(await screen.findByText('故事的小黄花')).toBeTruthy()
   })
 
   it('shows an empty state when the share has no media', async () => {

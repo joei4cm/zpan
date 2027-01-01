@@ -18,6 +18,11 @@ describe('audioSearchQuery', () => {
       artist: '周杰伦',
       album: undefined,
     })
+    expect(audioSearchQuery('周杰伦-晴天.mp3')).toEqual({
+      title: '晴天',
+      artist: '周杰伦',
+      album: undefined,
+    })
   })
 })
 

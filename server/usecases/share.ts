@@ -17,6 +17,7 @@ import { escapeHtml } from '../lib/html'
 import { verifyPassword as verifyPasswordHash } from '../lib/password'
 import type { Platform } from '../platform/interface'
 import { type AudioLookupQuery, emptyAudioLookup, lookupOnlineAudioInfo } from './audio-lookup'
+import { readEmbeddedAudioTags } from './audio-tags'
 import { type SaveToDriveDeps, saveShareToDrive } from './object'
 import { emitOutboundEvent } from './outbound-webhooks'
 import { findMissingParentFolder } from './parent-folder'
@@ -285,6 +286,12 @@ export async function listShareObjects(
   }
 }
 
+function isShareAudioFile(matter: { dirtype?: number | null; name: string; type: string }): boolean {
+  if (matter.dirtype != null && matter.dirtype !== DirType.FILE) return false
+  const type = matter.type.toLowerCase()
+  return type.startsWith('audio/') || /\.(mp3|wav|ogg|flac|aac|m4a|wma)$/i.test(matter.name)
+}
+
 export function isShareMediaFile(matter: { dirtype?: number | null; name: string; type: string }): boolean {
   if (matter.dirtype != null && matter.dirtype !== DirType.FILE) return false
   const type = matter.type.toLowerCase()
@@ -319,16 +326,76 @@ export async function lookupShareAudioInfo(
     token: string
     viewerId: string | null
     accessCookie: string | undefined
-    query: AudioLookupQuery
+    query: AudioLookupQuery & { ref?: string }
     now?: Date
   },
 ): Promise<{ ok: true; info: Awaited<ReturnType<typeof lookupOnlineAudioInfo>> } | { ok: false; error: AppError }> {
   const access = await assertShareReadable(deps, params)
   if (!access.ok) return access
+  const embedded = params.query.ref ? await readShareAudioTags(deps, params.token, params.query.ref) : {}
+  const query = {
+    title: embedded.title || params.query.title,
+    artist: embedded.artist || params.query.artist,
+    album: embedded.album || params.query.album,
+  }
   try {
-    return { ok: true, info: await lookupOnlineAudioInfo(params.query) }
+    const online = await lookupOnlineAudioInfo(query)
+    return {
+      ok: true,
+      info: {
+        title: online.title || embedded.title || null,
+        artist: online.artist || embedded.artist || null,
+        album: online.album || embedded.album || null,
+        coverUrl: online.coverUrl || embedded.coverUrl || null,
+        lyrics: online.lyrics || embedded.lyrics || null,
+      },
+    }
   } catch {
-    return { ok: true, info: emptyAudioLookup() }
+    return {
+      ok: true,
+      info: {
+        ...emptyAudioLookup(),
+        title: embedded.title || null,
+        artist: embedded.artist || null,
+        album: embedded.album || null,
+        coverUrl: embedded.coverUrl || null,
+        lyrics: embedded.lyrics || null,
+      },
+    }
+  }
+}
+
+async function readShareAudioTags(deps: ShareDeps, token: string, ref: string) {
+  const matterId = decodeChildRef(token, ref)
+  if (!matterId) return {}
+  const resolved = await deps.share.resolveByToken(token)
+  if (resolved.status !== 'ok') return {}
+  const { matter } = resolved
+  const target =
+    matterId === matter.id
+      ? matter
+      : matter.dirtype === DirType.FILE
+        ? null
+        : await deps.share.findShareChildMatter(matter, matterId)
+  if (!target || target.dirtype !== DirType.FILE || !target.storageId || !target.object) return {}
+  if (!isShareAudioFile(target)) return {}
+  const storage = await deps.storages.get(target.storageId)
+  if (!storage) return {}
+  try {
+    const head = await deps.s3.getObjectBytes(storage, target.object, 'bytes=0-524287')
+    const tags = readEmbeddedAudioTags(head)
+    if (tags.title || tags.artist || tags.lyrics || tags.coverUrl) return tags
+    if ((target.size ?? 0) > 128) {
+      const tail = await deps.s3.getObjectBytes(
+        storage,
+        target.object,
+        `bytes=${Math.max(0, (target.size ?? 128) - 128)}-${(target.size ?? 128) - 1}`,
+      )
+      return { ...tags, ...readEmbeddedAudioTags(tail) }
+    }
+    return tags
+  } catch {
+    return {}
   }
 }
 

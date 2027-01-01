@@ -1429,7 +1429,10 @@ export function listShareMedia(token: string) {
   return unwrap<{ items: ShareObjectItem[] }>(publicSharesApi[':token'].media.$get({ param: { token } }))
 }
 
-export function lookupShareAudio(token: string, query: { title: string; artist?: string; album?: string }) {
+export function lookupShareAudio(
+  token: string,
+  query: { title: string; artist?: string; album?: string; ref?: string },
+) {
   return unwrap<{
     title: string | null
     artist: string | null
