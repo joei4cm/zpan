@@ -1,3 +1,4 @@
+import { repairId3Text } from '@shared/id3-text'
 import { openMediaInput } from '@/lib/media-pipeline/probe'
 
 export interface MediaTags {
@@ -16,10 +17,10 @@ export async function readMediaTags(url: string, signal?: AbortSignal): Promise<
     const tags = await input.getMetadataTags()
     const image = tags.images?.find((item) => item.kind === 'coverFront') ?? tags.images?.[0]
     return {
-      title: clean(tags.title),
-      artist: clean(tags.artist),
-      album: clean(tags.album),
-      lyrics: clean(tags.lyrics) ?? lyricsFromRaw(tags.raw),
+      title: repairId3Text(clean(tags.title)),
+      artist: repairId3Text(clean(tags.artist)),
+      album: repairId3Text(clean(tags.album)),
+      lyrics: repairId3Text(clean(tags.lyrics) ?? lyricsFromRaw(tags.raw)),
       coverUrl: image
         ? URL.createObjectURL(new Blob([Uint8Array.from(image.data)], { type: image.mimeType || 'image/jpeg' }))
         : undefined,
@@ -59,12 +60,12 @@ function clean(value: string | undefined): string | undefined {
 
 function lyricsFromRaw(raw: Record<string, unknown> | undefined): string | undefined {
   if (!raw) return undefined
-  if (typeof raw.USLT === 'string') return clean(raw.USLT)
+  if (typeof raw.USLT === 'string') return repairId3Text(clean(raw.USLT))
   const extra = raw.TXXX
   if (extra && typeof extra === 'object' && !Array.isArray(extra)) {
     const record = extra as Record<string, unknown>
     for (const key of ['USLT', 'lyrics', 'LYRICS', 'unsyncedlyrics']) {
-      if (typeof record[key] === 'string') return clean(record[key])
+      if (typeof record[key] === 'string') return repairId3Text(clean(record[key]))
     }
   }
   return undefined

@@ -51,4 +51,9 @@ describe('readEmbeddedAudioTags', () => {
       lyrics: '故事的小黄花',
     })
   })
+
+  it('decodes GBK text stored in an ID3 Latin-1 frame', () => {
+    const bytes = id3([{ id: 'TIT2', data: Uint8Array.from([0, 0xc7, 0xe7, 0xcc, 0xec]) }])
+    expect(readEmbeddedAudioTags(bytes).title).toBe('晴天')
+  })
 })
