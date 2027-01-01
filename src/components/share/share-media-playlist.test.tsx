@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { listShareMedia, resolveSharePreviewUrl } from '@/lib/api'
+import { listShareMedia, lookupShareAudio, resolveSharePreviewUrl } from '@/lib/api'
 import { mediaTitle, ShareMediaPlaylist } from './share-media-playlist'
 
 vi.mock('react-i18next', () => ({
@@ -14,6 +14,7 @@ vi.mock('react-i18next', () => ({
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
   listShareMedia: vi.fn(),
+  lookupShareAudio: vi.fn(),
   resolveSharePreviewUrl: vi.fn(),
 }))
 
@@ -28,6 +29,13 @@ const items = [
 
 beforeEach(() => {
   vi.mocked(listShareMedia).mockResolvedValue({ items })
+  vi.mocked(lookupShareAudio).mockResolvedValue({
+    title: null,
+    artist: null,
+    album: null,
+    coverUrl: null,
+    lyrics: null,
+  })
   vi.mocked(resolveSharePreviewUrl).mockImplementation(async (_token, ref) => `https://media.test/${ref}`)
   Object.defineProperty(HTMLMediaElement.prototype, 'play', {
     configurable: true,
@@ -82,6 +90,20 @@ describe('share media playlist', () => {
     expect(await screen.findAllByText('03 现场视频')).toHaveLength(2)
     await waitFor(() => expect(resolveSharePreviewUrl).toHaveBeenCalledWith('sPlayerTok1', 't2'))
     expect(screen.getByRole('button', { name: 'share.mediaPrevious' })).toHaveProperty('disabled', false)
+  })
+
+  it('shows the online song title, artist, and cover', async () => {
+    vi.mocked(lookupShareAudio).mockResolvedValue({
+      title: '晴天',
+      artist: '周杰伦',
+      album: '叶惠美',
+      coverUrl: 'https://example.com/sunny.jpg',
+      lyrics: '[00:12.00]故事的小黄花',
+    })
+    renderPlayer()
+    expect(await screen.findByRole('button', { name: /晴天/ })).toBeTruthy()
+    expect(screen.getAllByText('周杰伦').length).toBeGreaterThan(0)
+    expect(document.querySelector('img[src="https://example.com/sunny.jpg"]')).toBeTruthy()
   })
 
   it('shows an empty state when the share has no media', async () => {

@@ -81,6 +81,22 @@ export const shareMediaResponseSchema = z.object({
   items: z.array(shareObjectItemSchema),
 })
 
+export const shareAudioInfoQuerySchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  artist: z.string().trim().max(200).optional(),
+  album: z.string().trim().max(200).optional(),
+})
+
+export const shareAudioInfoSchema = z.object({
+  title: z.string().nullable(),
+  artist: z.string().nullable(),
+  album: z.string().nullable(),
+  coverUrl: z.string().nullable(),
+  lyrics: z.string().nullable(),
+})
+
+export type ShareAudioInfo = z.infer<typeof shareAudioInfoSchema>
+
 export type ShareMediaResponse = z.infer<typeof shareMediaResponseSchema>
 
 export const saveShareRequestSchema = z.object({

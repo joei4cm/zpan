@@ -16,7 +16,8 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import { ApiError, listShareMedia, resolveSharePreviewUrl } from '@/lib/api'
+import { ApiError, listShareMedia, lookupShareAudio, resolveSharePreviewUrl } from '@/lib/api'
+import { audioSearchQuery, mergeAudioInfo } from '@/lib/audio-search'
 import { getPreviewType } from '@/lib/file-types'
 import { type MediaTags, parseLyricLines, readMediaTags } from '@/lib/media-tags'
 import type { ShareAudioTrack } from '@/lib/share-video-tracks'
@@ -75,6 +76,7 @@ export function ShareMediaPlaylist({
   const kind = current ? getPreviewType(current.name, current.type) : 'unsupported'
   const currentTags = current ? tagsByRef[current.ref] : undefined
   const currentTitle = currentTags?.title || (current ? mediaTitle(current.name) : '')
+  const albumCover = items.map((item) => tagsByRef[item.ref]?.coverUrl).find(Boolean)
 
   const grant = useQuery({
     queryKey: ['share-preview', token, current?.ref],
@@ -106,34 +108,39 @@ export function ShareMediaPlaylist({
   }, [current?.ref, grant.data])
 
   useEffect(() => {
-    if (!playbackUrl || !current || getPreviewType(current.name, current.type) !== 'audio') return
-    const controller = new AbortController()
-    void readMediaTags(playbackUrl, controller.signal)
-      .then((tags) => {
-        if (!controller.signal.aborted) setTagsByRef((loaded) => ({ ...loaded, [current.ref]: tags }))
-      })
-      .catch(() => {})
-    return () => controller.abort()
-  }, [current, playbackUrl])
-
-  useEffect(() => {
     const audioItems = items.filter((item) => getPreviewType(item.name, item.type) === 'audio')
     if (audioItems.length === 0) return
     const controller = new AbortController()
     void (async () => {
       for (const item of audioItems) {
         if (controller.signal.aborted) return
-        try {
-          const url = await resolveSharePreviewUrl(token, item.ref)
-          const tags = await readMediaTags(url, controller.signal)
-          if (!controller.signal.aborted) setTagsByRef((loaded) => ({ ...loaded, [item.ref]: tags }))
-        } catch {
-          // Filename fallback stays visible when the file has no readable tags.
-        }
+        const online = await lookupShareAudio(token, audioSearchQuery(item.name)).catch(() => null)
+        if (controller.signal.aborted) return
+        setTagsByRef((loaded) => ({ ...loaded, [item.ref]: mergeAudioInfo(loaded[item.ref] ?? {}, online) }))
       }
     })()
     return () => controller.abort()
   }, [items, token])
+
+  useEffect(() => {
+    if (!playbackUrl || !current || getPreviewType(current.name, current.type) !== 'audio') return
+    const controller = new AbortController()
+    void readMediaTags(playbackUrl, controller.signal)
+      .catch(() => ({}))
+      .then(async (local) => {
+        if (controller.signal.aborted) return
+        const tagged = audioSearchQuery(current.name, local)
+        const filenameQuery = audioSearchQuery(current.name)
+        const shouldRelookup = tagged.title !== filenameQuery.title || tagged.artist !== filenameQuery.artist
+        const online = shouldRelookup ? await lookupShareAudio(token, tagged).catch(() => null) : null
+        if (controller.signal.aborted) return
+        setTagsByRef((loaded) => ({
+          ...loaded,
+          [current.ref]: mergeAudioInfo(local, online ?? onlineFromTags(loaded[current.ref])),
+        }))
+      })
+    return () => controller.abort()
+  }, [current, playbackUrl, token])
 
   useEffect(() => {
     if (kind === 'video') return
@@ -270,7 +277,7 @@ export function ShareMediaPlaylist({
     <section ref={shellRef} className="overflow-hidden rounded-3xl border bg-background shadow-sm">
       <div className="relative overflow-hidden bg-[radial-gradient(circle_at_top_left,rgba(37,99,235,0.16),transparent_42%),linear-gradient(180deg,rgba(244,244,245,0.9),transparent)] px-5 py-6 sm:px-8 sm:py-8">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-end">
-          <CoverArt name={title} kind="audio" large />
+          <CoverArt name={title} kind="audio" large coverUrl={albumCover} />
           <div className="min-w-0 flex-1 space-y-4">
             <div className="space-y-2">
               <p className="text-xs font-medium tracking-[0.18em] text-muted-foreground uppercase">
@@ -578,42 +585,76 @@ function CoverArt({
   playing?: boolean
   coverUrl?: string
 }) {
-  const hue = coverHue(name)
-  const Icon = kind === 'video' ? Video : Music
   return (
     <span
       className={cn(
-        'relative flex shrink-0 items-center justify-center overflow-hidden text-white shadow-md',
-        large ? 'size-40 rounded-[1.75rem] sm:size-48' : 'size-11 rounded-xl',
+        'relative flex shrink-0 items-center justify-center overflow-hidden bg-[#efeae2] shadow-[0_12px_28px_rgba(41,37,36,0.14)] ring-1 ring-black/5 dark:bg-[#1c1917] dark:ring-white/10',
+        large ? 'size-40 rounded-[1.35rem] sm:size-48' : 'size-11 rounded-[0.7rem] shadow-sm',
       )}
-      style={{
-        background: `linear-gradient(145deg, hsl(${hue} 48% 46%), hsl(${(hue + 36) % 360} 42% 22%))`,
-      }}
     >
       {coverUrl ? (
-        <img src={coverUrl} alt="" className="absolute inset-0 size-full object-cover" />
+        <img src={coverUrl} alt={name} className="absolute inset-0 size-full object-cover" />
+      ) : kind === 'video' ? (
+        <VideoPlaceholder large={large} playing={playing} />
       ) : (
-        <>
-          <span className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.28),transparent_46%)]" />
-          {playing && !large ? (
-            <PlayingBars />
-          ) : (
-            <Icon className={large ? 'relative size-14 text-white/92' : 'relative size-4'} />
-          )}
-        </>
+        <AudioPlaceholder large={large} playing={playing && !large} />
       )}
     </span>
   )
 }
 
-function PlayingBars() {
+function AudioPlaceholder({ large, playing }: { large: boolean; playing: boolean }) {
   return (
-    <span className="relative flex h-3.5 items-end gap-0.5" aria-hidden="true">
-      <span className="h-2 w-0.5 animate-pulse rounded-full bg-primary" />
-      <span className="h-3.5 w-0.5 animate-pulse rounded-full bg-primary [animation-delay:120ms]" />
-      <span className="h-2.5 w-0.5 animate-pulse rounded-full bg-primary [animation-delay:240ms]" />
+    <span className="relative flex size-full items-center justify-center" aria-hidden="true">
+      <span className="absolute inset-[12%] rounded-full bg-[#2a2724] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]" />
+      <span className="absolute inset-[22%] rounded-full border border-white/10" />
+      <span className="absolute inset-[32%] rounded-full border border-white/10" />
+      <span className="absolute inset-[42%] rounded-full bg-[#d7c4a3]" />
+      <span className="absolute size-[8%] rounded-full bg-[#2a2724]" />
+      {playing ? (
+        <PlayingBars tone="light" />
+      ) : (
+        <Music className={cn('relative text-[#3f3428]', large ? 'size-7' : 'size-3')} />
+      )}
     </span>
   )
+}
+
+function VideoPlaceholder({ large, playing }: { large: boolean; playing: boolean }) {
+  return (
+    <span
+      className="relative flex size-full items-center justify-center bg-[#e7edf2] dark:bg-[#17202a]"
+      aria-hidden="true"
+    >
+      {playing && !large ? (
+        <PlayingBars />
+      ) : (
+        <Video className={large ? 'size-12 text-slate-500' : 'size-4 text-slate-500'} />
+      )}
+    </span>
+  )
+}
+
+function PlayingBars({ tone = 'primary' }: { tone?: 'primary' | 'light' }) {
+  const bar = tone === 'light' ? 'bg-[#f7f1e6]' : 'bg-primary'
+  return (
+    <span className="relative z-10 flex h-3.5 items-end gap-0.5" aria-hidden="true">
+      <span className={cn('h-2 w-0.5 animate-pulse rounded-full', bar)} />
+      <span className={cn('h-3.5 w-0.5 animate-pulse rounded-full [animation-delay:120ms]', bar)} />
+      <span className={cn('h-2.5 w-0.5 animate-pulse rounded-full [animation-delay:240ms]', bar)} />
+    </span>
+  )
+}
+
+function onlineFromTags(tags: MediaTags | undefined) {
+  if (!tags) return null
+  return {
+    title: tags.title ?? null,
+    artist: tags.artist ?? null,
+    album: tags.album ?? null,
+    coverUrl: tags.coverUrl ?? null,
+    lyrics: tags.lyrics ?? null,
+  }
 }
 
 function togglePlayback(node: HTMLMediaElement | null, setPlaying: (playing: boolean) => void) {
@@ -642,12 +683,6 @@ function shuffleItems(items: ShareObjectItem[]): ShareObjectItem[] {
 
 export function mediaTitle(name: string): string {
   return name.replace(/\.[a-z0-9]{1,8}$/i, '') || name
-}
-
-function coverHue(name: string): number {
-  let hash = 0
-  for (const char of name) hash = (hash * 33 + char.charCodeAt(0)) >>> 0
-  return hash % 360
 }
 
 function formatClock(seconds: number): string {

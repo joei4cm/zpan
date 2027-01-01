@@ -16,6 +16,7 @@ import { isAccessibleByUser } from '../domain/share'
 import { escapeHtml } from '../lib/html'
 import { verifyPassword as verifyPasswordHash } from '../lib/password'
 import type { Platform } from '../platform/interface'
+import { type AudioLookupQuery, emptyAudioLookup, lookupOnlineAudioInfo } from './audio-lookup'
 import { type SaveToDriveDeps, saveShareToDrive } from './object'
 import { emitOutboundEvent } from './outbound-webhooks'
 import { findMissingParentFolder } from './parent-folder'
@@ -292,6 +293,43 @@ export function isShareMediaFile(matter: { dirtype?: number | null; name: string
     type.startsWith('video/') ||
     /\.(mp3|wav|ogg|flac|aac|m4a|wma|mp4|m4v|mov|webm|mkv)$/i.test(matter.name)
   )
+}
+
+export async function assertShareReadable(
+  deps: ShareDeps,
+  params: { token: string; viewerId: string | null; accessCookie: string | undefined; now?: Date },
+): Promise<{ ok: true } | { ok: false; error: AppError }> {
+  const { token, viewerId, accessCookie, now = new Date() } = params
+  const resolved = await deps.share.resolveByToken(token)
+  if (resolved.status !== 'ok') {
+    if (resolved.status === 'matter_trashed') return { ok: false, error: expiredError('File no longer available') }
+    return { ok: false, error: notFound('Share not found or revoked') }
+  }
+  const { share, recipients } = resolved
+  if (share.kind !== 'landing') return { ok: false, error: notFound('Share not found or revoked') }
+  if (checkAccessGate(share.passwordHash, recipients, viewerId, accessCookie, share.creatorId) === 'password_required')
+    return { ok: false, error: passwordRequired() }
+  if (share.expiresAt && share.expiresAt < now) return { ok: false, error: expiredError('Share has expired') }
+  return { ok: true }
+}
+
+export async function lookupShareAudioInfo(
+  deps: ShareDeps,
+  params: {
+    token: string
+    viewerId: string | null
+    accessCookie: string | undefined
+    query: AudioLookupQuery
+    now?: Date
+  },
+): Promise<{ ok: true; info: Awaited<ReturnType<typeof lookupOnlineAudioInfo>> } | { ok: false; error: AppError }> {
+  const access = await assertShareReadable(deps, params)
+  if (!access.ok) return access
+  try {
+    return { ok: true, info: await lookupOnlineAudioInfo(params.query) }
+  } catch {
+    return { ok: true, info: emptyAudioLookup() }
+  }
 }
 
 export async function listShareMedia(

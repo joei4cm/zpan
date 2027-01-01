@@ -150,6 +150,7 @@ import {
   listUserEntitlements,
   listUsers,
   listWorkspaceTorrents,
+  lookupShareAudio,
   markAllNotificationsRead,
   markNotificationRead,
   patchStorage,
@@ -3842,6 +3843,29 @@ describe('api', () => {
     it('throws on error response', async () => {
       vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: 'Password required' }, false, 401))
       await expect(listShareMedia('tok123')).rejects.toThrow('Password required')
+    })
+  })
+
+  describe('lookupShareAudio', () => {
+    it('calls GET /api/shares/:token/audio-info with the search query', async () => {
+      const payload = {
+        title: 'Bohemian Rhapsody',
+        artist: 'Queen',
+        album: 'A Night at the Opera',
+        coverUrl: 'https://example.com/cover.jpg',
+        lyrics: 'Is this the real life?',
+      }
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse(payload))
+      const result = await lookupShareAudio('tok123', { title: 'Bohemian Rhapsody', artist: 'Queen' })
+      expect(result).toEqual(payload)
+      const [url] = vi.mocked(fetch).mock.calls[0] as [string]
+      expect(url).toContain('/api/shares/tok123/audio-info')
+      expect(url).toContain('title=Bohemian')
+    })
+
+    it('throws on error response', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(makeResponse({ error: 'Password required' }, false, 401))
+      await expect(lookupShareAudio('tok123', { title: 'Song' })).rejects.toThrow('Password required')
     })
   })
 
