@@ -303,7 +303,7 @@ export function ShareLanding({ token, share, onPasswordRequired }: ShareLandingP
           />
           <FolderReadme token={token} isCreator={isCreator} />
         </>
-      ) : showPlaylist ? null : (
+      ) : showPlaylist || share.matter.isFolder ? null : (
         <>
           <FilePreview token={token} share={share} onPasswordRequired={onPasswordRequired} />
           <ShareInformation share={share} />

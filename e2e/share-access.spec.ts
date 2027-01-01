@@ -101,6 +101,7 @@ async function mockFolderShare(page: Page) {
   await page.route(`**/api/shares/${folderShare.token}/readme`, (route) =>
     route.fulfill({ json: { content: '# Client files\n\nShared project documentation.' } }),
   )
+  await page.route(`**/api/shares/${folderShare.token}/media`, (route) => route.fulfill({ json: { items: [] } }))
 }
 
 async function mockFileShare(page: Page) {
