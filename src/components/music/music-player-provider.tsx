@@ -15,6 +15,8 @@ interface MusicPlayerContextValue {
   setOpen: (open: boolean) => void
   select: (track: MusicTrack) => void
   play: (track: MusicTrack) => void
+  remove: (trackId: string) => void
+  clear: () => void
 }
 
 const MusicPlayerContext = createContext<MusicPlayerContextValue | null>(null)
@@ -33,6 +35,16 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     setPlaylist((tracks) => (tracks.some((item) => item.id === track.id) ? tracks : [...tracks, track]))
     setOpen(true)
   }, [])
+  const remove = useCallback((trackId: string) => {
+    setPlaylist((tracks) => tracks.filter((track) => track.id !== trackId))
+    setSelectedTrack((track) => (track?.id === trackId ? null : track))
+    setCurrentTrack((track) => (track?.id === trackId ? null : track))
+  }, [])
+  const clear = useCallback(() => {
+    setPlaylist([])
+    setSelectedTrack(null)
+    setCurrentTrack(null)
+  }, [])
 
   const value = useMemo(
     () => ({
@@ -43,8 +55,10 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       setOpen,
       select,
       play,
+      remove,
+      clear,
     }),
-    [currentTrack, selectedTrack, playlist, open, select, play],
+    [currentTrack, selectedTrack, playlist, open, select, play, remove, clear],
   )
 
   return <MusicPlayerContext.Provider value={value}>{children}</MusicPlayerContext.Provider>

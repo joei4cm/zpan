@@ -1,6 +1,6 @@
 import { MediaPlayer, MediaProvider } from '@vidstack/react'
 import { DefaultAudioLayout, defaultLayoutIcons } from '@vidstack/react/player/layouts/default'
-import { Music } from 'lucide-react'
+import { Music, X } from 'lucide-react'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -40,33 +40,51 @@ function TrackButton({
   selected,
   onSelect,
   onPlay,
+  onRemove,
+  removeLabel,
 }: {
   track: MusicTrack
   active: boolean
   selected: boolean
   onSelect: (track: MusicTrack) => void
   onPlay: (track: MusicTrack) => void
+  onRemove: (track: MusicTrack) => void
+  removeLabel: string
 }) {
   return (
-    <button
-      type="button"
+    <div
       className={cn(
-        'relative flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 pl-3 text-left text-sm outline-none transition-colors hover:bg-accent/70 focus-visible:bg-accent',
+        'relative flex w-full min-w-0 items-center gap-1 rounded-md pr-1 transition-colors hover:bg-accent/70',
         active && 'bg-primary/10 text-foreground',
         selected && !active && 'bg-accent text-accent-foreground',
       )}
-      onClick={() => onSelect(track)}
-      onDoubleClick={() => onPlay(track)}
     >
-      {active && <span className="absolute top-1.5 bottom-1.5 left-1 w-0.5 rounded-full bg-primary" />}
-      <TrackCover track={track} />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{track.name}</span>
-        <span className="block truncate text-xs text-muted-foreground">
-          {[track.artist, track.album, formatSize(track.size)].filter(Boolean).join(' · ')}
+      <button
+        type="button"
+        className="relative flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 pl-3 text-left text-sm outline-none focus-visible:bg-accent"
+        onClick={() => onSelect(track)}
+        onDoubleClick={() => onPlay(track)}
+      >
+        {active && <span className="absolute top-1.5 bottom-1.5 left-1 w-0.5 rounded-full bg-primary" />}
+        <TrackCover track={track} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-medium">{track.name}</span>
+          <span className="block truncate text-xs text-muted-foreground">
+            {[track.artist, track.album, formatSize(track.size)].filter(Boolean).join(' · ')}
+          </span>
         </span>
-      </span>
-    </button>
+      </button>
+      <Button
+        type="button"
+        size="icon"
+        variant="ghost"
+        className="size-7 shrink-0 text-muted-foreground"
+        aria-label={removeLabel}
+        onClick={() => onRemove(track)}
+      >
+        <X className="size-3.5" />
+      </Button>
+    </div>
   )
 }
 
@@ -144,9 +162,16 @@ export function MusicPlayerButton() {
           )}
         </div>
         <div className="border-t">
-          <div className="flex items-center justify-between px-3 py-1.5">
+          <div className="flex items-center justify-between gap-2 px-3 py-1.5">
             <p className="text-xs font-medium text-muted-foreground">{t('music.queue')}</p>
-            <p className="text-xs tabular-nums text-muted-foreground">{tracks.length}</p>
+            <div className="flex items-center gap-2">
+              <p className="text-xs tabular-nums text-muted-foreground">{tracks.length}</p>
+              {tracks.length > 0 && (
+                <Button type="button" variant="ghost" size="xs" className="h-6 px-2 text-xs" onClick={player.clear}>
+                  {t('music.clearQueue')}
+                </Button>
+              )}
+            </div>
           </div>
           <div className="max-h-52 overflow-y-auto px-1 pb-1">
             {tracks.length > 0 ? (
@@ -158,6 +183,8 @@ export function MusicPlayerButton() {
                   selected={track.id === selectedTrack?.id}
                   onSelect={player.select}
                   onPlay={handlePlay}
+                  onRemove={(item) => player.remove(item.id)}
+                  removeLabel={t('music.removeFromQueue', { name: track.name })}
                 />
               ))
             ) : (

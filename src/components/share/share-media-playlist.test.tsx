@@ -44,7 +44,7 @@ describe('share media playlist', () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     return render(
       <QueryClientProvider client={queryClient}>
-        <ShareMediaPlaylist token="sPlayerTok1" previewOnly onPasswordRequired={() => {}} />
+        <ShareMediaPlaylist token="sPlayerTok1" title="音乐祷宣告会" previewOnly onPasswordRequired={() => {}} />
       </QueryClientProvider>,
     )
   }
@@ -54,21 +54,26 @@ describe('share media playlist', () => {
     expect(mediaTitle('README')).toBe('README')
   })
 
-  it('shows the playlist and starts the first track', async () => {
+  it('shows an Apple Music style playlist and waits for Play', async () => {
     renderPlayer()
 
-    expect(await screen.findByRole('heading', { name: '01 开场' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: '音乐祷宣告会' })).toBeTruthy()
     expect(screen.getByText('share.mediaPlaylist')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /01 开场/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: /03 现场视频/ })).toBeTruthy()
     expect(screen.queryByText('01 开场.wav')).toBeNull()
+    expect(resolveSharePreviewUrl).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'share.mediaPlay' }))
     await waitFor(() => expect(resolveSharePreviewUrl).toHaveBeenCalledWith('sPlayerTok1', 't1'))
   })
 
   it('plays the selected track and keeps previous disabled on the first item', async () => {
     renderPlayer()
-    await screen.findByRole('heading', { name: '01 开场' })
+    await screen.findByRole('heading', { name: '音乐祷宣告会' })
 
-    expect(screen.getByRole('button', { name: 'share.mediaPrevious' })).toHaveProperty('disabled', true)
+    fireEvent.click(screen.getByRole('button', { name: 'share.mediaPlay' }))
+    expect(await screen.findByRole('button', { name: 'share.mediaPrevious' })).toHaveProperty('disabled', true)
     fireEvent.click(screen.getByRole('button', { name: /03 现场视频/ }))
 
     expect(await screen.findAllByText('03 现场视频')).toHaveLength(2)

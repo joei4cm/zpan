@@ -2,7 +2,7 @@ import type { ShareView } from '@shared/types'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, getShareReadme } from '@/lib/api'
+import { ApiError, getShareReadme, listShareMedia } from '@/lib/api'
 import { useSession } from '@/lib/auth-client'
 import { ShareLanding } from './share-landing'
 
@@ -34,6 +34,7 @@ vi.mock('@/lib/auth-client', () => ({
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
   getShareReadme: vi.fn(),
+  listShareMedia: vi.fn(),
 }))
 
 vi.mock('@/components/files/file-manager', () => ({
@@ -42,6 +43,10 @@ vi.mock('@/components/files/file-manager', () => ({
 
 vi.mock('./file-preview', () => ({
   FilePreview: () => <div>file-preview</div>,
+}))
+
+vi.mock('./share-media-playlist', () => ({
+  ShareMediaPlaylist: ({ title }: { title: string }) => <div>playlist:{title}</div>,
 }))
 
 vi.mock('./save-to-drive-dialog', () => ({
@@ -84,6 +89,7 @@ const notFoundError = new ApiError(404, {
 beforeEach(() => {
   vi.mocked(useSession).mockReturnValue({ data: null } as ReturnType<typeof useSession>)
   vi.mocked(getShareReadme).mockResolvedValue({ content: '# Folder guide\n\nWelcome.' })
+  vi.mocked(listShareMedia).mockResolvedValue({ items: [] })
 })
 
 afterEach(() => {
@@ -142,6 +148,16 @@ describe('public share landing', () => {
     await waitFor(() => expect(getShareReadme).toHaveBeenCalledWith('sShareTok001'))
     expect(screen.queryByRole('heading', { name: 'README.md' })).toBeNull()
     expect(screen.queryByText('share.readmeOwnerHint')).toBeNull()
+  })
+
+  it('shows an Apple Music playlist when a landing share contains media', async () => {
+    vi.mocked(listShareMedia).mockResolvedValue({
+      items: [{ ref: 't1', name: 'song.mp3', type: 'audio/mpeg', size: 12, isFolder: false }],
+    })
+    renderLanding({ ...folderShare, mediaMode: true })
+
+    expect(await screen.findByText('playlist:Docs')).toBeTruthy()
+    expect(screen.queryByText('folder-browser')).toBeNull()
   })
 
   it('prompts the creator to add a README when the folder has none', async () => {
