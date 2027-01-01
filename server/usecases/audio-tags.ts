@@ -1,3 +1,5 @@
+import { decodeLegacyId3Bytes } from '../../shared/id3-text'
+
 export interface EmbeddedAudioTags {
   title?: string
   artist?: string
@@ -47,9 +49,9 @@ function readId3v1(bytes: Uint8Array): EmbeddedAudioTags {
   const tag = bytes.subarray(bytes.length - 128)
   if (tag[0] !== 0x54 || tag[1] !== 0x41 || tag[2] !== 0x47) return {}
   return {
-    title: latin1(tag.subarray(3, 33)),
-    artist: latin1(tag.subarray(33, 63)),
-    album: latin1(tag.subarray(63, 93)),
+    title: clean(decodeLegacyId3Bytes(tag.subarray(3, 33))),
+    artist: clean(decodeLegacyId3Bytes(tag.subarray(33, 63))),
+    album: clean(decodeLegacyId3Bytes(tag.subarray(63, 93))),
   }
 }
 
@@ -72,7 +74,7 @@ function decodeCover(frame: Uint8Array): string | undefined {
   let offset = 1
   const mimeEnd = frame.indexOf(0, offset)
   if (mimeEnd < 0) return undefined
-  const mime = latin1(frame.subarray(offset, mimeEnd)) || 'image/jpeg'
+  const mime = String.fromCharCode(...frame.subarray(offset, mimeEnd)) || 'image/jpeg'
   offset = mimeEnd + 2
   offset = skipTerminated(frame, offset, encoding)
   const image = frame.subarray(offset)
@@ -91,7 +93,7 @@ function decodeString(encoding: number, bytes: Uint8Array): string | undefined {
     return String.fromCharCode(...units)
   }
   if (encoding === 3) return new TextDecoder().decode(bytes)
-  return latin1(bytes)
+  return decodeLegacyId3Bytes(bytes)
 }
 
 function skipTerminated(bytes: Uint8Array, offset: number, encoding: number): number {
@@ -120,10 +122,6 @@ function syncSafe(bytes: Uint8Array): number {
 
 function u32(bytes: Uint8Array): number {
   return ((bytes[0]! << 24) | (bytes[1]! << 16) | (bytes[2]! << 8) | bytes[3]!) >>> 0
-}
-
-function latin1(bytes: Uint8Array): string | undefined {
-  return clean(String.fromCharCode(...bytes).replace(/\0+$/g, ''))
 }
 
 function clean(value: string | undefined): string | undefined {
