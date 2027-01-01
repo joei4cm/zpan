@@ -2,6 +2,7 @@ import type { ShareObjectItem } from '@shared/schemas'
 import { useQuery } from '@tanstack/react-query'
 import {
   Maximize,
+  MicVocal,
   Minimize,
   Music,
   Pause,
@@ -374,7 +375,7 @@ export function ShareMediaPlaylist({
         ))}
       </ol>
 
-      {current && <div className={showLyrics && kind === 'audio' ? 'h-72' : 'h-36'} aria-hidden="true" />}
+      {current && <div className={showLyrics && kind === 'audio' ? 'h-64' : 'h-32'} aria-hidden="true" />}
       {current && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 px-4 py-3 shadow-[0_-8px_30px_rgba(15,23,42,0.08)] backdrop-blur sm:px-5">
           {showLyrics &&
@@ -412,6 +413,19 @@ export function ShareMediaPlaylist({
               >
                 {muted || volume === 0 ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
               </Button>
+              {kind === 'audio' && (
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  className={cn('size-9 rounded-full', showLyrics && 'bg-primary/10 text-primary')}
+                  onClick={() => setShowLyrics((open) => !open)}
+                  aria-label={t('share.mediaLyrics')}
+                  aria-pressed={showLyrics}
+                >
+                  <MicVocal className="size-4" />
+                </Button>
+              )}
               <input
                 type="range"
                 min={0}
@@ -470,7 +484,7 @@ export function ShareMediaPlaylist({
               )}
             </div>
           </div>
-          {(audioTracks.length > 1 || subtitles.length > 0 || kind === 'audio') && (
+          {(audioTracks.length > 1 || subtitles.length > 0) && (
             <div className="mx-auto mb-2 flex max-w-[1180px] flex-wrap items-center gap-2">
               {audioTracks.length > 1 && (
                 <label className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -504,11 +518,6 @@ export function ShareMediaPlaylist({
                     ))}
                   </select>
                 </label>
-              )}
-              {kind === 'audio' && (
-                <Button type="button" variant="ghost" size="sm" onClick={() => setShowLyrics((open) => !open)}>
-                  {t('share.mediaLyrics')}
-                </Button>
               )}
             </div>
           )}
