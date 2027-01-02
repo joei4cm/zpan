@@ -79,17 +79,32 @@ describe('share media playlist', () => {
     await waitFor(() => expect(resolveSharePreviewUrl).toHaveBeenCalledWith('sPlayerTok1', 't1'))
   })
 
-  it('plays the selected track and keeps previous disabled on the first item', async () => {
+  it('skips to the next track from the playback controls', async () => {
     renderPlayer()
     await screen.findByRole('heading', { name: '音乐祷宣告会' })
 
     fireEvent.click(screen.getByRole('button', { name: 'share.mediaPlay' }))
-    expect(await screen.findByRole('button', { name: 'share.mediaPrevious' })).toHaveProperty('disabled', true)
-    fireEvent.click(screen.getByRole('button', { name: /03 现场视频/ }))
+    expect(await screen.findByRole('button', { name: 'share.mediaNext' })).toHaveProperty('disabled', false)
+    fireEvent.click(screen.getByRole('button', { name: 'share.mediaNext' }))
 
     expect(await screen.findAllByText('03 现场视频')).toHaveLength(2)
     await waitFor(() => expect(resolveSharePreviewUrl).toHaveBeenCalledWith('sPlayerTok1', 't2'))
-    expect(screen.getByRole('button', { name: 'share.mediaPrevious' })).toHaveProperty('disabled', false)
+    fireEvent.click(screen.getByRole('button', { name: 'share.mediaPrevious' }))
+    expect(await screen.findAllByText('01 开场')).toHaveLength(2)
+  })
+
+  it('cycles repeat mode and toggles shuffle from the control bar', async () => {
+    renderPlayer()
+    await screen.findByRole('heading', { name: '音乐祷宣告会' })
+    fireEvent.click(screen.getByRole('button', { name: 'share.mediaPlay' }))
+
+    fireEvent.click(await screen.findByRole('button', { name: 'share.mediaRepeatOff' }))
+    expect(screen.getByRole('button', { name: 'share.mediaRepeatAll' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'share.mediaRepeatAll' }))
+    expect(screen.getByRole('button', { name: 'share.mediaRepeatOne' })).toBeTruthy()
+    const shuffleButtons = screen.getAllByRole('button', { name: 'share.mediaShuffle' })
+    fireEvent.click(shuffleButtons[shuffleButtons.length - 1]!)
+    expect(shuffleButtons[shuffleButtons.length - 1]).toHaveProperty('ariaPressed', 'true')
   })
 
   it('loads the newly selected song instead of keeping the previous audio source', async () => {

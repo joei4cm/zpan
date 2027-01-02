@@ -7,6 +7,8 @@ import {
   Music,
   Pause,
   Play,
+  Repeat,
+  Repeat1,
   Shuffle,
   SkipBack,
   SkipForward,
@@ -48,6 +50,8 @@ export function ShareMediaPlaylist({
   const [muted, setMuted] = useState(false)
   const [fullscreen, setFullscreen] = useState(false)
   const [shuffled, setShuffled] = useState(false)
+  const [repeatMode, setRepeatMode] = useState<'order' | 'all' | 'one'>('order')
+  const shouldPlayRef = useRef(false)
   const [tagsByRef, setTagsByRef] = useState<Record<string, MediaTags>>({})
   const [showLyrics, setShowLyrics] = useState(false)
   const [audioTracks, setAudioTracks] = useState<ShareAudioTrack[]>([])
@@ -167,7 +171,8 @@ export function ShareMediaPlaylist({
     const sameTrack = loadedTrackRef.current === current.ref && node.getAttribute('src') === playbackUrl
     if (sameTrack) return
     const resumeAt = sameTrack ? node.currentTime : 0
-    const resumePlaying = !sameTrack || !node.paused
+    const resumePlaying = shouldPlayRef.current || !sameTrack || !node.paused
+    shouldPlayRef.current = false
     loadedTrackRef.current = current.ref
     node.src = playbackUrl
     const restore = () => {
@@ -228,14 +233,33 @@ export function ShareMediaPlaylist({
       togglePlayback(mediaRef.current, setPlaying)
       return
     }
+    shouldPlayRef.current = true
     setShuffled(false)
     startQueue(items)
   }
 
   function playShuffled() {
+    shouldPlayRef.current = true
     const next = shuffleItems(items)
     setShuffled(true)
+    setRepeatMode((mode) => (mode === 'one' ? 'all' : mode))
     startQueue(next)
+  }
+
+  function toggleShuffle() {
+    if (shuffled) {
+      setShuffled(false)
+      setQueue(null)
+      return
+    }
+    const rest = shuffleItems(items.filter((item) => item.ref !== current?.ref))
+    setQueue(current ? [current, ...rest] : shuffleItems(items))
+    setShuffled(true)
+    if (repeatMode === 'one') setRepeatMode('all')
+  }
+
+  function cycleRepeatMode() {
+    setRepeatMode((mode) => (mode === 'order' ? 'all' : mode === 'all' ? 'one' : 'order'))
   }
 
   function playItem(item: ShareObjectItem) {
@@ -243,12 +267,45 @@ export function ShareMediaPlaylist({
       togglePlayback(mediaRef.current, setPlaying)
       return
     }
+    shouldPlayRef.current = true
     setActiveRef(item.ref)
   }
 
-  function playOffset(offset: number) {
-    const next = playQueue[currentIndex + offset]
-    if (next) setActiveRef(next.ref)
+  function playOffset(offset: number, auto = false) {
+    if (!current || playQueue.length === 0) return
+    if (auto && repeatMode === 'one') {
+      const node = mediaRef.current
+      if (!node) return
+      node.currentTime = 0
+      void node.play().then(
+        () => setPlaying(true),
+        () => setPlaying(false),
+      )
+      return
+    }
+    let nextIndex = currentIndex + offset
+    if (nextIndex < 0 || nextIndex >= playQueue.length) {
+      const wrap = !auto || repeatMode === 'all' || shuffled
+      if (!wrap || playQueue.length < 2) {
+        setPlaying(false)
+        return
+      }
+      nextIndex = (nextIndex + playQueue.length) % playQueue.length
+    }
+    const next = playQueue[nextIndex]
+    if (!next) return
+    shouldPlayRef.current = true
+    if (next.ref === current.ref) {
+      const node = mediaRef.current
+      if (!node) return
+      node.currentTime = 0
+      void node.play().then(
+        () => setPlaying(true),
+        () => setPlaying(false),
+      )
+      return
+    }
+    setActiveRef(next.ref)
   }
 
   function seek(next: number) {
@@ -339,7 +396,7 @@ export function ShareMediaPlaylist({
           onPause={() => setPlaying(false)}
           onTime={setCurrentTime}
           onDuration={setDuration}
-          onEnded={() => playOffset(1)}
+          onEnded={() => playOffset(1, true)}
         />
       )}
 
@@ -354,7 +411,7 @@ export function ShareMediaPlaylist({
           onPause={() => setPlaying(false)}
           onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
           onDurationChange={(event) => setDuration(event.currentTarget.duration || 0)}
-          onEnded={() => playOffset(1)}
+          onEnded={() => playOffset(1, true)}
         >
           <track kind="captions" />
         </audio>
@@ -375,7 +432,7 @@ export function ShareMediaPlaylist({
         ))}
       </ol>
 
-      {current && <div className={showLyrics && kind === 'audio' ? 'h-64' : 'h-32'} aria-hidden="true" />}
+      {current && <div className={showLyrics && kind === 'audio' ? 'h-80' : 'h-44'} aria-hidden="true" />}
       {current && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 px-4 py-3 shadow-[0_-8px_30px_rgba(15,23,42,0.08)] backdrop-blur sm:px-5">
           {showLyrics &&
@@ -387,22 +444,24 @@ export function ShareMediaPlaylist({
                 {lookupPending ? t('share.mediaLyricsLoading') : t('share.mediaLyricsEmpty')}
               </p>
             ))}
-          <div className="mx-auto mb-2 flex max-w-[1180px] items-center gap-3">
-            <CoverArt
-              name={current.name}
-              kind={kind === 'video' ? 'video' : 'audio'}
-              playing={playing}
-              coverUrl={currentTags?.coverUrl}
-            />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{currentTitle}</p>
-              <p className="truncate text-xs text-muted-foreground">
-                {currentTags?.artist || (kind === 'video' ? t('share.mediaVideo') : t('share.mediaAudio'))}
-                {currentTags?.album ? ` · ${currentTags.album}` : ''}
-                {shuffled ? ` · ${t('share.mediaShuffle')}` : ''}
-              </p>
+          <div className="mx-auto mb-2 flex max-w-[1180px] flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <CoverArt
+                name={current.name}
+                kind={kind === 'video' ? 'video' : 'audio'}
+                playing={playing}
+                coverUrl={currentTags?.coverUrl}
+              />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium">{currentTitle}</p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {currentTags?.artist || (kind === 'video' ? t('share.mediaVideo') : t('share.mediaAudio'))}
+                  {currentTags?.album ? ` · ${currentTags.album}` : ''}
+                  {shuffled ? ` · ${t('share.mediaShuffle')}` : ''}
+                </p>
+              </div>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center justify-center gap-1 sm:ml-auto">
               <Button
                 type="button"
                 size="icon"
@@ -443,8 +502,19 @@ export function ShareMediaPlaylist({
                 type="button"
                 size="icon"
                 variant="ghost"
+                className={cn('size-9 rounded-full', shuffled && 'bg-primary/10 text-primary')}
+                onClick={toggleShuffle}
+                aria-label={t('share.mediaShuffle')}
+                aria-pressed={shuffled}
+              >
+                <Shuffle className="size-4" />
+              </Button>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
                 className="size-9 rounded-full"
-                disabled={currentIndex <= 0}
+                disabled={playQueue.length < 2}
                 onClick={() => playOffset(-1)}
                 aria-label={t('share.mediaPrevious')}
               >
@@ -464,11 +534,27 @@ export function ShareMediaPlaylist({
                 size="icon"
                 variant="ghost"
                 className="size-9 rounded-full"
-                disabled={currentIndex >= playQueue.length - 1}
+                disabled={playQueue.length < 2}
                 onClick={() => playOffset(1)}
                 aria-label={t('share.mediaNext')}
               >
                 <SkipForward className="size-4" />
+              </Button>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className={cn('size-9 rounded-full', repeatMode !== 'order' && 'bg-primary/10 text-primary')}
+                onClick={cycleRepeatMode}
+                aria-label={t(
+                  repeatMode === 'one'
+                    ? 'share.mediaRepeatOne'
+                    : repeatMode === 'all'
+                      ? 'share.mediaRepeatAll'
+                      : 'share.mediaRepeatOff',
+                )}
+              >
+                {repeatMode === 'one' ? <Repeat1 className="size-4" /> : <Repeat className="size-4" />}
               </Button>
               {kind === 'video' && (
                 <Button
